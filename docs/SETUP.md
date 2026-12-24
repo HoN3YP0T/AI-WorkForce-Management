@@ -9,6 +9,18 @@
 
 The database tests load `supabase/tests/supabase-shim.sql` first. It copies the small part of Supabase the rules use, so the real migrations and access rules are tested on plain PostgreSQL. Never run it on a real Supabase project.
 
+## Everything in one page (no Supabase account needed)
+
+```
+pnpm --filter @workforce/preview build
+```
+
+This puts the real website and both phone apps in `apps/preview/dist/page`, with 1,000 made-up staff and 40 made-up hotels. The migrations and access rules run inside the browser. It always starts on Thursday 24 December, 17:30 Dubai time, and keeps nothing after the page is closed.
+
+- Open it from any plain web host, for example `npx serve apps/preview/dist/page`. It does not open as a file from disk.
+- The first build takes several minutes, because it installs a browser copy of the two apps in `apps/preview/.phones`. After a change to the website only, run `node scripts/build.mjs site` in `apps/preview`; after a change to an app, `node scripts/phones.mjs` and then `node scripts/build.mjs phones`; after a change in `supabase/`, `node scripts/data.mjs` and then `node scripts/build.mjs data`.
+- The browser stand-ins for the camera, the location and Supabase are in `apps/preview/phone` and `apps/preview/src`. Put no real staff in it: everyone who can open the page can read all its data.
+
 ## Supabase
 
 1. Create a new Supabase project for this product.

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Workforce Ops, full program with made-up staff</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="The full office website, office phone app and staff phone app, running on 1,000 made-up staff and 40 made-up hotels.">
+<meta name="claude:search" content="Workforce Ops: the complete staff management program (office website, office phone app, staff phone app) on 1,000 made-up staff and 40 made-up hotels. Today, roster, attendance, requests, documents, salaries, invoices.">
+<link rel="stylesheet" href="shell.css">
+</head>
+<body>
+<header class="bar" hidden>
+  <div class="brand"><img src="site/workforce-ops-icon.svg" alt="" width="30" height="30">Workforce Ops</div>
+  <div class="tabs" role="tablist" aria-label="What to show">
+    <button role="tab" data-tab="site">Office website</button>
+    <button role="tab" data-tab="phones">Phone apps</button>
+    <button role="tab" data-tab="office">Office app</button>
+    <button role="tab" data-tab="staff">Staff app</button>
+  </div>
+  <span class="gap"></span>
+  <label class="who">Signed in as <select data-who="site"></select></label>
+  <button class="pill" id="beside" aria-pressed="false">Staff phone beside it</button>
+  <button class="pill" id="try" aria-expanded="false" aria-controls="todo">What to try</button>
+  <button class="pill" id="again" title="Puts all staff and hotels back as they were">Start again</button>
+</header>
+<main class="stage" hidden>
+  <section class="pane web" data-pane="site"><div class="hold"></div></section>
+  <section class="pane phone" data-pane="office"><div class="cap"><b>Office app</b><label>Signed in as <select data-who="office"></select></label></div><div class="hold"><div class="device"><div class="status"><span class="time"></span><span class="cam"></span><span>5G</span></div><div class="screen"></div></div></div></section>
+  <section class="pane phone" data-pane="staff"><div class="cap"><b>Staff app</b><label>Phone of <select data-who="staff"></select></label></div><div class="hold"><div class="device"><div class="status"><span class="time"></span><span class="cam"></span><span>5G</span></div><div class="screen"></div></div></div></section>
+</main>
+<aside class="todo" id="todo" hidden aria-label="What to try">
+  <h2>What to try</h2>
+  <ol></ol>
+  <p>All staff, hotels and money are made up. It opens on Thursday 24 December, 17:30 Dubai time. What you change stays until you press Start again or close the page.</p>
+</aside>
+<div class="load" role="status" aria-live="polite">
+  <div class="card">
+    <img src="site/workforce-ops-icon.svg" alt="" width="56" height="56">
+    <h1>Workforce Ops</h1>
+    <p id="step">Getting 1,000 made-up staff and 40 hotels ready</p>
+    <div class="line"><i id="fill"></i></div>
+  </div>
+</div>
+<div class="toast" role="status" hidden></div>
+<script type="module" src="shell.js"></script>
+</body>
+</html>

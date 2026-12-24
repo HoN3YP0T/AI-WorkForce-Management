@@ -8,6 +8,7 @@ import {
   type AnsweredRequest, type ChatMessage, type ShiftClaim, type Thread, type WaitingRequest,
 } from '@workforce/api';
 import { dubaiDate, dubaiTime, dubaiToday, formatDate, longDay } from '@workforce/validation';
+import { ask } from '@/components/ask';
 import { can, useProfile } from '@/components/session';
 import { Person } from '@/components/person';
 import { supabase } from '@/lib/supabase';
@@ -40,6 +41,8 @@ function RequestsInner() {
     setThreads(t);
   }, []);
   useEffect(() => { load().catch((e) => setError(e.message)); }, [load]);
+  // New requests come in while the page is open, so look again every minute.
+  useEffect(() => { const h = setInterval(() => { if (!document.hidden) load().catch(() => {}); }, 60_000); return () => clearInterval(h); }, [load]);
 
   if (error) return <p className="error">{error}</p>;
   if (!waiting) return <p className="muted">Loading</p>;
@@ -50,7 +53,7 @@ function RequestsInner() {
   const look = waiting.filter((r) => !isReady(r));
   const ticked = ready.filter((r) => !off.has(r.id));
   const approveTicked = async () => {
-    if (!window.confirm(`Approve ${ticked.length} ${ticked.length === 1 ? 'request' : 'requests'}?`)) return;
+    if (!(await ask(`Approve ${ticked.length} ${ticked.length === 1 ? 'request' : 'requests'}?`, 'Approve'))) return;
     setBulk({ busy: true });
     try {
       const res = await approveRequests(supabase(), ticked);

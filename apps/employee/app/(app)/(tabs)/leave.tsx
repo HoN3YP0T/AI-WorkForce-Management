@@ -54,7 +54,11 @@ export default function Leave() {
       setError(e instanceof Error ? e.message : String(e));
     }
   }, []);
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useFocusEffect(useCallback(() => {
+    load();
+    const h = setInterval(load, 60_000);   // the office may answer while the screen is open
+    return () => clearInterval(h);
+  }, [load]));
 
   if (!types && !error) return <Loading />;
   if (camera) {

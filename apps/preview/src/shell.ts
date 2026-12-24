@@ -1,0 +1,148 @@
+// The page around the three programs: loads the data once, hands it to all three, and lets you pick who is signed in.
+import { START } from './clock.mjs';
+import type { Answer, Ask } from './rest';
+
+declare const SIZES: Record<string, number>;
+type Name = 'site' | 'office' | 'staff';
+type Person = { email: string; name: string; job: string; why: string };
+type Downloads = { save: (f: { filename: string; data: Blob }) => Promise<unknown> };
+
+const $ = <T extends HTMLElement = HTMLElement>(q: string, from: ParentNode = document) => from.querySelector<T>(q)!;
+const stage = $('.stage'), fill = $('#fill'), step = $('#step');
+
+/* ---------- The data and rules, in a worker ---------- */
+
+const worker = new Worker(new URL('worker.js', location.href), { type: 'module' });
+const waiting = new Map<number, (v: never) => void>();
+let count = 0, shift = START - Date.now();
+const call = <T>(m: Record<string, unknown>) => new Promise<T>((ok) => { const id = ++count; waiting.set(id, ok as (v: never) => void); worker.postMessage({ ...m, id }); });
+
+worker.onmessage = (e: MessageEvent) => {
+  const m = e.data as { kind: string; id: number; part: number; answer: never; shift: number; people: Person[]; message: string };
+  if (m.kind === 'answer') { waiting.get(m.id)?.(m.answer); waiting.delete(m.id); }
+  if (m.kind === 'progress') fill.style.width = `${Math.round(m.part * 85)}%`;
+  if (m.kind === 'opening') { fill.style.width = '92%'; step.textContent = 'Opening the program'; }
+  if (m.kind === 'failed') fail(m.message);
+  if (m.kind === 'ready') { shift = m.shift; ready(m.people); }
+};
+worker.onerror = (e) => fail(e.message || 'The page could not start');
+function fail(why: string) { step.textContent = `It did not open: ${why}. Close this page and open it again.`; fill.style.background = '#B5341A'; }
+
+/* ---------- The three programs ---------- */
+
+const src: Record<Name, string> = { site: 'site/index.html', office: 'office/index.html', staff: 'staff/index.html' };
+const frames: Partial<Record<Name, { el: HTMLIFrameElement; port?: MessagePort; open?: string }>> = {};
+const who = (n: Name) => $<HTMLSelectElement>(`select[data-who=${n}]`).value;
+
+function show(n: Name, open?: string) {
+  const f = frames[n];
+  if (f && open && n === 'site') { f.port?.postMessage({ open }); return; }
+  if (f && !open) return;
+  f?.el.remove();
+  const el = document.createElement('iframe');
+  el.title = { site: 'Office website', office: 'Office phone app', staff: 'Staff phone app' }[n];
+  el.src = src[n];
+  frames[n] = { el, open };
+  $(`[data-pane=${n}] ${n === 'site' ? '.hold' : '.screen'}`).append(el);
+}
+
+addEventListener('message', async (e) => {
+  if ((e.data as { preview?: string })?.preview !== 'hello') return;
+  const n = (Object.keys(frames) as Name[]).find((k) => frames[k]!.el.contentWindow === e.source);
+  if (!n) return;
+  const f = frames[n]!;
+  const session = await call<{ user: { id: string } }>({ kind: 'login', email: who(n) });
+  const wire = new MessageChannel();
+  f.port = wire.port1;
+  wire.port1.onmessage = async (m: MessageEvent) => {
+    const d = m.data as { kind: string; id: number; ask: Ask; name: string; blob: Blob };
+    if (d.kind === 'ask') { const answer = await call<Answer>({ kind: 'ask', ask: d.ask }); wire.port1.postMessage({ id: d.id, answer }); if (answer.changed) tellOthers(n); }
+    if (d.kind === 'place') wire.port1.postMessage({ id: d.id, answer: await call({ kind: 'place', user: session.user.id }) });
+    if (d.kind === 'save') save(d.name, d.blob);
+  };
+  f.el.contentWindow!.postMessage({ preview: 'go', shift, session, open: f.open }, '*', [wire.port2]);
+});
+
+const later: Partial<Record<Name, number>> = {};
+function tellOthers(from: Name) {
+  for (const k of Object.keys(frames) as Name[]) if (k !== from) { clearTimeout(later[k]); later[k] = window.setTimeout(() => frames[k]?.port?.postMessage({ look: true }), 400); }
+}
+
+async function save(filename: string, data: Blob) {
+  const claude = (window as unknown as { claude?: { use: (n: string) => Promise<unknown> } }).claude;
+  const downloads = (await claude?.use('downloads').catch(() => null)) as Downloads | null | undefined;
+  if (!downloads) return toast('Saving files is not possible here. It works in the real website.');
+  downloads.save({ filename, data }).then(() => toast(`Saved ${filename}`), () => toast('The file was not saved.'));
+}
+let hide = 0;
+function toast(text: string) { const t = $('.toast'); t.textContent = text; t.hidden = false; clearTimeout(hide); hide = window.setTimeout(() => { t.hidden = true; }, 4000); }
+
+/* ---------- What is on screen ---------- */
+
+const small = matchMedia('(max-width: 900px)');
+let tab: 'site' | 'phones' | 'office' | 'staff' = 'site', beside = false;
+
+function layout() {
+  if (small.matches && tab === 'phones') tab = 'office';
+  if (!small.matches && (tab === 'office' || tab === 'staff')) tab = 'phones';
+  const on: Name[] = tab === 'site' ? (beside && !small.matches ? ['site', 'staff'] : ['site']) : tab === 'phones' ? ['office', 'staff'] : [tab];
+  stage.dataset.tab = tab;
+  for (const n of ['site', 'office', 'staff'] as Name[]) { $(`[data-pane=${n}]`).classList.toggle('on', on.includes(n)); if (on.includes(n)) show(n); }
+  for (const b of document.querySelectorAll<HTMLElement>('[data-tab][role=tab]')) b.setAttribute('aria-selected', String(b.dataset.tab === tab));
+  $('#beside').hidden = tab !== 'site';
+  $('.who').hidden = tab !== 'site';
+  $('#beside').setAttribute('aria-pressed', String(beside));
+  fit();
+}
+/** The phones keep a real phone's size, made smaller only where the window is lower than a phone. The website next
+ *  to a phone is made a little smaller too, so it stays the computer version. */
+function fit() {
+  const web = $('.web .hold');
+  frames.site?.el.style.setProperty('--k', String(small.matches ? 1 : Math.min(1, web.clientWidth / 1180)));
+  for (const d of document.querySelectorAll<HTMLElement>('.device')) {
+    const h = d.parentElement!;
+    if (h.clientHeight) d.style.setProperty('--k', String(Math.min(1, (h.clientHeight - 16) / 812, (h.clientWidth - 16) / 392)));
+  }
+}
+addEventListener('resize', fit);
+small.addEventListener('change', layout);
+
+const TRY: { title: string; text: string; go: () => void }[] = [
+  { title: 'Somebody did not come to work', text: 'Website, Today: see who is missing in all hotels and ask the best 5 free people in one press.', go: () => { tab = 'site'; layout(); show('site', '/overview'); } },
+  { title: 'Plan the week for all 40 hotels', text: 'Website, Roster: press Prepare this week, look at what is left empty, then send.', go: () => { tab = 'site'; layout(); show('site', '/roster'); } },
+  { title: 'Pay 1,000 people', text: 'Website, Payroll: see every salary worked out from the clock-ins, and fix the ones with a problem in one press.', go: () => { tab = 'site'; layout(); show('site', '/payroll'); } },
+  { title: 'Decide what the program does by itself', text: 'Website, Settings: ask missing staff, find a replacement, approve small requests, plan next week.', go: () => { tab = 'site'; layout(); show('site', '/settings/automatic'); } },
+  { title: 'Ask for leave on the staff phone and approve it in the office', text: 'Staff app: Me, then Leave. It shows in Requests on the website and in the office app at once.', go: () => { if (small.matches) tab = 'staff'; else { tab = 'site'; beside = true; } layout(); show('site', '/requests'); } },
+];
+
+function ready(people: Person[]) {
+  fill.style.width = '100%';
+  const office = [['owner@example.com', 'Owner, sees everything'], ['ops@example.com', 'Operations'], ['hr@example.com', 'HR'], ['acc@example.com', 'Accountant']];
+  for (const n of ['site', 'office'] as Name[]) $<HTMLSelectElement>(`select[data-who=${n}]`).append(...office.map(([v, t]) => new Option(t, v)));
+  $<HTMLSelectElement>('select[data-who=staff]').append(...people.map((p) => new Option(`${p.name}, ${p.why}`, p.email)));
+  for (const s of document.querySelectorAll<HTMLSelectElement>('select[data-who]')) s.onchange = () => { const n = s.dataset.who as Name; frames[n]?.el.remove(); delete frames[n]; show(n); };
+  for (const b of document.querySelectorAll<HTMLElement>('[data-tab][role=tab]')) b.onclick = () => { tab = b.dataset.tab as typeof tab; layout(); };
+  $('#beside').onclick = () => { beside = !beside; layout(); };
+  $('#again').onclick = () => location.reload();
+  const list = $('#todo'), open = $('#try');
+  const toggle = (on: boolean) => { list.hidden = !on; open.setAttribute('aria-expanded', String(on)); };
+  open.onclick = () => toggle(list.hidden);
+  $('#todo ol').append(...TRY.map((t) => {
+    const li = document.createElement('li'), b = document.createElement('button'), h = document.createElement('b'), s = document.createElement('span');
+    h.textContent = t.title; s.textContent = t.text; b.append(h, s); li.append(b);
+    b.onclick = () => { toggle(false); t.go(); };
+    return li;
+  }));
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') toggle(false); });
+  const time = () => { const t = new Date(Date.now() + shift).toLocaleTimeString('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit' }); document.querySelectorAll('.time').forEach((x) => { x.textContent = t; }); };
+  time(); setInterval(time, 5000);
+  $('.bar').hidden = false; stage.hidden = false;
+  if (small.matches) tab = 'site';
+  layout();
+  $('.load').classList.add('gone');
+  setTimeout(() => $('.load').remove(), 500);
+}
+
+// Every visit starts fresh, so nothing the phones kept from the last one may stay. The look of the website may.
+try { for (const k of Object.keys(localStorage)) if (!/^workforce\.(look|theme)$/.test(k)) localStorage.removeItem(k); } catch { /* private window */ }
+worker.postMessage({ kind: 'start', sizes: SIZES });

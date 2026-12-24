@@ -1,0 +1,15 @@
+{
+  "name": "@workforce/preview",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/data.mjs && node scripts/phones.mjs && node scripts/build.mjs"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.4"
+  },
+  "devDependencies": {
+    "vite": "8.4.5"
+  }
+}

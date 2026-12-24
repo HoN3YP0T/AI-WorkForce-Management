@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { hoursCheck, signOffAll, usePlannedEnd as setPlannedEnd, type HoursCheck as Data, type HoursItem } from '@workforce/api';
 import { WEEKDAY_SHORT, addDays, dubaiTime, dubaiToday, formatDate, isoWeekday } from '@workforce/validation';
+import { ask } from '@/components/ask';
 import { CorrectTime, type Fixing } from '@/components/correct-time';
 import { Person } from '@/components/person';
 import { can, useProfile } from '@/components/session';
@@ -46,8 +47,8 @@ export function HoursCheck({ onDone }: { onDone: () => void }) {
             {c.absent.length > 0 && <span className="muted"> {n(c.absent.length)} did not come and are not paid for that day.</span>}</p>
         </div>
         {fixer && (
-          <button className="btn primary" disabled={!!busy || open.length > 0} onClick={() => {
-            if (!window.confirm(`Sign off the hours of ${n(c.people)} people up to ${to}? After this, those days can no longer be corrected here.`)) return;
+          <button className="btn primary" disabled={!!busy || open.length > 0} onClick={async () => {
+            if (!(await ask(`Sign off the hours of ${n(c.people)} people up to ${to}? After this, those days can no longer be corrected here.`, 'Sign off'))) return;
             act('sign', async () => {
               const r = await signOffAll(supabase(), c.to);
               if (r.left.length) throw new Error(`Not ready: ${r.left.map((x) => `${x.hotel} (${x.reason})`).join('; ')}`);

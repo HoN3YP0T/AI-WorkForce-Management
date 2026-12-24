@@ -7,6 +7,7 @@ import {
   type AttendanceCorrection, type AttendanceRow, type Hotel, type ShiftTrack, type Signoff, type TrackDayRow,
 } from '@workforce/api';
 import { addDays, dubaiTime, dubaiToday, formatDate, longDay, minutesText } from '@workforce/validation';
+import { ask } from '@/components/ask';
 import { AttendanceAll } from '@/components/attendance-all';
 import { CorrectTime, type Fixing } from '@/components/correct-time';
 import { can, useProfile } from '@/components/session';
@@ -160,7 +161,7 @@ export default function AttendancePage() {
           <div className="big" style={{ fontSize: 28 }}>{lastSigned ? `Up to ${formatDate(lastSigned).replace(/ \d{4}$/, '')}` : 'Not yet'}</div>
           {(fixer || p.role === 'supervisor') && hotelId && (!lastSigned || lastSigned < yesterday) && (
             <button className="btn quiet" style={{ marginTop: 8 }} disabled={busy} onClick={async () => {
-              if (!confirm(`Sign off attendance up to ${formatDate(yesterday)}? After this, those days can no longer be corrected here.`)) return;
+              if (!(await ask(`Sign off attendance up to ${formatDate(yesterday)}? After this, those days can no longer be corrected here.`, 'Sign off'))) return;
               try { const r = await signOff(supabase(), hotelId, yesterday); setMsg({ ok: `Signed off ${formatDate(r.from)} to ${formatDate(r.to)}.` }); await load(); }
               catch (e) { setMsg({ error: (e as Error).message }); }
             }}>Sign off up to yesterday</button>

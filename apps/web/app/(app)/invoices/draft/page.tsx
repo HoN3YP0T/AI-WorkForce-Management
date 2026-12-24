@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { INVOICE_PROBLEMS, addInvoiceExtra, invoicePreview, issueInvoices, removeInvoiceExtra, type InvoiceDraft } from '@workforce/api';
 import { aedToFils } from '@workforce/validation';
+import { ask } from '@/components/ask';
 import { InvoicePaper, money } from '@/components/invoice-paper';
 import { Field, FormMessage, formObject } from '@/components/ui';
 import { monthParam, monthTitle, thisMonth } from '@/lib/months';
@@ -46,8 +47,8 @@ function Draft() {
         </div>
         <div className="row">
           <Link className="btn plain" href={`/reports/hotel?hotel=${hotel}&month=${month}`}>Hours for each person</Link>
-          <button className="btn primary" disabled={busy || d.problems.length > 0} onClick={() => {
-            if (!window.confirm(`Issue this invoice for AED ${money(d.total_fils)}? After this it cannot be edited, only cancelled with a credit note.`)) return;
+          <button className="btn primary" disabled={busy || d.problems.length > 0} onClick={async () => {
+            if (!(await ask(`Issue this invoice for AED ${money(d.total_fils)}? After this it cannot be edited, only cancelled with a credit note.`, 'Issue the invoice'))) return;
             act(async () => {
               const r = await issueInvoices(supabase(), month, [hotel]);
               if (r.left[0]) throw new Error(r.left[0].problems.map((x) => INVOICE_PROBLEMS[x]).join(', '));

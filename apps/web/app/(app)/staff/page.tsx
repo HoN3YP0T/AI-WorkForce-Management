@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { bulkStaffChange, listHotels, listJobRoles, staffIds, staffPage, type BulkChange, type Employee, type Hotel, type JobRole } from '@workforce/api';
 import { dubaiToday } from '@workforce/validation';
+import { ask } from '@/components/ask';
 import { Pager } from '@/components/pager';
 import { can, useProfile } from '@/components/session';
 import { DateText, Select } from '@/components/ui';
@@ -87,7 +88,7 @@ export default function StaffPage() {
     if (action === 'job_role') change = { action, value: { job_role_id: jobId } };
     else if (action === 'pay_rise') change = { action, value: Number(percent) > 0 ? { from, percent: Number(percent) } : { from, amount_fils: Math.round(Number(amount) * 100) } };
     else if (action === 'mark_left') {
-      if (!window.confirm(`Mark ${ids.length} staff as left on ${leftOn}? Their duties after that day are cancelled.`)) return;
+      if (!(await ask(`Mark ${ids.length} staff as left on ${leftOn}? Their duties after that day are cancelled.`, 'Mark as left'))) return;
       change = { action, value: { left_on: leftOn, reason } };
     } else return;
     setBusy(true);

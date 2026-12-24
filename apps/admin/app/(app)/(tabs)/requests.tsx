@@ -45,7 +45,11 @@ export default function Requests() {
       setError(e instanceof Error ? e.message : String(e));
     }
   }, []);
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useFocusEffect(useCallback(() => {
+    load();
+    const h = setInterval(load, 60_000);   // new requests come in while the screen is open
+    return () => clearInterval(h);
+  }, [load]));
   // Leaving the screen sends any decision still waiting for its Undo time.
   useEffect(() => () => { Object.values(timers.current).forEach((p) => { clearTimeout(p.timer); p.run(); }); }, []);
 

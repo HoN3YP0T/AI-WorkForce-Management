@@ -7,6 +7,7 @@ import {
   type PayrollLine, type PayrollMonth, type PayrollView,
 } from '@workforce/api';
 import { addDays, dubaiToday, formatAed, formatDate } from '@workforce/validation';
+import { ask } from '@/components/ask';
 import { MANY_HOTELS } from '@/components/hotel-pick';
 import { Pager } from '@/components/pager';
 import { can, useProfile } from '@/components/session';
@@ -84,10 +85,10 @@ export default function PayrollPage() {
     }
   };
 
-  const markPaid = () => {
+  const markPaid = async () => {
     const total = v.totals ? aed(v.totals.net_fils) : '0';
-    if (!window.confirm(`Mark ${v.month_name} as paid? AED ${total} for ${v.totals?.count ?? 0} staff. `
-      + `Each person gets a payslip on the phone, what was taken back goes into the amount owed, and ${v.month_name} is locked.`)) return;
+    if (!(await ask(`Mark ${v.month_name} as paid? AED ${total} for ${v.totals?.count ?? 0} staff. `
+      + `Each person gets a payslip on the phone, what was taken back goes into the amount owed, and ${v.month_name} is locked.`, 'Mark as paid'))) return;
     act(() => payrollMarkPaid(supabase(), month), `${v.month_name} is marked as paid. Payslips went to the staff phones.`);
   };
 
@@ -178,8 +179,8 @@ export default function PayrollPage() {
           <span className="row">
             <Link className="btn quiet" href="/attendance">Open attendance</Link>
             {can(p, 'owner') && unsigned.length > 1 && (
-              <button className="btn dark" disabled={busy || clockOuts.length > 0} title={clockOuts.length ? 'Fix the forgotten clock-outs first' : undefined} onClick={() => {
-                if (!window.confirm(`Sign off attendance up to ${formatDate(signTo)} for everyone? After this, those days can no longer be corrected.`)) return;
+              <button className="btn dark" disabled={busy || clockOuts.length > 0} title={clockOuts.length ? 'Fix the forgotten clock-outs first' : undefined} onClick={async () => {
+                if (!(await ask(`Sign off attendance up to ${formatDate(signTo)} for everyone? After this, those days can no longer be corrected.`, 'Sign off'))) return;
                 act(async () => {
                   const r = await signOffAll(supabase(), signTo);
                   if (r.left.length) throw new Error(`${r.done} signed off. Not ready: ${r.left.map((x) => `${x.hotel} (${x.reason})`).join('; ')}`);

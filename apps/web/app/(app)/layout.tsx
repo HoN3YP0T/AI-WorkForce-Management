@@ -4,6 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { requestsCount } from '@workforce/api';
 import { ROLE_LABELS, type Role } from '@workforce/validation';
+import { AskHost } from '@/components/ask';
 import { Find } from '@/components/find';
 import { ICON, Icon } from '@/components/icon';
 import { NeedsPanel } from '@/components/needs-panel';
@@ -98,6 +99,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
       <main className="main">{children}</main>
+      <AskHost />
       {look === 'workspace' && <NeedsPanel />}
     </div>
   );

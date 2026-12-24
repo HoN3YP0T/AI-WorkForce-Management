@@ -4,6 +4,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { creditInvoice, getInvoice, setInvoicesPaid, type InvoiceFull } from '@workforce/api';
 import { dubaiToday, formatDate } from '@workforce/validation';
+import { ask } from '@/components/ask';
 import { InvoicePaper, money } from '@/components/invoice-paper';
 import { Field, FormMessage, formObject } from '@/components/ui';
 import { monthTitle } from '@/lib/months';
@@ -51,8 +52,8 @@ export default function InvoicePage() {
             <button className="btn quiet" onClick={() => setOpen(open === 'cancel' ? null : 'cancel')}>Cancel invoice</button>
             <button className="btn primary" onClick={() => setOpen(open === 'paid' ? null : 'paid')}>Mark as paid</button>
           </>}
-          {inv.status === 'paid' && <button className="btn quiet" disabled={busy} onClick={() => {
-            if (window.confirm('Undo the payment? The invoice goes back to waiting for payment.')) act(async () => { await setInvoicesPaid(supabase(), [inv.id], null); return 'Payment undone.'; });
+          {inv.status === 'paid' && <button className="btn quiet" disabled={busy} onClick={async () => {
+            if (await ask('Undo the payment? The invoice goes back to waiting for payment.', 'Undo payment')) act(async () => { await setInvoicesPaid(supabase(), [inv.id], null); return 'Payment undone.'; });
           }}>Undo payment</button>}
         </div>
       </div>

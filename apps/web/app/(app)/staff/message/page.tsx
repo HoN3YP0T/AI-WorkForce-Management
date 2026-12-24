@@ -4,6 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { listHotels, listJobRoles, messageReads, messageStaff, remindMessage, staffIds, type Hotel, type JobRole, type MessageRead } from '@workforce/api';
 import { dubaiDate, dubaiTime, formatDate } from '@workforce/validation';
+import { ask } from '@/components/ask';
 import { can, useProfile } from '@/components/session';
 import { loadPicked } from '@/lib/picked';
 import { supabase } from '@/lib/supabase';
@@ -67,7 +68,7 @@ function MessageInner() {
           <label className="field">Message<textarea value={body} maxLength={1000} rows={5} onChange={(e) => setBody(e.target.value)} /></label>
         </div>
         <button className="btn dark" style={{ marginTop: 14 }} disabled={busy || !to?.length || title.trim().length < 2 || body.trim().length < 2} onClick={async () => {
-          if (!to || (to.length > 50 && !window.confirm(`Send this message to ${count} staff?`))) return;
+          if (!to || (to.length > 50 && !(await ask(`Send this message to ${count} staff?`, 'Send')))) return;
           setBusy(true);
           setMsg({});
           try {

@@ -7,6 +7,7 @@ import {
   type Invoice, type InvoiceBoardRow, type InvoiceProblem,
 } from '@workforce/api';
 import { dubaiToday, formatDate } from '@workforce/validation';
+import { ask } from '@/components/ask';
 import { InvoiceTabs } from '@/components/invoice-tabs';
 import { money } from '@/components/invoice-paper';
 import { can, useProfile } from '@/components/session';
@@ -71,17 +72,17 @@ function Board() {
   // One line for each kind of problem, with one place to fix it, instead of the same words on every hotel.
   const kinds = (Object.keys(INVOICE_PROBLEMS) as InvoiceProblem[]).map((k) => ({ k, n: missing.filter((r) => r.problems.includes(k)).length })).filter((x) => x.n > 0);
 
-  const issue = () => {
-    if (!window.confirm(`Issue ${ready.length} ${ready.length === 1 ? 'invoice' : 'invoices'} for ${monthTitle(month)}, ${aed(sum(ready))} with VAT? An issued invoice cannot be edited, only cancelled with a credit note.`)) return;
+  const issue = async () => {
+    if (!(await ask(`Issue ${ready.length} ${ready.length === 1 ? 'invoice' : 'invoices'} for ${monthTitle(month)}, ${aed(sum(ready))} with VAT? An issued invoice cannot be edited, only cancelled with a credit note.`, 'Issue invoices'))) return;
     act(async () => {
       const r = await issueInvoices(supabase(), month, ready.map((x) => x.hotel_id));
       setShow('issued');
       return `Issued ${r.done} ${r.done === 1 ? 'invoice' : 'invoices'}, ${aed(r.total_fils)} with VAT.${r.left.length ? ` Not issued: ${r.left.map((x) => x.hotel).join(', ')}.` : ''}`;
     });
   };
-  const markPaid = () => {
+  const markPaid = async () => {
     const list = unpaid.filter((i) => picked.has(i.id));
-    if (!window.confirm(`Mark ${list.length} ${list.length === 1 ? 'invoice' : 'invoices'}, ${aed(sum(list))}, as paid today?`)) return;
+    if (!(await ask(`Mark ${list.length} ${list.length === 1 ? 'invoice' : 'invoices'}, ${aed(sum(list))}, as paid today?`, 'Mark as paid'))) return;
     act(async () => `Marked ${await setInvoicesPaid(supabase(), list.map((i) => i.id), today)} as paid.`);
   };
   const toggle = (id: string) => setPicked((x) => { const n = new Set(x); if (n.has(id)) n.delete(id); else n.add(id); return n; });

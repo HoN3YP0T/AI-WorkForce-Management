@@ -8,6 +8,7 @@ import {
   type Hotel, type HotelPost, type JobRole, type Profile, type ShiftTemplate, type Skill,
 } from '@workforce/api';
 import { WEEKDAY_SHORT, dubaiToday, hotelInputSchema, postInputSchema } from '@workforce/validation';
+import { ask } from '@/components/ask';
 import { can, useProfile } from '@/components/session';
 import { Field, FormMessage, Select, firstIssue, formObject } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
@@ -147,7 +148,7 @@ export default function HotelPage() {
                   {edit && (
                     <td>
                       <button className="btn quiet" onClick={async () => {
-                        if (!confirm('End this post from tomorrow? Past duties keep their link to it.')) return;
+                        if (!(await ask('End this post from tomorrow? Past duties keep their link to it.', 'End post'))) return;
                         try { await endPost(supabase(), x.id, dubaiToday()); await done('Post ended.'); } catch (e) { setMsg({ error: (e as Error).message }); }
                       }}>End post</button>
                     </td>

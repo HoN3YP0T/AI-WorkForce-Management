@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { listHotelRates, listHotels, listJobRoles, rateOn, removeHotelRate, saveHotelRates, type Hotel, type HotelRate, type JobRole, type RateUnit } from '@workforce/api';
 import { aedToFils, dubaiToday, formatAed, formatDate } from '@workforce/validation';
+import { ask } from '@/components/ask';
 import { InvoiceTabs } from '@/components/invoice-tabs';
 import { FormMessage } from '@/components/ui';
 import { thisMonth } from '@/lib/months';
@@ -89,8 +90,8 @@ export default function RatesPage() {
                   <td className="muted">
                     {!r ? <span className="warn">No rate</span> : hotel && !r.hotel_id ? 'Normal rate' : `Since ${formatDate(r.valid_from)}`}
                     {next && `. AED ${formatAed(next.rate_fils)} from ${formatDate(next.valid_from)}`}
-                    {hotel && r?.hotel_id && <> <button className="linklike" disabled={busy} onClick={() => {
-                      if (window.confirm(`Remove this hotel's own rate for ${j.name}? The normal rate is used again.`)) act(async () => { await removeHotelRate(supabase(), hotel, j.id); return `${j.name} uses the normal rate again.`; });
+                    {hotel && r?.hotel_id && <> <button className="linklike" disabled={busy} onClick={async () => {
+                      if (await ask(`Remove this hotel's own rate for ${j.name}? The normal rate is used again.`, 'Use the normal rate')) act(async () => { await removeHotelRate(supabase(), hotel, j.id); return `${j.name} uses the normal rate again.`; });
                     }}>Use the normal rate</button></>}
                   </td>
                 </tr>

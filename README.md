@@ -76,6 +76,7 @@ See [docs/PLAN.md](docs/PLAN.md) for the plan and [docs/SETUP.md](docs/SETUP.md)
 | `apps/web` | Office website (Next.js) |
 | `apps/admin` | Office phone app (Expo, Android) |
 | `apps/employee` | Staff phone app (Expo, Android) |
+| `apps/preview` | The website and both apps in one page, with made-up staff and no server |
 | `packages` | Shared code: database calls, checks, texts, colours, phone parts |
 | `supabase` | Database migrations, access rules, tests and made-up sample data |
 | `design` | Original screen designs |

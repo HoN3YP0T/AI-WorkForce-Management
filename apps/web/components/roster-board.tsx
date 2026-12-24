@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { copyLastWeekAll, prepareWeek, rosterBoard, sendRosterAll, type Hotel, type RosterBoardRow } from '@workforce/api';
 import { WEEKDAY_SHORT, addDays, dubaiToday, isoWeekday, rangeText, weekStart } from '@workforce/validation';
+import { ask } from '@/components/ask';
 import { HotelPick } from '@/components/hotel-pick';
 import { can, useProfile } from '@/components/session';
 import { supabase } from '@/lib/supabase';
@@ -53,8 +54,8 @@ export function RosterBoard({ hotels, week }: { hotels: Hotel[]; week: string })
     setMsg({});
     try { await fn(); await load(); } catch (e) { setMsg({ error: e instanceof Error ? e.message : String(e) }); } finally { setBusy(null); }
   };
-  const sendAll = () => {
-    if (!window.confirm(`Send ${n(draftCount)} shifts to staff, for ${drafts.length === 1 ? '1 hotel' : `${drafts.length} hotels`}?${emptyCount ? ` ${n(emptyCount)} places are still empty; you can fill them after.` : ''}`)) return;
+  const sendAll = async () => {
+    if (!(await ask(`Send ${n(draftCount)} shifts to staff, for ${drafts.length === 1 ? '1 hotel' : `${drafts.length} hotels`}?${emptyCount ? ` ${n(emptyCount)} places are still empty; you can fill them after.` : ''}`, 'Send'))) return;
     act('send', async () => {
       const r = await sendRosterAll(supabase(), week);
       setMsg({ ok: `Sent ${n(r.duties)} shifts to ${n(r.people)} staff. Each person gets one alert.` });
