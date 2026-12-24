@@ -5,7 +5,7 @@ import {
   askMissing, autoToday, controlRoom, countsLine, emptyByHotel, prepareWeek, remindUnseen, requestsCount, todayByHotel, todayTotals,
   type AutoToday, type ControlMissing, type ControlRoom, type HotelToday, type RequestCounts, type TodayTotals,
 } from '@workforce/api';
-import { DOC_LABELS, WEEKDAY_SHORT, dubaiTime, dubaiToday, formatDate, isoWeekday, longDay, minutesText, rangeText, addDays, type DocType } from '@workforce/validation';
+import { DOC_LABELS, WEEKDAY_SHORT, dubaiDate, dubaiTime, dubaiToday, formatDate, isoWeekday, longDay, minutesText, rangeText, addDays, type DocType } from '@workforce/validation';
 import { DonePanel } from '@/components/done-panel';
 import { CityChart, CityKey, HourRead } from '@/components/city-chart';
 import { Av } from '@/components/person';
@@ -125,7 +125,7 @@ export default function TodayPage() {
               <Fragment key={q.m.duty_id}>
                 <li className={open === q.m.duty_id ? 'open' : ''}>
                   <Av name={q.m.full_name} />
-                  <span className="mid"><b>{q.m.full_name}</b><span className="muted">{q.m.job_role}, {q.m.hotel_short}, {dubaiTime(q.m.starts_at)} to {dubaiTime(q.m.ends_at)}{q.m.report_note ? `. "${q.m.report_note}"` : ''}</span>
+                  <span className="mid"><b>{q.m.full_name}</b><span className="muted">{q.m.job_role}, {q.m.hotel_short}, {dubaiDate(q.m.starts_at) === today ? '' : 'tomorrow '}{dubaiTime(q.m.starts_at)} to {dubaiTime(q.m.ends_at)}{q.m.report_note ? `. "${q.m.report_note}"` : ''}</span>
                     {(q.m.asked_at || q.m.offered > 0) && <span className="asked">{askedLine(q.m)}</span>}</span>
                   <span className="tagline warn">{q.m.report === 'cannot_come' ? 'Cannot come' : q.m.report === 'late' ? `Late, ${q.m.report_minutes} min` : `${minutesText(q.m.minutes_late)} late`}</span>
                   <a className="btn quiet" href={`tel:${q.m.phone.replace(/\s/g, '')}`}>Call</a>

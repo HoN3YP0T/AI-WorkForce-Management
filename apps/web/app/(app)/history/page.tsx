@@ -9,6 +9,7 @@ import { supabase } from '@/lib/supabase';
 const GROUPS: Record<string, string[]> = {
   Pay: ['payroll_runs', 'payroll_lines', 'payroll_adjustments', 'payslips', 'pay_rules', 'employee_pay_terms', 'ledger_entries', 'repayment_schedule', 'fines', 'advance_requests'],
   Attendance: ['attendance_records', 'attendance_corrections', 'duties', 'duty_offers', 'attendance_fix_requests'],
+  'By itself': ['leave_requests', 'advance_requests', 'swap_requests', 'attendance_fix_requests', 'ledger_entries', 'duty_offers'],
   Approvals: ['leave_requests', 'document_updates', 'swap_requests', 'approval_limits', 'leave_ledger', 'leave_types'],
   Settings: ['auto_settings', 'public_holidays', 'ramadan_periods', 'profiles', 'staff_invites'],
 };
@@ -33,7 +34,8 @@ export default function HistoryPage() {
     if (me.role !== 'owner') return;
     setRows(null);
     const db = supabase();
-    db.from('audit_log').select('*').in('table_name', GROUPS[group]!).order('at', { ascending: false }).limit(200)
+    const all = db.from('audit_log').select('*').in('table_name', GROUPS[group]!);
+    (group === 'By itself' ? all.eq('by_auto', true) : all).order('at', { ascending: false }).limit(200)
       .then(async ({ data, error: e }) => {
         if (e) { setError(e.message); return; }
         const list = (data ?? []) as Row[];

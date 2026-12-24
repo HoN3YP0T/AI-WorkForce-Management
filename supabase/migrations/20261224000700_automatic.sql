@@ -307,7 +307,7 @@ begin
           select du.id, du.employee_id, e.full_name from public.duties du join public.employees e on e.id = du.employee_id
           left join public.attendance_records ar on ar.duty_id = du.id left join public.duty_reports r on r.duty_id = du.id
           where du.status in ('sent', 'seen') and ar.clock_in_at is null and du.ends_at > now() + interval '2 hours'
-            and (r.kind = 'cannot_come' and du.starts_at < now() + interval '12 hours'
+            and (r.kind = 'cannot_come' and du.starts_at < now() + interval '24 hours'
               or r.kind is null and du.starts_at + make_interval(mins => (s.value ->> 'after_minutes')::integer) <= now())
             and not exists (select 1 from public.duties c where c.covers_duty = du.id and c.status <> 'cancelled')
             and not exists (select 1 from public.duty_offers o where o.duty_id = du.id)
