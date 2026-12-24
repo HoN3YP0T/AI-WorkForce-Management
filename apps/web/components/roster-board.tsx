@@ -80,7 +80,8 @@ export function RosterBoard({ hotels, week }: { hotels: Hotel[]; week: string })
                 skipped: r.skipped.map((s) => `${s.name}, ${s.hotel}: ${s.reason}`),
               });
             })}>{busy === 'copy' ? 'Copying…' : 'Copy last week, all hotels'}</button>
-            <Link className="btn dark" href="/roster/quick">⚡ Staff a hotel</Link>
+            <Link className="btn plain" href="/roster/quick">Staff a hotel</Link>
+            <Link className="btn dark" href="/roster/auto">⚡ Fill all empty places</Link>
             <button className="btn primary" disabled={!!busy || draftCount === 0} onClick={sendAll}>
               {busy === 'send' ? 'Sending…' : draftCount ? `Send all (${n(draftCount)})` : 'All sent to staff'}
             </button>

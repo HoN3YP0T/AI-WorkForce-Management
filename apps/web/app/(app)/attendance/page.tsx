@@ -69,7 +69,8 @@ export default function AttendancePage() {
         h = h.filter((x) => mine.has(x.id));
       }
       setHotels(h);
-      setHotelId(h.length > 1 ? '' : h[0]?.id ?? ''); // several hotels: start on all of them
+      const asked = new URLSearchParams(window.location.search).get('hotel');
+      setHotelId(h.some((x) => x.id === asked) ? asked! : h.length > 1 ? '' : h[0]?.id ?? ''); // several hotels: start on all of them
     })().catch((e) => setMsg({ error: e.message }));
   }, [p]);
 

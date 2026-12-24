@@ -178,7 +178,8 @@ function RosterInner({ hotels }: { hotels: Hotel[] }) {
               setMsg({ ok: `Copied ${r.copied} duties at ${r.hotels} ${r.hotels === 1 ? 'hotel' : 'hotels'} as drafts. Send each hotel's week when ready.`
                 + (r.skipped.length ? ` Skipped ${r.skipped.length}: ` + r.skipped.slice(0, 4).map((s) => `${s.name}, ${s.hotel} (${s.reason})`).join('; ') : '') });
             })}>Copy all hotels</button>}
-            <Link className="btn dark" href={`/roster/quick?hotel=${hotelId}`}>⚡ Staff a hotel</Link>
+            <Link className="btn plain" href={`/roster/quick?hotel=${hotelId}`}>Staff a hotel</Link>
+            <Link className="btn dark" href={`/roster/auto?hotel=${hotelId}`}>⚡ Fill empty places</Link>
             <button className="btn primary" disabled={busy || drafts === 0} onClick={() => run(async () => {
               const n = await sendRoster(supabase(), hotelId, week);
               setMsg({ ok: `Sent ${n} duties. Each person gets an alert and confirms in MyWorkforce.` });

@@ -156,3 +156,4 @@ export async function setProfileAccess(db: Db, id: string, change: { role?: Prof
   check(await db.from('profiles').update(change).eq('id', id));
 }
 export * from './invoices';
+export * from './operations';

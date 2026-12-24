@@ -141,5 +141,16 @@ begin
   end loop;
 end $$;
 
+-- Most people have opened their duties; a few told the office early that they are late or cannot come.
+update public.duties set status = 'seen', seen_at = now() - interval '3 hours'
+where status = 'sent' and employee_id in (select employee_id from big_team)
+  and random() < case when work_date <= public.dubai_today() then 0.96 when work_date = public.dubai_today() + 1 then 0.88 else 0.6 end;
+insert into public.duty_reports (duty_id, employee_id, kind, minutes, note)
+select x.id, x.employee_id, case when x.n = 2 then 'late' else 'cannot_come' end, case when x.n = 2 then 30 end,
+  (array['Fever since last night', 'Bus broke down', 'My son is in hospital'])[x.n]
+from (select du.id, du.employee_id, row_number() over (order by md5(du.id::text)) as n from public.duties du
+      where du.status in ('sent', 'seen') and du.starts_at between now() + interval '20 minutes' and now() + interval '20 hours'
+        and du.employee_id in (select employee_id from big_team)) x where x.n <= 3;
+
 drop table big_team;
 analyze;

@@ -1,215 +1,183 @@
 'use client';
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  countsLine, describeRequest, listExpiring, notArrived, openPosts, requestsCount, requestsWaiting, todayByHotel, todayTotals,
-  type ExpiryRow, type HotelToday, type NotArrived, type OpenPost, type RequestCounts, type TodayTotals, type WaitingRequest,
+  controlRoom, countsLine, emptyByHotel, remindUnseen, requestsCount, todayByHotel, todayTotals,
+  type ControlMissing, type ControlRoom, type HotelToday, type RequestCounts, type TodayTotals,
 } from '@workforce/api';
-import { DOC_LABELS, dubaiTime, dubaiToday, formatDate, longDay, minutesText } from '@workforce/validation';
-import { MANY_HOTELS } from '@/components/hotel-pick';
+import { DOC_LABELS, WEEKDAY_SHORT, dubaiTime, dubaiToday, formatDate, isoWeekday, longDay, minutesText, type DocType } from '@workforce/validation';
+import { CoverageChart } from '@/components/coverage-chart';
+import { Replace } from '@/components/replace';
 import { can, useProfile } from '@/components/session';
 import { supabase } from '@/lib/supabase';
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const REFRESH_MS = 30_000;
+const SHOW = 6;
 
-type Data = {
-  hotels: HotelToday[]; totals: TodayTotals; late: NotArrived[]; empty: OpenPost[]; docs: ExpiryRow[] | null;
-  counts: RequestCounts | null; requests: WaitingRequest[] | null;
-};
-
-function age(at: string | null) {
-  if (!at) return 'Nothing waiting';
-  const days = Math.floor((Date.now() - new Date(at).getTime()) / 86_400_000);
-  return days < 1 ? 'Oldest is from today' : `Oldest is ${days === 1 ? '1 day' : `${days} days`} old`;
-}
-
-function ShortBadge({ needed, filled }: { needed: number; filled: number }) {
-  const short = needed - filled;
-  if (needed === 0) return <span className="badge">No posts</span>;
-  if (short <= 0) return <span className="badge full">Full</span>;
-  return <span className="badge bad">{short} short</span>;
-}
-
-export default function OverviewPage() {
+/** Today: the whole operation on one screen. What needs someone comes first, and is fixed right here. */
+export default function TodayPage() {
   const p = useProfile();
-  const [data, setData] = useState<Data | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [now, setNow] = useState(new Date());
-  const [allHotels, setAllHotels] = useState(false);
-  const seesDocs = can(p, 'owner', 'hr', 'operations');
+  const plans = can(p, 'owner', 'operations');
   const office = can(p, 'owner', 'hr', 'operations', 'accountant');
+  const [c, setC] = useState<ControlRoom | null>(null);
+  const [hotels, setHotels] = useState<HotelToday[]>([]);
+  const [totals, setTotals] = useState<TodayTotals | null>(null);
+  const [counts, setCounts] = useState<RequestCounts | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const [all, setAll] = useState(false);
+  const [msg, setMsg] = useState<{ error?: string; ok?: string }>({});
+  const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     const db = supabase();
-    const today = dubaiToday();
-    const [hotels, totals, late, empty, docs, counts, requests] = await Promise.all([
-      todayByHotel(db), todayTotals(db), notArrived(db), openPosts(db, today, today),
-      seesDocs ? listExpiring(db, 30) : Promise.resolve(null),
-      office ? requestsCount(db) : Promise.resolve(null), office ? requestsWaiting(db) : Promise.resolve(null),
-    ]);
-    setData({ hotels, totals, late, empty: empty.filter((x) => x.missing > 0), docs, counts, requests });
-    setNow(new Date());
-  }, [seesDocs, office]);
-
+    try {
+      const [room, h, t, r] = await Promise.all([controlRoom(db), todayByHotel(db), todayTotals(db), office ? requestsCount(db) : Promise.resolve(null)]);
+      setC(room); setHotels(h); setTotals(t); setCounts(r);
+      setMsg((m) => (m.error ? {} : m));
+    } catch (e) { setMsg({ error: e instanceof Error ? e.message : String(e) }); }
+  }, [office]);
   useEffect(() => {
-    load().catch((e) => setError(e.message));
-    const t = setInterval(() => load().catch(() => {}), 60_000); // live enough, light on data
-    return () => clearInterval(t);
+    load();
+    const h = setInterval(() => { if (!document.hidden) load(); }, REFRESH_MS);
+    const back = () => { if (!document.hidden) load(); };
+    document.addEventListener('visibilitychange', back);
+    return () => { clearInterval(h); document.removeEventListener('visibilitychange', back); };
   }, [load]);
 
-  if (error) return <p className="error">{error}</p>;
-  if (!data) return <p className="muted">Loading</p>;
-  const { hotels, totals, late, empty, docs, counts, requests } = data;
-  const sum = (k: keyof HotelToday) => hotels.reduce((a, h) => a + (h[k] as number), 0);
-  const needed = sum('posts_needed');
-  const filled = sum('posts_filled');
-  const monthName = MONTHS[Number(totals.date.slice(5, 7)) - 1];
-  const emptyCount = empty.reduce((a, x) => a + x.missing, 0);
-  // With many hotels, the ones that need someone come first and the rest stay folded.
-  const many = hotels.length > MANY_HOTELS;
-  const needs = (h: HotelToday) => h.not_arrived * 2 + Math.max(0, h.posts_needed - h.posts_filled);
-  const sorted = many ? [...hotels].sort((a, b) => needs(b) - needs(a) || a.hotel_name.localeCompare(b.hotel_name)) : hotels;
-  const listed = many && !allHotels ? sorted.slice(0, MANY_HOTELS) : sorted;
-  const troubled = hotels.filter((h) => needs(h) > 0).length;
+  const empty = useMemo(() => emptyByHotel(c?.empty ?? []), [c]);
+  if (!c || !totals) return msg.error ? <p className="error">{msg.error}</p> : <p className="muted">Loading</p>;
+
+  const today = dubaiToday();
+  const gone = c.missing.filter((m) => !m.cover);
+  const covered = c.missing.filter((m) => m.cover);
+  const emptyPlaces = empty.reduce((a, x) => a + x.missing, 0);
+  const pct = c.needed ? Math.round((c.filled / c.needed) * 100) : 100;
+  const next = c.days.find((d) => d.date > today && d.sent > 0);
+  const unseen = next ? next.sent - next.confirmed : 0;
+  const nowHour = Number(dubaiTime(new Date()).slice(0, 2));
+  // Urgent things first: people who are not there, then empty places by start time.
+  const queue: ({ kind: 'person'; m: ControlMissing } | { kind: 'empty'; x: (typeof empty)[number] })[] = [
+    ...gone.map((m) => ({ kind: 'person' as const, m })), ...empty.map((x) => ({ kind: 'empty' as const, x }))];
+  const shown = all ? queue : queue.slice(0, SHOW);
+
+  const remind = async () => {
+    if (!next) return;
+    setBusy(true);
+    try { const n = await remindUnseen(supabase(), next.date); setMsg({ ok: n ? `Asked ${n} ${n === 1 ? 'person' : 'people'} to confirm.` : 'Everyone with a login was already asked in the last 2 hours.' }); }
+    catch (e) { setMsg({ error: e instanceof Error ? e.message : String(e) }); }
+    setBusy(false);
+  };
 
   return (
     <>
       <div className="head">
-        <div>
-          <h1>Today</h1>
-          <p>{longDay(totals.date)}, {dubaiTime(now)}</p>
-        </div>
+        <div><h1>Today</h1><p>{longDay(today)}, {dubaiTime(c.at)} <span className="live">Live</span></p></div>
         <div className="row">
-          {can(p, 'owner', 'hr') && <Link className="btn plain" href="/staff/new">Add staff</Link>}
-          {can(p, 'owner', 'operations') && <Link className="btn primary" href="/roster/give">Give a duty</Link>}
+          {plans && <Link className="btn plain" href="/roster/give">Give a duty</Link>}
+          {plans && <Link className="btn primary" href="/roster/auto">Fill all empty places</Link>}
+        </div>
+      </div>
+      {msg.error && <p className="error" role="alert">{msg.error}</p>}
+      {msg.ok && <p className="ok" role="status">✓ {msg.ok}</p>}
+
+      <section className="control">
+        <div className="nums">
+          <div className="lead"><b>{c.on_shift.toLocaleString('en-US')}</b><span>people at work now</span></div>
+          <dl>
+            <div><dt>Places filled today</dt><dd>{pct}% <small>{c.filled} of {c.needed}</small></dd></div>
+            <div><dt>Start later</dt><dd>{c.start_later}</dd></div>
+            <div><dt>Came late</dt><dd>{c.late}</dd></div>
+            <div className={gone.length ? 'alert' : ''}><dt>Not there</dt><dd>{gone.length}{covered.length > 0 && <small> and {covered.length} replaced</small>}</dd></div>
+          </dl>
+        </div>
+        <CoverageChart hours={c.hours} nowHour={c.date === today ? nowHour : null} />
+      </section>
+
+      <div className="split">
+        <section className="card queue">
+          <div className="cardhead">
+            <div><h2>{queue.length ? `${queue.length} ${queue.length === 1 ? 'thing needs' : 'things need'} someone` : 'Nothing needs you now'}</h2>
+              <p className="muted">{gone.length} not there, {emptyPlaces} empty places today and tomorrow</p></div>
+          </div>
+          {queue.length === 0 && <p className="allgood">✓ Every place is filled and everyone due is in.</p>}
+          <ul>
+            {shown.map((q) => (q.kind === 'person' ? (
+              <Fragment key={q.m.duty_id}>
+                <li className={open === q.m.duty_id ? 'open' : ''}>
+                  <span className="tagline warn">{q.m.report === 'cannot_come' ? 'Cannot come' : q.m.report === 'late' ? `Late, ${q.m.report_minutes} min` : `${minutesText(q.m.minutes_late)} late`}</span>
+                  <span className="mid"><b>{q.m.full_name}</b><span className="muted">{q.m.job_role}, {q.m.hotel_short}, {dubaiTime(q.m.starts_at)} to {dubaiTime(q.m.ends_at)}{q.m.report_note ? `. "${q.m.report_note}"` : ''}</span></span>
+                  <a className="btn quiet" href={`tel:${q.m.phone.replace(/\s/g, '')}`}>Call</a>
+                  {plans && <button className="btn dark" aria-expanded={open === q.m.duty_id} onClick={() => setOpen(open === q.m.duty_id ? null : q.m.duty_id)}>{open === q.m.duty_id ? 'Close' : 'Replace'}</button>}
+                </li>
+                {open === q.m.duty_id && <li className="body"><Replace m={q.m} onDone={(ok) => { setOpen(null); setMsg({ ok }); load(); }} /></li>}
+              </Fragment>
+            ) : (
+              <li key={q.x.hotel_id}>
+                <span className="tagline">{q.x.missing} empty</span>
+                <span className="mid"><b>{q.x.hotel_short}</b><span className="muted">{q.x.list.slice(0, 3).map((y) => `${y.missing} ${y.job_role.toLowerCase()}, ${y.work_date === today ? '' : 'tomorrow '}${dubaiTime(y.starts_at)}`).join('. ')}{q.x.list.length > 3 ? `. ${q.x.list.length - 3} more shifts` : ''}</span></span>
+                {plans && <Link className="btn dark" href={`/roster/auto?hotel=${q.x.hotel_id}&from=${today}&days=2`}>Fill</Link>}
+              </li>
+            )))}
+          </ul>
+          {queue.length > SHOW && <div className="pager"><button className="btn quiet" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${queue.length}`}</button></div>}
+        </section>
+
+        <div className="stack">
+          <section className="card">
+            <h2>Next 7 days</h2>
+            <ul className="week7">
+              {c.days.map((d) => {
+                const f = d.needed ? d.filled / d.needed : 1;
+                return (
+                  <li key={d.date} title={`${d.filled} of ${d.needed} places filled, ${d.confirmed} of ${d.sent} confirmed`}>
+                    <span className="d">{d.date === today ? 'Today' : `${WEEKDAY_SHORT[isoWeekday(d.date) - 1]} ${Number(d.date.slice(8))}`}</span>
+                    <span className="bar"><i style={{ width: `${f * 100}%` }} /></span>
+                    <span className={`n${d.filled < d.needed ? ' warn' : ''}`}>{d.filled < d.needed ? `${d.needed - d.filled} empty` : 'Full'}</span>
+                    <span className="s">{d.drafts ? `${d.drafts} not sent` : ''}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+          {next && unseen > 0 && (
+            <section className="card slim">
+              <div><b>{unseen} of {next.sent} have not confirmed {longDay(next.date).split(' ')[0]}</b><span className="muted">They have not opened their duty yet.</span></div>
+              {plans && <button className="btn quiet" disabled={busy} onClick={remind}>Remind them</button>}
+            </section>
+          )}
+          {counts && counts.total > 0 && (
+            <section className="card slim"><div><b>{counts.total} {counts.total === 1 ? 'request' : 'requests'} waiting</b><span className="muted">{countsLine(counts)}</span></div><Link className="btn quiet" href="/requests">Open</Link></section>
+          )}
+          {c.blocked.length > 0 && (
+            <section className="card slim">
+              <div><b>{c.blocked.length} on the roster with papers running out</b>
+                <span className="muted">{c.blocked.slice(0, 2).map((b) => `${b.full_name}, ${DOC_LABELS[b.doc_type as DocType] ?? b.doc_type}, ${formatDate(b.expires_on)}`).join('. ')}</span></div>
+              <Link className="btn quiet" href="/documents">Open</Link>
+            </section>
+          )}
+          {can(p, 'owner', 'accountant') && (
+            <section className="card slim"><div><b>Salaries in {totals.days_to_salary === 1 ? '1 day' : `${totals.days_to_salary} days`}</b><span className="muted">Due {formatDate(totals.salary_due_on)}, through {totals.salary_through}</span></div><Link className="btn quiet" href="/payroll">Open</Link></section>
+          )}
         </div>
       </div>
 
-      <div className="stats4">
-        <div className="stat dark">
-          <div className="label">Posts filled today</div>
-          <div className="big">{filled.toLocaleString('en-US')} <small>of {needed.toLocaleString('en-US')}</small></div>
-          <div className="sub">{needed - filled === 0 ? 'Every post is filled' : `${needed - filled} ${needed - filled === 1 ? 'post' : 'posts'} still empty`}</div>
+      <section className="card" style={{ marginTop: 20 }}>
+        <div className="row" style={{ justifyContent: 'space-between', marginBottom: 16 }}>
+          <h2>{hotels.length} hotels now</h2>
+          <span className="tilekey"><span><i className="full" />Full</span><span><i className="few" />1 to 2 short</span><span><i className="many" />3 or more short</span></span>
         </div>
-        <div className="stat">
-          <div className="label">Staff off today</div>
-          <div className="big">{totals.staff_off}</div>
-          <div className="sub">No duty today</div>
+        <div className="tiles">
+          {[...hotels].sort((a, b) => gap(b) - gap(a) || a.hotel_name.localeCompare(b.hotel_name)).map((h) => {
+            const g = gap(h);
+            const body = <><b>{h.hotel_short}</b><span className="n">{g ? `${g} short` : 'Full'}</span><span className="s">{h.clocked_in} in{h.not_arrived ? `, ${h.not_arrived} not there` : ''}</span></>;
+            const cls = `tile ${g === 0 ? 'full' : g < 3 ? 'few' : 'many'}`;
+            const title = `${h.hotel_name}: ${h.posts_filled} of ${h.posts_needed} places filled, ${h.clocked_in} clocked in, ${h.start_later} start later`;
+            return office ? <Link key={h.hotel_id} className={cls} title={title} href={`/attendance?hotel=${h.hotel_id}`}>{body}</Link> : <div key={h.hotel_id} className={cls} title={title}>{body}</div>;
+          })}
         </div>
-        {counts ? (
-          <Link className="stat" href="/requests" style={{ textDecoration: 'none', color: 'inherit' }}>
-            <div className="label">Requests waiting</div>
-            <div className="big">{counts.total}</div>
-            <div className="sub">{counts.total ? `${countsLine(counts)}. ${age(counts.oldest_at)}` : 'Nothing waiting for you'}</div>
-          </Link>
-        ) : (
-          <div className="stat">
-            <div className="label">Clocked in</div>
-            <div className="big">{sum('clocked_in')}</div>
-            <div className="sub">{sum('start_later')} start later, {sum('not_arrived')} not arrived</div>
-          </div>
-        )}
-        <div className="stat">
-          <div className="label">Until salaries are due</div>
-          <div className="big">{totals.days_to_salary === 1 ? '1 day' : `${totals.days_to_salary} days`}</div>
-          <div className="sub">{formatDate(totals.salary_due_on).replace(/ \d{4}$/, '')}, through {totals.salary_through}</div>
-        </div>
-      </div>
-
-      <div className="card table-card scroll">
-        <table className={`list${many ? ' tight' : ''}`}>
-          <thead>
-            <tr>
-              <th>Hotel</th><th className="num">Posts filled</th><th className="num">Clocked in</th><th className="num">Start later</th>
-              <th className="num">Not arrived</th><th>Status</th><th className="num">Hours in {monthName}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {listed.map((h) => (
-              <tr key={h.hotel_id}>
-                <td>{office ? <Link href={`/roster?hotel=${h.hotel_id}`}>{h.hotel_name}</Link> : <b>{h.hotel_name}</b>}</td>
-                <td className="num">{h.posts_filled} of {h.posts_needed}</td>
-                <td className="num">{h.clocked_in}</td>
-                <td className="num">{h.start_later}</td>
-                <td className={`num${h.not_arrived ? ' warn' : ''}`}>{h.not_arrived}</td>
-                <td><ShortBadge needed={h.posts_needed} filled={h.posts_filled} /></td>
-                <td className="num">{Math.round(h.month_minutes / 60).toLocaleString('en-US')}</td>
-              </tr>
-            ))}
-            {hotels.length === 0 && <tr><td colSpan={7} className="muted">No hotels yet. Add them under Hotels.</td></tr>}
-            {hotels.length > 1 && (
-              <tr className="total">
-                <td>All {hotels.length} hotels</td>
-                <td className="num">{filled} of {needed}</td>
-                <td className="num">{sum('clocked_in')}</td>
-                <td className="num">{sum('start_later')}</td>
-                <td className="num">{sum('not_arrived')}</td>
-                <td>{needed - filled > 0 ? `${needed - filled} short` : 'Full'}</td>
-                <td className="num">{Math.round(sum('month_minutes') / 60).toLocaleString('en-US')}</td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-        {many && (
-          <div className="pager">
-            <span>{troubled === 0 ? 'Every hotel is full and everyone due is in.' : `${troubled} of ${hotels.length} hotels need someone.`}</span>
-            <button className="btn quiet" onClick={() => setAllHotels(!allHotels)}>{allHotels ? 'Show fewer' : `Show all ${hotels.length} hotels`}</button>
-          </div>
-        )}
-      </div>
-
-      <div className="cards3">
-        <div className="card mini">
-          <h2>Not arrived <Link href="/attendance">See all {late.length}</Link></h2>
-          {late.slice(0, 3).map((x) => (
-            <div className="item" key={x.duty_id}>
-              <div><b>{x.full_name}</b><span className="sub">{x.hotel_short}, {dubaiTime(x.starts_at)}</span></div>
-              <div className="end warn">{minutesText(x.minutes_late)} late</div>
-            </div>
-          ))}
-          {late.length === 0 && <div className="item muted">Everyone due so far has clocked in.</div>}
-        </div>
-        {requests ? (
-          <div className="card mini">
-            <h2>Requests <Link href="/requests">See all {requests.length}</Link></h2>
-            {requests.slice(0, 3).map((r) => {
-              const c = describeRequest(r);
-              return (
-                <div className="item" key={r.kind + r.id}>
-                  <div><b>{r.full_name}</b><span className="sub">{c.line}</span></div>
-                  <div className={`end${c.warn ? ' warn' : ''}`}>{c.ask}</div>
-                </div>
-              );
-            })}
-            {requests.length === 0 && <div className="item muted">Nothing is waiting for you.</div>}
-          </div>
-        ) : (
-        <div className="card mini">
-          <h2>Empty posts today <Link href="/roster">See all {emptyCount}</Link></h2>
-          {empty.slice(0, 3).map((x) => (
-            <div className="item" key={x.post_id}>
-              <div><b>{x.hotel_short}</b><span className="sub">{x.department}, {dubaiTime(x.starts_at)} to {dubaiTime(x.ends_at)}</span></div>
-              {can(p, 'owner', 'operations')
-                ? <Link className="end warn" href={`/roster/fill?post=${x.post_id}&date=${x.work_date}`}>{x.missing} to fill</Link>
-                : <div className="end warn">{x.missing} empty</div>}
-            </div>
-          ))}
-          {empty.length === 0 && <div className="item muted">Every post is filled today.</div>}
-        </div>
-        )}
-        {docs && (
-          <div className="card mini">
-            <h2>Documents to renew <Link href="/documents">See all {docs.length}</Link></h2>
-            {docs.slice(0, 3).map((d) => (
-              <div className="item" key={d.id}>
-                <div><b>{d.full_name}</b><span className="sub">{DOC_LABELS[d.doc_type]}</span></div>
-                <div className={`end${d.days_left <= 7 ? ' warn' : ''}`}>{d.days_left < 0 ? 'Expired' : formatDate(d.expires_on).replace(/ \d{4}$/, '')}</div>
-              </div>
-            ))}
-            {docs.length === 0 && <div className="item muted">Nothing expires in the next 30 days.</div>}
-          </div>
-        )}
-      </div>
+      </section>
     </>
   );
 }
+
+const gap = (h: HotelToday) => Math.max(0, h.posts_needed - h.posts_filled);
