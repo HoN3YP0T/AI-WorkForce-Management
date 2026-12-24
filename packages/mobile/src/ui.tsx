@@ -2,7 +2,7 @@ import { colors, radius, size, space } from '@workforce/tokens';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, type ComponentProps, type ReactNode } from 'react';
 import {
-  ActivityIndicator, Animated, Easing, PanResponder, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, Animated, Easing, PanResponder, Pressable, StyleSheet, Text, TextInput, View,
   type ColorValue, type TextInputProps, type TextStyle, type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -131,7 +131,6 @@ const s = StyleSheet.create({
   listRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 13, minHeight: 64, borderTopWidth: 1, borderTopColor: colors.quiet },
   listIcon: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   hero: { backgroundColor: colors.main, borderRadius: 28, padding: 20, marginBottom: space.l },
-  glass: { backgroundColor: 'rgba(255,255,255,0.92)', borderColor: 'rgba(255,255,255,0.95)', elevation: 6, shadowColor: colors.main, shadowOpacity: 0.12, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } },
 });
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -170,18 +169,6 @@ export function tabOptions(bottomInset = 0, icons: Record<string, IconName> = {}
     ),
     sceneStyle: { backgroundColor: colors.background, paddingBottom: 66 + bottomInset },
   });
-}
-
-/** Small round button for the header (alerts bell). */
-export function RoundButton({ label, onPress, dot, glass }: { label: string; onPress: () => void; dot?: boolean; glass?: boolean }) {
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
-      style={[{ width: 52, height: 52, borderRadius: 26, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center',
-        borderWidth: 1, borderColor: colors.line }, glass ? s.glass : null]}>
-      <Ionicons name="notifications-outline" size={22} color={colors.text} />
-      {dot ? <View style={{ position: 'absolute', top: 12, right: 14, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.warning, borderWidth: 2, borderColor: colors.card }} /> : null}
-    </Pressable>
-  );
 }
 
 /** Small capitals label above a group. */
@@ -298,39 +285,6 @@ export function Avatar({ name, size: sz = 44, light }: { name: string; size?: nu
   return (
     <View style={{ width: sz, height: sz, borderRadius: sz / 2, backgroundColor: light ? colors.tint : colors.main, alignItems: 'center', justifyContent: 'center' }}>
       <Text style={{ fontFamily: fontHead, fontSize: sz * 0.36, color: light ? colors.main : colors.highlight }}>{initials}</Text>
-    </View>
-  );
-}
-
-/** A drawn street map behind the Today card: a picture, not a live map. */
-export function MapArt({ height }: { height: number }) {
-  const road = (top: number, rot: number, w: number, c = '#FFFFFF') => (
-    <View style={{ position: 'absolute', left: -80, right: -80, top, height: w, backgroundColor: c, transform: [{ rotate: `${rot}deg` }] }} />
-  );
-  const pulse = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    const loop = Animated.loop(Animated.timing(pulse, { toValue: 1, duration: 1800, easing: Easing.out(Easing.quad), useNativeDriver: true }));
-    loop.start();
-    return () => loop.stop();
-  }, [pulse]);
-  return (
-    <View style={{ height, backgroundColor: '#DCE7E3', overflow: 'hidden' }} importantForAccessibility="no-hide-descendants">
-      <View style={{ position: 'absolute', width: 520, height: 300, borderRadius: 260, left: -140, top: height - 110, backgroundColor: '#B9D6CE' }} />
-      {road(height * 0.3, -8, 14)}
-      {road(height * 0.62, -5, 7)}
-      {road(height * 0.15, 38, 5, '#F1F6F4')}
-      <View style={{ position: 'absolute', top: -40, bottom: -40, left: 120, width: 11, backgroundColor: '#FFFFFF', transform: [{ rotate: '12deg' }] }} />
-      <View style={{ position: 'absolute', top: -40, bottom: -40, left: 290, width: 8, backgroundColor: '#FFFFFF', transform: [{ rotate: '6deg' }] }} />
-      {([[30, 0.42, 44, 54], [200, 0.38, 60, 40], [320, 0.2, 50, 36], [230, 0.7, 40, 30]] as const).map(([l, t, w, h], i) => (
-        <View key={i} style={{ position: 'absolute', left: l, top: height * t, width: w, height: h, borderRadius: 6, backgroundColor: '#CFDDD8' }} />
-      ))}
-      <View style={{ position: 'absolute', left: '58%', top: height * 0.42, alignItems: 'center' }}>
-        <Animated.View style={{ position: 'absolute', top: -6, width: 44, height: 44, borderRadius: 22, backgroundColor: colors.main,
-          opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0] }), transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.6, 2] }) }] }} />
-        <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: colors.main, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: '#FFFFFF' }}>
-          <Ionicons name="business" size={16} color={colors.highlight} />
-        </View>
-      </View>
     </View>
   );
 }

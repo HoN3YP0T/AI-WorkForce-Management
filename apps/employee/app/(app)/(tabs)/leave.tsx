@@ -1,9 +1,9 @@
 import { askLeave, cancelMyRequest, describeMyRequest, myLeave, myRequests, uploadRequestFile, type MyLeave, type MyRequest } from '@workforce/api';
 import { strings } from '@workforce/i18n';
-import { Button, Card, Input, Loading, Message, T, fontHead, supabase, useAuth, usePagePadding } from '@workforce/mobile';
+import { Button, Card, DarkTitle, DarkTop, Input, Loading, Message, T, Title, fontHead, supabase, useAuth } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
 import { addDays, dubaiToday, isoWeekday, rangeText } from '@workforce/validation';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Image, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { PhotoTaker } from '../../../lib/photo';
@@ -27,7 +27,7 @@ function nextMonth(m: string, by: number) {
 
 /** Ask for leave (approved design employee-5-leave), then see my requests. */
 export default function Leave() {
-  const pad = usePagePadding();
+  const focused = useIsFocused();
   const { profile } = useAuth();
   const today = dubaiToday();
   const [types, setTypes] = useState<MyLeave[] | null>(null);
@@ -59,8 +59,8 @@ export default function Leave() {
   if (!types && !error) return <Loading />;
   if (camera) {
     return (
-      <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={[s.page, { paddingTop: pad.paddingTop }]}>
-        <T style={s.title}>{t.takePhoto}</T>
+      <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={s.page}>
+        <Title>{t.takePhoto}</Title>
         <PhotoTaker onCancel={() => setCamera(false)} onDone={(p) => { setPhoto(p); setCamera(false); }} />
       </ScrollView>
     );
@@ -103,10 +103,15 @@ export default function Leave() {
   };
 
   return (
-    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={[s.page, { paddingTop: pad.paddingTop }]} keyboardShouldPersistTaps="handled"
+    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={s.page} keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}>
-      <T style={s.title}>{t.askForLeave}</T>
-      <T style={{ color: colors.textSecondary, fontSize: 17, marginBottom: 14 }}>{t.annualLeft(trim(annualLeft))}</T>
+      <DarkTop focused={focused} style={{ marginHorizontal: -20, marginBottom: 18 }}>
+        <DarkTitle title={t.askForLeave} onBack={() => router.navigate('/me')} />
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 14 }}>
+          <T style={{ fontFamily: fontHead, fontSize: 44, lineHeight: 50, color: colors.highlight }}>{trim(annualLeft)}</T>
+          <T style={{ color: colors.heroText, fontSize: 15 }}>{t.annualLeftWords}</T>
+        </View>
+      </DarkTop>
 
       <View style={s.types}>
         {types?.map((x) => (
@@ -194,8 +199,7 @@ export default function Leave() {
 }
 
 const s = StyleSheet.create({
-  page: { padding: 20, paddingBottom: 32, backgroundColor: colors.background, flexGrow: 1 },
-  title: { fontFamily: fontHead, fontSize: 34 },
+  page: { paddingHorizontal: 20, paddingBottom: 32, backgroundColor: colors.background, flexGrow: 1 },
   types: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
   type: { minHeight: 48, paddingHorizontal: 18, borderRadius: 16, backgroundColor: colors.card, justifyContent: 'center' },
   typeText: { fontSize: 17, fontWeight: '600' },

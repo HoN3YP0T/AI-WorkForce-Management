@@ -1,9 +1,9 @@
 import { carryText, myPay, owedLine, owedSummary, payLines, type OwedSummary, type PayCard } from '@workforce/api';
 import { strings } from '@workforce/i18n';
-import { Card, FadeIn, Loading, Message, Pill, T, fontHead, fontSemi, supabase, usePagePadding } from '@workforce/mobile';
+import { Card, DarkTitle, DarkTop, FadeIn, Loading, Message, Pill, T, fontHead, fontSemi, supabase } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
 import { formatAed, formatDate } from '@workforce/validation';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -12,7 +12,7 @@ const dayMonth = (iso: string) => formatDate(iso).replace(/ \d{4}$/, '');
 
 /** My pay (design employee-3-pay): this month line by line, what I owe, advance, old payslips. */
 export default function Pay() {
-  const pad = usePagePadding();
+  const focused = useIsFocused();
   const [pay, setPay] = useState<PayCard | null | undefined>(undefined);
   const [owed, setOwed] = useState<OwedSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -38,37 +38,38 @@ export default function Pay() {
   const carry = pay ? carryText(pay) : null;
 
   return (
-    <ScrollView contentContainerStyle={[s.page, { paddingTop: pad.paddingTop }]}
+    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={{ paddingBottom: 32 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}>
-      <View style={{ marginBottom: 6 }}>
-        {pay && <T style={s.label}>{pay.paid ? t.paidMonth(pay.month_name) : t.soFar(pay.month_name)}</T>}
-        <T style={s.title}>{t.myPay}</T>
-      </View>
-      <Message error={error} />
-
-      {pay && r && pay.inputs.has_terms !== false ? (
-        <>
-          <FadeIn style={s.hero}>
+      <DarkTop focused={focused} style={{ marginBottom: 18 }}>
+        <DarkTitle title={t.myPay} sub={pay ? (pay.paid ? t.paidMonth(pay.month_name) : t.soFar(pay.month_name)) : undefined} />
+        {pay && r && pay.inputs.has_terms !== false ? (
+          <FadeIn style={{ marginTop: 18 }}>
             <T style={{ color: colors.heroText, fontSize: 15 }}>{pay.paid ? t.youGotOn(dayMonth(pay.paid_at!.slice(0, 10))) : t.youWillGetBy(dayMonth(pay.due_on))}</T>
             <T style={s.big}>{`AED ${formatAed(r.net_fils)}`}</T>
             {!pay.paid && <Pill tone="glass" icon="time-outline" text={t.daysToGo(pay.days_to_go)} />}
           </FadeIn>
+        ) : null}
+      </DarkTop>
+      <View style={{ paddingHorizontal: 20, gap: 12 }}>
+      <Message error={error} />
 
+      {pay && r && pay.inputs.has_terms !== false ? (
+        <>
           <Card delay={80}>
             {payLines(pay, t.housingAndFood).map((l, i) => (
               <View key={i} style={s.line}>
                 <View style={{ flex: 1 }}>
-                  <T style={{ fontSize: 17 }}>{l.label}</T>
+                  <T style={{ fontSize: 16 }}>{l.label}</T>
                   {l.note ? <T style={{ color: colors.textSecondary, fontSize: 15, marginTop: 2 }}>{l.note}</T> : null}
                 </View>
-                <T style={[{ fontSize: 17, fontWeight: '600' }, l.sign === '-' ? { color: colors.warning } : {}]}>
+                <T style={[{ fontFamily: fontSemi, fontSize: 16 }, l.sign === '-' ? { color: colors.warning } : {}]}>
                   {`${l.sign === '-' ? '− ' : l.sign === '+' ? '+ ' : ''}${formatAed(l.fils)}`}
                 </T>
               </View>
             ))}
             <View style={[s.line, s.total]}>
-              <T style={{ fontSize: 19, fontWeight: '700' }}>{pay.paid ? t.youGot : t.youGet}</T>
-              <T style={{ fontSize: 19, fontWeight: '700' }}>{`AED ${formatAed(r.net_fils)}`}</T>
+              <T style={{ fontFamily: fontSemi, fontSize: 18 }}>{pay.paid ? t.youGot : t.youGet}</T>
+              <T style={{ fontFamily: fontSemi, fontSize: 18 }}>{`AED ${formatAed(r.net_fils)}`}</T>
             </View>
             {carry && <T style={{ color: colors.textSecondary, marginTop: 8 }}>{carry}</T>}
             {!pay.paid && <T style={{ color: colors.textSecondary, marginTop: 8, fontSize: 15 }}>{t.estimateNote}</T>}
@@ -103,15 +104,12 @@ export default function Pay() {
           <T style={s.btnText}>{t.oldPayslips}</T>
         </Pressable>
       </View>
+      </View>
     </ScrollView>
   );
 }
 
 const s = StyleSheet.create({
-  page: { padding: 20, paddingBottom: 32, backgroundColor: colors.background, flexGrow: 1, gap: 12 },
-  title: { fontFamily: fontHead, fontSize: 30, color: colors.text, letterSpacing: -0.6, marginTop: 4 },
-  label: { fontSize: 12, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase', color: colors.textSecondary },
-  hero: { backgroundColor: colors.main, borderRadius: 28, padding: 22 },
   big: { color: colors.highlight, fontFamily: fontHead, fontSize: 42, letterSpacing: -1.2, marginTop: 6, marginBottom: 10 },
   line: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 8, gap: 12 },
   total: { borderTopWidth: 1, borderTopColor: colors.line, marginTop: 6, paddingTop: 14 },

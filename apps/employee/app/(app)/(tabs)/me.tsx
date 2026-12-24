@@ -1,12 +1,12 @@
 import Constants from 'expo-constants';
 import { listNotifications, owedSummary, payslipsFor } from '@workforce/api';
 import { strings } from '@workforce/i18n';
-import { Avatar, FadeIn, ListCard, ListRow, SectionLabel, T, fontHead, supabase, useAuth, usePagePadding, UpdateCheck, type IconName } from '@workforce/mobile';
+import { Avatar, DarkTop, IconButton, ListCard, ListRow, SectionLabel, T, UpdateCheck, fontHead, supabase, type IconName, useAuth } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
 import { formatAed } from '@workforce/validation';
-import { router, useFocusEffect, type Href } from 'expo-router';
+import { router, useFocusEffect, useIsFocused, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 const t = strings('en');
 
@@ -15,7 +15,7 @@ type Item = { label: string; note?: string; go: Href; dot?: boolean; icon: IconN
 /** Me: everything about me that is not today's work, so Home stays short. */
 export default function Me() {
   const { profile, signOut } = useAuth();
-  const pad = usePagePadding();
+  const focused = useIsFocused();
   const [owed, setOwed] = useState<number | null>(null);
   const [unread, setUnread] = useState(0);
   const [newSlips, setNewSlips] = useState(0);
@@ -57,14 +57,18 @@ export default function Me() {
 
   const name = profile?.full_name ?? t.me;
   return (
-    <ScrollView contentContainerStyle={[s.page, { paddingTop: pad.paddingTop }]}>
-      <FadeIn style={s.profile}>
-        <Avatar name={name} size={64} />
-        <View style={{ flex: 1 }}>
-          <T style={{ fontFamily: fontHead, fontSize: 21 }}>{name}</T>
-          <T style={{ color: colors.textSecondary, fontSize: 14, marginTop: 2 }}>Your work, pay and papers</T>
+    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={{ paddingBottom: 32 }}>
+      <DarkTop focused={focused} style={{ marginBottom: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+          <Avatar name={name} size={64} light />
+          <View style={{ flex: 1 }}>
+            <T style={{ fontFamily: fontHead, fontSize: 24, color: '#FFFFFF' }}>{name}</T>
+            <T style={{ color: colors.heroText, fontSize: 15, marginTop: 2 }}>Your work, pay and papers</T>
+          </View>
+          <IconButton dark icon="qr-code-outline" label="My staff ID" onPress={() => router.push('/my-id')} />
         </View>
-      </FadeIn>
+      </DarkTop>
+      <View style={{ paddingHorizontal: 20 }}>
       {sections.map((sec, k) => (
         <View key={sec.title}>
           <SectionLabel>{sec.title}</SectionLabel>
@@ -80,11 +84,7 @@ export default function Me() {
         <ListRow first icon="log-out-outline" label={t.logOut} tone="warn" onPress={signOut} chevron={false} />
       </ListCard>
       <UpdateCheck apk="MyWorkforce" version={Constants.expoConfig?.version ?? ''} />
+      </View>
     </ScrollView>
   );
 }
-
-const s = StyleSheet.create({
-  page: { padding: 20, paddingBottom: 32, backgroundColor: colors.background, flexGrow: 1 },
-  profile: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.card, borderRadius: 28, borderWidth: 1, borderColor: colors.line, padding: 18, marginBottom: 8 },
-});
