@@ -26,7 +26,7 @@ export default function Notifications() {
       <Message error={error} />
       {rows?.map((n) => {
         const dutyId = typeof n.payload.duty_id === 'string' ? n.payload.duty_id : null;
-        const target = dutyId ? `/duty/${dutyId}` as const : n.kind === 'extra_shifts' ? '/extra-shifts' as const : n.kind === 'duty_reminder' ? '/duties' as const : null;
+        const target = n.kind === 'are_you_coming' || n.kind === 'cover_offer' ? '/' as const : n.kind === 'document_update' || n.kind === 'document_expiry' ? '/documents' as const : dutyId ? `/duty/${dutyId}` as const : n.kind === 'extra_shifts' ? '/extra-shifts' as const : n.kind === 'duty_reminder' ? '/duties' as const : null;
         return (
           <Pressable key={n.id} disabled={!target} onPress={() => target && router.push(target)}>
             <Card style={!n.read_at ? { borderWidth: 2, borderColor: colors.main } : undefined}>

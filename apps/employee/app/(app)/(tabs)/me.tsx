@@ -43,7 +43,7 @@ export default function Me() {
     { title: 'Papers', items: [
       { icon: 'qr-code-outline', label: 'My staff ID', note: 'Show it to hotel security', go: '/my-id' },
       { icon: 'person-outline', label: t.myDetails, note: 'Phone, address, bank', go: '/details' },
-      { icon: 'id-card-outline', label: t.myDocuments, note: 'Visa, Emirates ID, passport', go: '/documents' },
+      { icon: 'id-card-outline', label: t.myDocuments, note: 'Visa, Emirates ID, and sending a new one', go: '/documents' },
       { icon: 'mail-outline', label: 'Letters', note: 'Salary certificate, NOC, experience letter', go: '/letters' },
       { icon: 'list-outline', label: t.allMyRequests, note: 'Leave, advances, swaps, time fixes', go: '/requests' },
     ] },

@@ -52,7 +52,9 @@ export default function TodayPage() {
   if (!c || !totals) return msg.error ? <p className="error">{msg.error}</p> : <p className="muted">Loading</p>;
 
   const today = dubaiToday();
-  const gone = c.missing.filter((m) => !m.cover);
+  // People missing from a shift today come before those who already say they cannot come tomorrow.
+  const later = (m: ControlMissing) => Number(dubaiDate(m.starts_at) > today);
+  const gone = c.missing.filter((m) => !m.cover).sort((a, b) => later(a) - later(b));
   const covered = c.missing.filter((m) => m.cover);
   const emptyPlaces = empty.reduce((a, x) => a + x.missing, 0);
   const pct = c.needed ? Math.round((c.filled / c.needed) * 100) : 100;

@@ -110,6 +110,16 @@ describe('people who have not come', () => {
     expect((await db.as(staff('c'), `select * from my_cover_offers()`)).rows).toEqual([]);
     await expect(db.as(staff('c'), `select offer_cover($1, 1)`, [id])).rejects.toThrow(/Only the owner or operations/);
   });
+  it('does not ask someone who is missing from their own shift, or who cannot come', async () => {
+    await clear();
+    const tomorrow = await duty('a', 20 * 60);
+    await duty('b', -120);
+    const c = await duty('c', 60);
+    await db.as(staff('c'), `select report_duty($1, 'cannot_come', null, 'I am sick')`, [c]);
+    expect(await one(ops(), `select offer_cover($1, 5) as r`, [tomorrow])).toBe(1);
+    expect((await db.admin(`select employee_id from duty_offers`)).rows).toEqual([{ employee_id: emp.d }]);
+    expect((await alerts('d', 'cover_offer')).length).toBe(1);
+  });
 });
 
 describe('requests inside the rules', () => {

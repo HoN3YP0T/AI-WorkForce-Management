@@ -1,18 +1,23 @@
 import {
-  controlRoom, countsLine, emptyByHotel, listNotifications, officeThreads, remindUnseen, requestsCount, todayByHotel, trackDay,
-  type ControlMissing, type ControlRoom, type HotelToday, type RequestCounts, type TrackDayRow,
+  askMissing, autoToday, controlRoom, countsLine, emptyByHotel, listNotifications, officeThreads, prepareWeek, remindUnseen, requestsCount, todayByHotel, trackDay,
+  type AutoToday, type ControlMissing, type ControlRoom, type HotelToday, type RequestCounts, type TrackDayRow,
 } from '@workforce/api';
 import { Avatar, DarkTitle, DarkTop, IconButton, ListCard, ListRow, Loading, Message, SectionLabel, Shortcuts, SkyTop, SkylineChart, SmallButton, T, fontBig, fontHead, fontSemi, loadWithRetry, onDark, supabase, useAuth } from '@workforce/mobile';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, hues } from '@workforce/tokens';
-import { WEEKDAY_SHORT, dubaiTime, dubaiToday, isoWeekday, longDay, minutesText } from '@workforce/validation';
+import { WEEKDAY_SHORT, addDays, dubaiDate, dubaiTime, dubaiToday, isoWeekday, longDay, minutesText, rangeText } from '@workforce/validation';
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { DoneCard } from '../../../components/done-card';
 import { ReplaceSheet, callPhone } from '../../../components/replace-sheet';
 
-type Data = { room: ControlRoom; hotels: HotelToday[]; unread: number; requests: RequestCounts | null; messages: number; shifts: TrackDayRow[] | null };
+type Data = { room: ControlRoom; hotels: HotelToday[]; unread: number; requests: RequestCounts | null; messages: number; shifts: TrackDayRow[] | null; auto: AutoToday | null };
 const greeting = (at: string) => { const h = Number(dubaiTime(at).slice(0, 2)); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
+const persons = (n: number) => (n === 1 ? '1 person' : `${n} people`);
+/** What was already done about someone who is not there: asked, or their shift offered to others. */
+const askedLine = (m: ControlMissing) => [m.asked_at && !m.report ? `Asked at ${dubaiTime(m.asked_at)}, no answer yet` : null,
+  m.offered > 0 ? `offered to ${m.offered} free ${m.offered === 1 ? 'person' : 'people'}` : null].filter(Boolean).join(', ').replace(/^o/, 'O');
 const short = (h: HotelToday) => Math.max(0, h.posts_needed - h.posts_filled);
 
 /** Today: the whole operation in the hand. What needs someone comes first and is fixed from here. */
@@ -30,22 +35,23 @@ export default function Today() {
   const [replacing, setReplacing] = useState<ControlMissing | null>(null);
   const [allPeople, setAllPeople] = useState(false);
   const [allHotels, setAllHotels] = useState(false);
-  const [reminding, setReminding] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const db = supabase();
     try {
-      const [room, hotels, notes, requests, threads, shifts] = await loadWithRetry(() => Promise.all([
+      const [room, hotels, notes, requests, threads, shifts, auto] = await loadWithRetry(() => Promise.all([
         controlRoom(db), todayByHotel(db), listNotifications(db, 30),
         office ? requestsCount(db) : Promise.resolve(null), office ? officeThreads(db, 80) : Promise.resolve([]),
         seesShifts ? trackDay(db).catch(() => null) : Promise.resolve(null),
+        plans ? autoToday(db) : Promise.resolve(null),
       ]));
-      setData({ room, hotels, unread: notes.filter((n) => !n.read_at).length, requests, messages: threads.reduce((a, x) => a + x.unread, 0), shifts });
+      setData({ room, hotels, unread: notes.filter((n) => !n.read_at).length, requests, messages: threads.reduce((a, x) => a + x.unread, 0), shifts, auto });
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
-  }, [office, seesShifts]);
+  }, [office, seesShifts, plans]);
 
   // Load on first show as well as on focus: the first screen after opening the app (or after unlock) can miss its
   // focus event while the screens slide in, which left Today loading until you switched tabs and back.
@@ -64,7 +70,9 @@ export default function Today() {
   }
   const c = data.room;
   const today = dubaiToday();
-  const gone = c.missing.filter((m) => !m.cover);
+  // People missing from a shift today come before those who already say they cannot come tomorrow.
+  const later = (m: ControlMissing) => Number(dubaiDate(m.starts_at) > today);
+  const gone = c.missing.filter((m) => !m.cover).sort((a, b) => later(a) - later(b));
   const covered = c.missing.length - gone.length;
   const empty = emptyByHotel(c.empty);
   const places = empty.reduce((a, x) => a + x.missing, 0);
@@ -77,13 +85,22 @@ export default function Today() {
   const off = live.filter((x) => x.off_now).length;
   const away = live.filter((x) => !x.off_now && x.last_distance_m != null && x.last_distance_m > x.clock_radius_m).length;
 
-  const remind = async () => {
-    if (!next) return;
-    setReminding(true);
-    try { const n = await remindUnseen(supabase(), next.date); setOk(n ? `Asked ${n} ${n === 1 ? 'person' : 'people'} to confirm.` : 'Everyone was already asked in the last 2 hours.'); }
-    catch (e) { setError(e instanceof Error ? e.message : String(e)); }
-    setReminding(false);
+  const act = async (name: string, fn: () => Promise<string>) => {
+    setBusy(name); setOk(null); setError(null);
+    try { const text = await fn(); await load(); setOk(text); } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    setBusy(null);
   };
+  const remind = () => act('remind', async () => {
+    const n = next ? await remindUnseen(supabase(), next.date) : 0;
+    return n ? `Asked ${persons(n)} to confirm.` : 'Everyone was already asked in the last 2 hours.';
+  });
+  const toAsk = gone.filter((m) => m.started && !m.asked_at && !m.report).length;
+  const askAll = () => act('ask', async () => { const n = await askMissing(supabase()); return n ? `Asked ${persons(n)} if they are coming.` : 'Everyone was already asked.'; });
+  const week = data.auto?.next_week;
+  const prepare = () => act('week', async () => {
+    const r = await prepareWeek(supabase(), week!.week_start);
+    return `Next week is ready: ${r.drafts.toLocaleString('en-US')} shifts planned, ${r.empty} places still empty. Check it and send it.`;
+  });
 
   return (
     <>
@@ -124,6 +141,9 @@ export default function Today() {
           <Message error={error} ok={ok} />
 
           <SectionLabel>{gone.length ? `${gone.length} not there${covered ? `, ${covered} replaced` : ''}` : 'Not there'}</SectionLabel>
+          {plans && toAsk > 0 && (
+            <View style={{ marginBottom: 10 }}><SmallButton kind="tint" icon="chatbubble-ellipses-outline" busy={busy === 'ask'} disabled={!!busy} label={toAsk === 1 ? 'Ask if they are coming' : `Ask all ${toAsk} if they are coming`} onPress={askAll} /></View>
+          )}
           {gone.length === 0 && (
             <View style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
               <Ionicons name="checkmark-circle" size={26} color={colors.main} /><T style={{ fontFamily: fontSemi }}>Everyone due is in</T>
@@ -135,13 +155,19 @@ export default function Today() {
                 <Avatar name={m.full_name} size={46} />
                 <View style={{ flex: 1 }}>
                   <T style={{ fontFamily: fontSemi, fontSize: 18 }}>{m.full_name}</T>
-                  <T style={{ color: colors.textSecondary, fontSize: 14.5, marginTop: 1 }}>{`${m.job_role}, ${m.hotel_short}, ${m.starts_at.slice(0, 10) === c.at.slice(0, 10) ? '' : 'tomorrow '}${dubaiTime(m.starts_at)} to ${dubaiTime(m.ends_at)}`}</T>
+                  <T style={{ color: colors.textSecondary, fontSize: 14.5, marginTop: 1 }}>{`${m.job_role}, ${m.hotel_short}, ${dubaiDate(m.starts_at) === today ? '' : 'tomorrow '}${dubaiTime(m.starts_at)} to ${dubaiTime(m.ends_at)}`}</T>
                 </View>
               </View>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 4, marginTop: 11 }}>
                 <View style={s.tag}><T style={{ fontFamily: fontSemi, fontSize: 13, color: colors.warning }}>{m.report === 'cannot_come' ? 'Cannot come' : m.report === 'late' ? `Says ${m.report_minutes} min late` : `${minutesText(m.minutes_late)} late`}</T></View>
                 {m.report_note ? <T style={{ fontSize: 15, flexShrink: 1 }}>{`"${m.report_note}"`}</T> : null}
               </View>
+              {m.asked_at || m.offered > 0 ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 9 }}>
+                  <Ionicons name={m.offered > 0 ? 'people' : 'chatbubble-ellipses'} size={15} color={colors.main} />
+                  <T style={{ fontFamily: fontSemi, fontSize: 14, color: colors.main, flex: 1 }}>{askedLine(m)}</T>
+                </View>
+              ) : null}
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
                 <View style={{ flex: 1 }}><SmallButton kind="quiet" icon="call-outline" label="Call" onPress={() => callPhone(m.phone)} /></View>
                 {plans && <View style={{ flex: 1.4 }}><SmallButton icon="swap-horizontal" label="Replace" onPress={() => { setOk(null); setReplacing(m); }} /></View>}
@@ -159,6 +185,8 @@ export default function Today() {
               {plans && <View style={s.go}><T style={{ fontFamily: fontSemi, fontSize: 16, color: colors.main }}>Fill all</T></View>}
             </Pressable>
           )}
+
+          {data.auto && <DoneCard a={data.auto} onSettings={profile?.role === 'owner' ? () => router.push('/settings/automatic') : undefined} />}
 
           <SectionLabel>Next 7 days</SectionLabel>
           <View style={[s.card, { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 12 }]}>
@@ -179,18 +207,27 @@ export default function Today() {
             <Dot color={colors.main} text="Sent" /><Dot color={onDark.soft} text="Has drafts to send" /><T style={{ fontSize: 13, color: colors.textSecondary }}>Number: empty places</T>
           </View>
 
+          {week && (week.drafts > 0 || week.sent === 0) && (
+            <View style={s.card}>
+              <T style={{ fontFamily: fontSemi, fontSize: 17 }}>{week.drafts ? `Next week is ready: ${week.drafts.toLocaleString('en-US')} shifts` : 'Next week is not planned yet'}</T>
+              <T style={{ color: colors.textSecondary, fontSize: 14.5, marginTop: 2, marginBottom: 12 }}>{`${rangeText(week.week_start, addDays(week.week_start, 6))}. ${week.drafts ? (week.empty ? `${week.empty} places still empty` : 'Every place is filled') : 'One tap copies this week and fills the gaps'}`}</T>
+              {week.drafts ? <SmallButton icon="calendar-outline" label="Check and send" onPress={() => router.push({ pathname: '/roster', params: { date: week.week_start } })} />
+                : <SmallButton icon="flash" label="Prepare next week" busy={busy === 'week'} disabled={!!busy} onPress={prepare} />}
+            </View>
+          )}
           {next && unseen > 0 && plans && (
             <View style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
               <View style={{ flex: 1 }}>
                 <T style={{ fontFamily: fontSemi, fontSize: 16 }}>{`${unseen} have not confirmed ${longDay(next.date).split(' ')[0]}`}</T>
                 <T style={{ color: colors.textSecondary, fontSize: 14, marginTop: 2 }}>{`${next.confirmed} of ${next.sent} have`}</T>
               </View>
-              <SmallButton label="Remind" busy={reminding} onPress={remind} />
+              <SmallButton label="Remind" busy={busy === 'remind'} disabled={!!busy} onPress={remind} />
             </View>
           )}
           <ListCard>
             {[
               data.requests ? { icon: 'checkmark-done-outline' as const, label: 'Requests waiting', note: countsLine(data.requests), value: String(data.requests.total), go: () => router.push('/requests') } : null,
+              data.auto && data.auto.papers > 0 && profile?.role === 'owner' ? { icon: 'document-attach-outline' as const, label: 'New papers to confirm', note: 'Sent by staff as photos', value: String(data.auto.papers), go: () => router.push('/papers') } : null,
               office && data.messages > 0 ? { icon: 'chatbubbles-outline' as const, label: 'New messages', note: 'From staff', value: String(data.messages), go: () => router.push('/messages') } : null,
               data.shifts ? { icon: 'navigate-outline' as const, label: 'Location on shift', warn: off + away > 0, value: String(live.length), go: () => router.push('/shifts'),
                 note: off || away ? [off ? `${off} with location off` : '', away ? `${away} away from the hotel` : ''].filter(Boolean).join(', ') : 'On for everyone' } : null,

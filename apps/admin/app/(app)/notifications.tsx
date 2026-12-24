@@ -25,7 +25,8 @@ export default function Notifications() {
       <Title>{t.notifications}</Title>
       <Message error={error} />
       {rows?.map((n) => {
-        const target = n.kind === 'no_show' || n.kind === 'duty_report' ? '/'  : n.kind === 'empty_post' ? '/roster' : n.kind === 'document_expiry' ? '/expiring' : null;
+        const target = n.kind === 'no_show' || n.kind === 'duty_report' ? '/'  : n.kind === 'empty_post' ? '/roster' : n.kind === 'document_expiry' ? '/expiring' : n.kind === 'document_update' ? '/papers'
+          : n.kind === 'cover_found' ? '/' : n.kind === 'next_week' ? { pathname: '/roster' as const, params: { date: String(n.payload?.week_start ?? '') } } : null;
         return (
           <Pressable key={n.id} disabled={!target} onPress={() => target && router.push(target)}>
             <Card style={!n.read_at ? { borderWidth: 2, borderColor: colors.main } : undefined}>

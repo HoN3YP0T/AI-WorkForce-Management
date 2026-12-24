@@ -25,7 +25,9 @@ The database tests load `supabase/tests/supabase-shim.sql` first. It copies the 
 
 ## Sample data (testing only)
 
-Run in this order: `seed.sql`, `seed_phase2.sql`, `seed_phase3.sql`, `seed_phase4.sql`, `seed_demo.sql` in `supabase/`. Everything in them is made up. Never load them into a live database. For the full size (1,000 staff, 40 hotels), load `seed_large.sql` last.
+Run in this order: `seed.sql`, `seed_phase2.sql`, `seed_phase3.sql`, `seed_phase4.sql`, `seed_demo.sql` in `supabase/`. Everything in them is made up. Never load them into a live database. For the full size (1,000 staff, 40 hotels), load `seed_large.sql` after them. Once an owner login exists, `seed_automatic.sql` turns every automatic part on and lets it work once.
+
+The automatic part runs every 5 minutes with `pg_cron` (`select public.auto_run()`). It needs one active owner login and works in that owner's name.
 
 ## Website
 

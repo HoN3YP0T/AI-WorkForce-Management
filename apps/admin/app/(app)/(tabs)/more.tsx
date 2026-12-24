@@ -18,9 +18,9 @@ export default function More() {
       { icon: 'copy-outline', label: 'Copy last week', note: 'Every hotel at once, as drafts', go: '/copy-week', roles: ['owner', 'operations'] },
     ] },
     { title: 'Run the day', items: [
-      { icon: 'time-outline', label: 'Attendance', note: 'Fix clock-ins and sign off every hotel', go: '/attendance', roles: ['owner', 'hr', 'operations', 'accountant', 'supervisor'] },
+      { icon: 'time-outline', label: 'Attendance and hours', note: 'Fix clock-ins, sign off everyone at once', go: '/attendance', roles: ['owner', 'hr', 'operations', 'accountant', 'supervisor'] },
       { icon: 'pulse-outline', label: 'Shift check', note: 'Who is in at every running shift', go: '/shift-check', roles: ['owner', 'hr', 'operations', 'supervisor'] },
-      { icon: 'chatbubbles-outline', label: 'Message a group', note: 'All staff, a job, or a hotel this week', go: '/message-group', roles: ['owner', 'hr', 'operations'] },
+      { icon: 'chatbubbles-outline', label: 'Message a group', note: 'All staff, jobs or hotels, and who has read it', go: '/message-group', roles: ['owner', 'hr', 'operations'] },
       { icon: 'megaphone-outline', label: 'Notice board', note: 'Post news for all staff', go: '/notices', roles: ['owner', 'hr', 'operations'] },
     ] },
     { title: 'Clients and money', items: [
@@ -29,6 +29,9 @@ export default function More() {
       { icon: 'cash-outline', label: 'Payroll', note: 'Check salaries and mark a month as paid', go: '/payroll', roles: ['owner', 'accountant'] },
     ] },
     { title: 'Office', items: [
+      { icon: 'sparkles-outline', label: 'What is done for you', note: 'Asking, replacing, approving, planning', go: '/settings/automatic', roles: ['owner'] },
+      { icon: 'document-attach-outline', label: 'New papers', note: 'Photos sent by staff, you confirm the date', go: '/papers', roles: ['owner', 'hr'] },
+      { icon: 'document-text-outline', label: 'Papers to renew', note: 'What runs out in the next 30 days', go: '/expiring', roles: ['owner', 'hr', 'operations'] },
       { icon: 'mail-outline', label: 'Letter requests', note: 'Salary certificates, NOCs, experience letters', go: '/letters', roles: ['owner', 'hr'] },
       { icon: 'options-outline', label: 'Pay rules', note: 'Limits, overtime, leave and other rules', go: '/settings/pay', roles: ['owner', 'hr'] },
       { icon: 'moon-outline', label: 'Holidays and Ramadan', note: 'Public holidays and Ramadan dates', go: '/settings/calendar', roles: ['owner', 'hr'] },

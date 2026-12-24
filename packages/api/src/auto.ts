@@ -68,7 +68,13 @@ export async function prepareWeek(db: Db, weekStart: string): Promise<WeekReady>
   return check(await db.rpc('prepare_week', { p_week_start: weekStart })) as WeekReady;
 }
 
-/* ---------- Staff: a shift offered to me ---------- */
+/* ---------- Staff: am I coming, and a shift offered to me ---------- */
+/** When the office asked "are you coming?" for my duties, by duty. */
+export async function myAsks(db: Db, dutyIds: string[]): Promise<Record<string, string>> {
+  if (!dutyIds.length) return {};
+  const rows = check(await db.from('duty_asks').select('duty_id, asked_at').in('duty_id', dutyIds)) as { duty_id: string; asked_at: string }[];
+  return Object.fromEntries(rows.map((r) => [r.duty_id, r.asked_at]));
+}
 export type CoverOffer = { id: string; hotel: string; address: string | null; job: string; starts_at: string; ends_at: string; offered_at: string };
 export async function myCoverOffers(db: Db): Promise<CoverOffer[]> {
   return check(await db.rpc('my_cover_offers')) as CoverOffer[];

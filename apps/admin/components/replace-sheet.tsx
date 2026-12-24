@@ -1,4 +1,4 @@
-import { coverDuty, coverOptions, coverStart, type ControlMissing, type CoverOption } from '@workforce/api';
+import { coverDuty, coverOptions, coverStart, offerCover, type ControlMissing, type CoverOption } from '@workforce/api';
 import { Avatar, Message, Segments, Sheet, SmallButton, T, fontSemi, supabase } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
 import { dubaiTime } from '@workforce/validation';
@@ -27,6 +27,15 @@ export function ReplaceSheet({ m, onClose, onDone }: { m: ControlMissing | null;
     catch (e) { setError(e instanceof Error ? e.message : String(e)); }
     setBusy(null);
   };
+  const offer = async () => {
+    setBusy('offer'); setError(null);
+    try {
+      const n = await offerCover(supabase(), m.duty_id);
+      if (n) onDone(`Offered to ${n} free ${n === 1 ? 'person' : 'people'}. The first to say yes gets the shift, and you see it here.`);
+      else setError('Everyone who is free was already asked.');
+    } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    setBusy(null);
+  };
   return (
     <Sheet open onClose={onClose} title={`Replace ${m.full_name}`} sub={`${m.job_role}, ${m.hotel_short}, ${dubaiTime(started ? from : m.starts_at)} to ${dubaiTime(m.ends_at)}`}>
       {started && (
@@ -36,6 +45,13 @@ export function ReplaceSheet({ m, onClose, onDone }: { m: ControlMissing | null;
       )}
       <Message error={error} />
       {!list && !error ? <ActivityIndicator color={colors.main} style={{ paddingVertical: 40 }} /> : null}
+      {!!list?.length && (
+        <View style={{ backgroundColor: colors.tint, borderRadius: 22, padding: 14, marginBottom: 14, gap: 10 }}>
+          <T style={{ fontSize: 15 }}>{m.offered > 0 ? `Already offered to ${m.offered} free ${m.offered === 1 ? 'person' : 'people'}. The first to say yes gets it.` : 'Ask several people at once. The first to say yes gets the shift.'}</T>
+          <SmallButton icon="people" label={m.offered > 0 ? 'Ask 5 more' : `Ask the best ${Math.min(5, list.length)}`} busy={busy === 'offer'} disabled={!!busy} onPress={offer} />
+        </View>
+      )}
+      {!!list?.length && <T style={{ fontFamily: fontSemi, color: colors.textSecondary, marginBottom: 8 }}>Or send one person now</T>}
       {list?.map((c, i) => (
         <View key={c.employee_id} style={{ backgroundColor: colors.card, borderRadius: 22, borderWidth: i === 0 ? 2 : 1, borderColor: i === 0 ? colors.main : colors.line, padding: 14, marginBottom: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>

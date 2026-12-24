@@ -1,4 +1,4 @@
-import { PROBLEM_LABELS, attendanceHotels, attendanceProblems, signOffAll, type AttendanceHotel, type AttendanceProblem, type AttendanceProblemKind } from '@workforce/api';
+import { PROBLEM_LABELS, attendanceHotels, attendanceProblems, type AttendanceHotel, type AttendanceProblem, type AttendanceProblemKind } from '@workforce/api';
 import { DarkTitle, DarkTop, IconButton, ListCard, ListRow, Message, SectionLabel, Segments, Sheet, SmallButton, T, fontHead, fontSemi, onDark, supabase, useAuth } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
 import { addDays, dubaiTime, dubaiToday, longDay, minutesText } from '@workforce/validation';
@@ -6,29 +6,27 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
 import { ClockForThem } from '../../components/clock-for-them';
+import { HoursCard } from '../../components/hours-card';
 import { callPhone } from '../../components/replace-sheet';
 
 const KINDS: AttendanceProblemKind[] = ['not_arrived', 'no_clock_out', 'absent', 'late'];
 const PAGE = 40;
 
-/** Attendance at every hotel: only the people with a problem, fixed here, and one button to sign all days off. */
+/** Attendance at every hotel: only the people with a problem, fixed here, and one button to sign off everyone's hours. */
 export default function Attendance() {
   const { profile } = useAuth();
   const fixer = profile?.role === 'owner' || profile?.role === 'operations';
+  const seesHours = !!profile && ['owner', 'operations', 'accountant'].includes(profile.role);
   const [date, setDate] = useState(dubaiToday());
   const [hotels, setHotels] = useState<AttendanceHotel[] | null>(null);
   const [problems, setProblems] = useState<AttendanceProblem[]>([]);
   const [kind, setKind] = useState<AttendanceProblemKind | null>(null);
   const [shown, setShown] = useState(PAGE);
   const [fixing, setFixing] = useState<AttendanceProblem | null>(null);
-  const [asking, setAsking] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [left, setLeft] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const today = dubaiToday();
-  const yesterday = addDays(today, -1);
 
   const load = useCallback(async () => {
     try {
@@ -43,18 +41,6 @@ export default function Attendance() {
   const list = problems.filter((x) => x.problem === view);
   const duties = (hotels ?? []).reduce((a, h) => a + h.duties, 0);
   const inNow = (hotels ?? []).reduce((a, h) => a + h.clocked_in, 0);
-  const unsigned = (hotels ?? []).filter((h) => !h.signed_to || h.signed_to < yesterday);
-
-  const signAll = async () => {
-    setBusy(true);
-    try {
-      const r = await signOffAll(supabase(), yesterday);
-      setOk(`${r.done} ${r.done === 1 ? 'hotel' : 'hotels'} signed off up to yesterday.`);
-      setLeft(r.left.map((x) => `${x.hotel}: ${x.reason}`));
-      await load();
-    } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
-    setAsking(false); setBusy(false);
-  };
 
   return (
     <>
@@ -77,17 +63,8 @@ export default function Attendance() {
         </DarkTop>
         <View style={{ padding: 20 }}>
           <Message error={error} ok={ok} />
-          {left.map((x) => <T key={x} style={{ color: colors.warning, fontSize: 14.5, marginBottom: 4 }}>{x}</T>)}
           {!hotels && !error && <ActivityIndicator color={colors.main} style={{ paddingVertical: 50 }} />}
-          {hotels && fixer && unsigned.length > 0 && (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 22, borderWidth: 1, borderColor: colors.line, padding: 16, marginBottom: 12 }}>
-              <View style={{ flex: 1 }}>
-                <T style={{ fontFamily: fontSemi, fontSize: 16 }}>{`${unsigned.length} hotels to sign off`}</T>
-                <T style={{ color: colors.textSecondary, fontSize: 14 }}>Up to yesterday, for salaries and invoices</T>
-              </View>
-              <SmallButton label="Sign off all" onPress={() => { setOk(null); setLeft([]); setAsking(true); }} />
-            </View>
-          )}
+          {seesHours && <HoursCard fixer={fixer} onChanged={load} />}
           {hotels && (
             <>
               <SectionLabel>{`${PROBLEM_LABELS[view]} · ${list.length}`}</SectionLabel>
@@ -122,9 +99,6 @@ export default function Attendance() {
       <Sheet open={!!fixing} onClose={() => setFixing(null)} title={fixing?.full_name ?? ''} sub={fixing ? `${fixing.hotel_short}, ${dubaiTime(fixing.starts_at)} to ${dubaiTime(fixing.ends_at)}` : ''}>
         {fixing && <ClockForThem dutyId={fixing.duty_id} name={fixing.full_name} field={fixing.problem === 'no_clock_out' ? 'clock_out_at' : 'clock_in_at'} dutyStartsAt={fixing.starts_at}
           onDone={(m) => { setFixing(null); setOk(m); load(); }} onCancel={() => setFixing(null)} />}
-      </Sheet>
-      <Sheet open={asking} onClose={() => setAsking(false)} title={`Sign off ${unsigned.length} hotels?`} sub="Every day up to yesterday, at each hotel that is ready. After this, those days can no longer be corrected.">
-        <SmallButton label="Sign off" busy={busy} onPress={signAll} />
       </Sheet>
     </>
   );

@@ -1,7 +1,7 @@
 import { colors, hues, type Hue } from '@workforce/tokens';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useIsFocused, useRouter, useSegments } from 'expo-router';
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { onDark } from './city';
@@ -149,6 +149,38 @@ export function Tick({ on }: { on: boolean }) {
   return (
     <View style={{ width: 26, height: 26, borderRadius: 9, borderWidth: 2, alignItems: 'center', justifyContent: 'center', borderColor: on ? colors.main : '#B4BBD0', backgroundColor: on ? colors.main : 'transparent' }}>
       {on ? <Ionicons name="checkmark" size={16} color="#FFFFFF" /> : null}
+    </View>
+  );
+}
+
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** Choose a date years ahead with three taps: year, month, day. Nothing to type. */
+export function DatePick({ value, onChange, years = 11 }: { value: string | null; onChange: (date: string | null) => void; years?: number }) {
+  const [year, setYear] = useState(value ? Number(value.slice(0, 4)) : 0);
+  const [month, setMonth] = useState(value ? Number(value.slice(5, 7)) : 0);
+  const [day, setDay] = useState(value ? Number(value.slice(8)) : 0);
+  const now = new Date().getFullYear();
+  const first = value ? Math.min(now, Number(value.slice(0, 4))) : now;
+  const days = (y: number, m: number) => new Date(Date.UTC(y || 2028, m || 1, 0)).getUTCDate();
+  const set = (y: number, m: number, d: number) => {
+    const fit = Math.min(d, days(y, m));
+    setYear(y); setMonth(m); setDay(fit);
+    onChange(y && m && fit ? `${y}-${String(m).padStart(2, '0')}-${String(fit).padStart(2, '0')}` : null);
+  };
+  const cell = (on: boolean, label: string, a11y: string, press: () => void, width: `${number}%`, height: number) => (
+    <Pressable key={a11y} accessibilityRole="button" accessibilityLabel={a11y} accessibilityState={{ selected: on }} onPress={press}
+      style={{ width, height, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.main : 'transparent' }}>
+      <Text style={{ fontFamily: fontSemi, fontSize: 16, color: on ? '#FFFFFF' : colors.text }}>{label}</Text>
+    </Pressable>
+  );
+  return (
+    <View style={{ backgroundColor: colors.card, borderRadius: 24, borderWidth: 1, borderColor: colors.line, padding: 12, gap: 10 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{Array.from({ length: years + 1 }, (_, i) => first + i).map((y) => cell(y === year, String(y), `Year ${y}`, () => set(y, month, day), '16.66%', 44))}</View>
+      <View style={{ height: 1, backgroundColor: colors.quiet }} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{MONTH_NAMES.map((m, i) => cell(i + 1 === month, m, m, () => set(year, i + 1, day), '16.66%', 44))}</View>
+      <View style={{ height: 1, backgroundColor: colors.quiet }} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{Array.from({ length: days(year, month) }, (_, i) => i + 1).map((d) => cell(d === day, String(d), `Day ${d}`, () => set(year, month, d), '14.28%', 42))}</View>
     </View>
   );
 }

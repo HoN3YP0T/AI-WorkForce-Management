@@ -175,6 +175,11 @@ begin
     coalesce(hp.required_skill_ids, '{}'), coalesce(hp.language_ids, '{}'), du.is_outdoor, 40) f
   join public.employees e on e.id = f.employee_id
   where not f.blocked and not f.needs_override and f.has_skills and f.off_that_day and f.employee_id is distinct from du.employee_id
+    -- Not someone who is missing from their own shift now, or who said they cannot come.
+    and not exists (select 1 from public.duties x left join public.attendance_records ar on ar.duty_id = x.id
+      where x.employee_id = f.employee_id and x.status in ('sent', 'seen') and ar.clock_in_at is null and x.starts_at between now() - interval '24 hours' and now())
+    and not exists (select 1 from public.duties x join public.duty_reports r on r.duty_id = x.id
+      where x.employee_id = f.employee_id and r.kind = 'cannot_come' and x.ends_at > now() - interval '12 hours')
   limit p_limit;
 end $$;
 

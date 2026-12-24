@@ -16,8 +16,26 @@ A staff management system for companies that supply staff to hotels and other si
 | Invoices | Rates for each hotel and job, monthly invoices with VAT from attendance hours, payments and credit notes |
 | Pay | Monthly payroll with checks, payslips, corrections, and pay rules kept as dated settings |
 | Staff | Records, documents with expiry alerts, Excel import, letters, messages, staff ID code |
-| Staff app | The shift, directions, clock in, "I am late", "I cannot come", confirm all duties, extra shifts, pay and leave |
+| Staff app | The shift, directions, clock in, "I am late", "I cannot come", take an offered shift, confirm all duties, extra shifts, pay, leave, and photos of renewed papers |
 | Access | Roles with row-level rules in the database, two-step login for owner, HR and accountant, change history |
+
+## What it does by itself
+
+The owner sets the limits in Settings > Automatic, or in the office app under More > What is done for you. Each part can be turned off. It works every 5 minutes, everything it does is listed on Today, and the change history marks it as automatic.
+
+| Part | What it does | At the start |
+| --- | --- | --- |
+| Ask people who have not come | Their phone asks "Are you coming?" some minutes after the start. One tap answers | On |
+| Find a replacement | Offers the shift to the best free people. The first to say yes gets it, if every duty rule still allows it | Off |
+| Approve small requests | Leave, advances, swaps and time fixes inside the owner's limits, only when they cause no problem | Off |
+| Plan next week | Copies the week at every hotel, leaves out people on leave and fills the gaps, as drafts to check and send | On |
+
+Work that is one step for everyone together:
+
+- Hours: people who forgot to clock out get the planned end time, then all hotels are signed off at once
+- Salaries: forgotten clock-outs and too much taken back are fixed together, inside the legal limits
+- Papers: staff send a photo of a renewed visa, ID or card, and the office confirms the date
+- Messages: how many have read each one, who has not, and one reminder for them
 
 ## Built for 100 to 1,000 staff
 

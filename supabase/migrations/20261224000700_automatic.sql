@@ -181,7 +181,8 @@ begin
   if v_emp is null then return 0; end if;
   insert into public.duty_offers (duty_id, employee_id) select p_duty, unnest(v_emp);
   select short_name into v_short from public.hotels where id = du.hotel_id;
-  perform public.notify(array(select id from public.profiles where employee_id = any (v_emp) and active), 'cover_offer', 'Can you work today?',
+  perform public.notify(array(select id from public.profiles where employee_id = any (v_emp) and active), 'cover_offer',
+    case when (du.starts_at at time zone 'Asia/Dubai')::date > public.dubai_today() then 'Can you work tomorrow?' else 'Can you work today?' end,
     v_short || ', until ' || public.hhmm(du.ends_at) || '. The first to say yes gets the shift.', jsonb_build_object('duty_id', p_duty));
   return cardinality(v_emp);
 end $$;

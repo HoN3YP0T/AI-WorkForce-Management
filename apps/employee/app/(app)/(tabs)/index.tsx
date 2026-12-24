@@ -1,12 +1,13 @@
-import { confirmMyDuties, listNotifications, myDaysWorked, myDuties, myDutyChanges, myPay, myReports, owedSummary, type DutyReport, type MyDuty, type ReportKind } from '@workforce/api';
+import { confirmMyDuties, listDocuments, listNotifications, myAsks, myCoverOffers, myDaysWorked, myDuties, myDutyChanges, myPapersSent, myPay, myReports, owedSummary, type CoverOffer, type DutyReport, type MyDuty, type ReportKind } from '@workforce/api';
 import { strings } from '@workforce/i18n';
 import { Avatar, Button, FadeIn, IconButton, ListCard, ListRow, Loading, Message, Pill, SectionLabel, ShiftSky, Shortcuts, SlideButton, SmallButton, T, fontBig, fontHead, fontSemi, loadWithRetry, supabase, useAuth } from '@workforce/mobile';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors } from '@workforce/tokens';
-import { WEEKDAY_SHORT, addDays, dubaiDate, dubaiTime, dubaiToday, formatAed, formatDate, isoWeekday, longDay } from '@workforce/validation';
+import { DOC_LABELS, WEEKDAY_SHORT, addDays, daysBetween, dubaiDate, dubaiTime, dubaiToday, formatAed, formatDate, isoWeekday, longDay } from '@workforce/validation';
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { AreYouComing, OfferedShift } from '../../../components/offers';
 import { TellOffice, ToldOffice, canSayCannotCome, canSayLate } from '../../../components/tell-office';
 import { dropPunch, usePunchQueue } from '../../../lib/punches';
 import { askToTurnOnLocation, useTracking } from '../../../lib/tracking';
@@ -22,6 +23,10 @@ type Data = {
   unread: number;
   owed: number;
   pay: { net_fils: number; due_on: string } | null;
+  offers: CoverOffer[];
+  asks: Record<string, string>;
+  /** A paper that runs out soon and has not been sent yet. */
+  paper: { name: string; left: number; type: string } | null;
 };
 
 function dayWord(date: string, today: string) {
@@ -45,6 +50,7 @@ export default function Home() {
   const [refreshing, setRefreshing] = useState(false);
   const [telling, setTelling] = useState<ReportKind | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [ok, setOk] = useState<string | null>(null);
   const today = dubaiToday();
 
   const load = useCallback(async () => {
@@ -52,29 +58,36 @@ export default function Home() {
     const db = supabase();
     try {
       const employeeId = profile.employee_id;
-      const [duties, changes, days, notes, owe, pay] = await loadWithRetry(() => Promise.all([
+      const [duties, changes, days, notes, owe, pay, offers, docs, sentPapers] = await loadWithRetry(() => Promise.all([
         myDuties(db, addDays(today, -1), addDays(today, 14)),
         myDutyChanges(db, 3),
         myDaysWorked(db, employeeId, today.slice(0, 8) + '01', today),
         listNotifications(db, 20),
         owedSummary(db),
         myPay(db).catch(() => null),
+        myCoverOffers(db).catch(() => []),
+        listDocuments(db, employeeId).catch(() => []),
+        myPapersSent(db).catch(() => []),
       ]));
       // Latest: duty changes, answers to my requests, fines and office replies.
       const latest: Latest[] = [
         ...changes.map((c) => ({ key: c.duty_id + c.created_at, summary: c.summary, created_at: c.created_at, go: () => router.push(`/duty/${c.duty_id}`) })),
-        ...notes.filter((n) => ['request_decided', 'fine', 'message', 'message_group', 'payslip', 'extra_shifts'].includes(n.kind)).map((n) => ({
-          key: n.id, summary: n.kind === 'message' || n.kind === 'message_group' ? `${n.title}: ${n.body}` : n.body, created_at: n.created_at,
+        ...notes.filter((n) => ['request_decided', 'fine', 'message', 'message_group', 'payslip', 'extra_shifts', 'document_update'].includes(n.kind)).map((n) => ({
+          key: n.id, summary: n.kind === 'document_update' ? n.title : n.kind === 'message' || n.kind === 'message_group' ? `${n.title}: ${n.body}` : n.body, created_at: n.created_at,
           go: () => (n.kind === 'message_group' ? router.push('/notifications')
             : n.kind === 'message' ? router.push({ pathname: '/chat', params: { kind: n.title.includes('owner') ? 'private_owner' : 'office' } })
             : n.kind === 'extra_shifts' ? router.push('/extra-shifts')
+            : n.kind === 'document_update' ? router.push('/documents')
             : n.kind === 'payslip' ? router.push('/payslips')
             : n.kind === 'fine' ? router.push('/owe') : router.push('/leave')),
         })),
       ].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 4);
-      const reports = await myReports(db, duties.filter((d) => new Date(d.ends_at).getTime() > Date.now()).map((d) => d.id)).catch(() => []);
+      const open = duties.filter((d) => new Date(d.ends_at).getTime() > Date.now()).map((d) => d.id);
+      const [reports, asks] = await Promise.all([myReports(db, open).catch(() => []), myAsks(db, open).catch(() => ({}))]);
+      const waiting = new Set(sentPapers.filter((p) => p.status === 'pending').map((p) => p.doc_type));
+      const soon = docs.filter((d) => daysBetween(today, d.expires_on) <= 30 && !waiting.has(d.doc_type)).sort((a, b) => a.expires_on.localeCompare(b.expires_on))[0];
       setData({
-        duties, reports, latest, days, unread: notes.filter((n) => !n.read_at).length, owed: owe.owed_fils,
+        duties, reports, latest, days, offers, asks, paper: soon ? { name: DOC_LABELS[soon.doc_type], left: daysBetween(today, soon.expires_on), type: soon.doc_type } : null, unread: notes.filter((n) => !n.read_at).length, owed: owe.owed_fils,
         pay: pay && pay.inputs.has_terms !== false ? { net_fils: pay.result.net_fils, due_on: pay.due_on } : null,
       });
       setError(null);
@@ -93,6 +106,8 @@ export default function Home() {
   }, [load, profile?.employee_id]);
   useEffect(() => { loadOnce(); }, [loadOnce]);
   useFocusEffect(loadOnce);
+  // An offered shift goes to the first person who says yes, so look again every minute while Home is open.
+  useEffect(() => { if (!focused) return; const h = setInterval(load, 60_000); return () => clearInterval(h); }, [load, focused]);
 
   const now = Date.now();
   const queuedIn = new Set(queue.filter((q) => q.kind === 'clock_in').map((q) => q.dutyId));
@@ -230,6 +245,9 @@ export default function Home() {
             </View>
           ) : null}
 
+          {ok ? <View style={{ marginBottom: 14 }}><Pill tone="green" icon="checkmark-circle" text={ok} /></View> : null}
+          {next && !current && !report && data?.asks[next.id] && startMs < now ? <AreYouComing duty={next} askedAt={data.asks[next.id]!} onLate={() => setTelling('late')} onCannot={() => setTelling('cannot_come')} /> : null}
+          {data?.offers.map((o) => <OfferedShift key={o.id} o={o} onAnswered={(text) => { setOk(text); load(); }} />)}
           {next && report && !current ? <View style={{ marginBottom: 16 }}><ToldOffice report={report} onChange={load} /></View> : null}
           {next && (
             <Shortcuts items={[
@@ -250,6 +268,16 @@ export default function Home() {
                 <T style={{ color: '#FFFFFF', fontSize: 14.5, marginTop: 2 }}>{t.toConfirmNote}</T>
               </View>
               <SmallButton kind="light" label={unconfirmed.length > 1 ? t.confirmAll : t.confirm} busy={confirming} onPress={confirmAll} />
+            </View>
+          )}
+
+          {data?.paper && (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: data.paper.left <= 7 ? colors.warningSoft : colors.sunSoft, borderRadius: 24, padding: 16, marginTop: 18 }}>
+              <View style={{ flex: 1 }}>
+                <T style={{ fontFamily: fontSemi, fontSize: 16, color: data.paper.left <= 7 ? colors.warning : colors.sun }}>{t.paperRunsOut(data.paper.name, data.paper.left)}</T>
+                <T style={{ fontSize: 14.5, marginTop: 1 }}>{t.papersNote}</T>
+              </View>
+              <SmallButton icon="camera" label={t.sendWord} onPress={() => router.push({ pathname: '/new-paper', params: { type: data.paper!.type } })} />
             </View>
           )}
 

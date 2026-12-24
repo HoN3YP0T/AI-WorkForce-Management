@@ -1,4 +1,4 @@
-import { attendanceDay, openPosts, rosterBoard, sendRoster, sendRosterAll, type AttendanceRow, type OpenPost, type RosterBoardRow } from '@workforce/api';
+import { attendanceDay, openPosts, prepareWeek, rosterBoard, sendRoster, sendRosterAll, type AttendanceRow, type OpenPost, type RosterBoardRow } from '@workforce/api';
 import { Avatar, DarkTitle, DarkTop, IconButton, ListCard, Message, SearchBox, Sheet, SmallButton, T, fontHead, fontSemi, onDark, supabase, useAuth } from '@workforce/mobile';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors } from '@workforce/tokens';
@@ -21,6 +21,7 @@ export default function Roster() {
   const [day, setDay] = useState<{ open: OpenPost[]; rows: AttendanceRow[] } | null>(null);
   const [search, setSearch] = useState('');
   const [sending, setSending] = useState(false);
+  const [preparing, setPreparing] = useState(false);
   const [asking, setAsking] = useState(false);
   const [more, setMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -64,6 +65,15 @@ export default function Roster() {
     return [...by.entries()];
   }, [day]);
 
+  const prepare = async () => {
+    setPreparing(true); setMore(false); setError(null); setOk(null);
+    try {
+      const r = await prepareWeek(supabase(), week);
+      setOk(`This week is ready: ${n(r.drafts)} shifts planned, ${n(r.empty)} places still empty. Check it, then send it.`);
+      await Promise.all([load(), loadDay()]);
+    } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    setPreparing(false);
+  };
   const send = async () => {
     setSending(true); setError(null);
     try {
@@ -106,10 +116,17 @@ export default function Roster() {
           {plans && (
             <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
               <View style={{ flex: 1.3 }}>
-                {drafts > 0 ? <SmallButton kind="light" icon="send" label={`Send ${n(drafts)} drafts`} onPress={() => setAsking(true)} />
+                {drafts > 0 ? <SmallButton icon="send" label={`Send ${n(drafts)} drafts`} onPress={() => setAsking(true)} />
                   : <SmallButton kind="tint" icon="flash" label="Fill empty places" onPress={() => router.push({ pathname: '/fill-all', params: hotel ? { hotel: hotel.hotel_id, name: hotel.hotel_short } : {} })} />}
               </View>
-              <View style={{ flex: 1 }}><SmallButton label="Plan" icon="options-outline" onPress={() => setMore(true)} /></View>
+              <View style={{ flex: 1 }}><SmallButton kind={drafts > 0 ? 'tint' : 'main'} label="Plan" icon="options-outline" onPress={() => setMore(true)} /></View>
+            </View>
+          )}
+          {plans && !hotelId && board && week > today && drafts === 0 && missing.reduce((a, b) => a + b, 0) > 0 && (
+            <View style={{ backgroundColor: colors.card, borderRadius: 22, borderWidth: 1, borderColor: colors.line, padding: 16, marginBottom: 14 }}>
+              <T style={{ fontFamily: fontSemi, fontSize: 17 }}>Let the program plan this week</T>
+              <T style={{ color: colors.textSecondary, fontSize: 14.5, marginTop: 2, marginBottom: 12 }}>It copies the week before at every hotel, leaves out people on leave and fills the gaps. Nothing goes to staff until you send it.</T>
+              <SmallButton icon="flash" label="Prepare this week" busy={preparing} onPress={prepare} />
             </View>
           )}
           <Message error={error} ok={ok} />
@@ -178,6 +195,7 @@ export default function Roster() {
       <Sheet open={more} onClose={() => setMore(false)} title="Plan" sub={hotel ? hotel.hotel_name : 'Every hotel'}>
         <ListCard>
           {[
+            ...(week > today ? [{ icon: 'sparkles' as const, label: 'Prepare this week', note: 'Every hotel: copies the week before and fills the gaps', go: prepare }] : []),
             { icon: 'flash' as const, label: 'Fill empty places', note: 'The best free people, you check first', go: () => router.push({ pathname: '/fill-all', params: hotel ? { hotel: hotel.hotel_id, name: hotel.hotel_short } : {} }) },
             { icon: 'copy-outline' as const, label: 'Copy last week', note: 'Every hotel at once, as drafts', go: () => router.push('/copy-week') },
             { icon: 'people-outline' as const, label: 'Staff a hotel', note: 'Set how many of each job, then pick people', go: () => router.push({ pathname: '/staff-hotel', params: hotel ? { hotel: hotel.hotel_id } : {} }) },
