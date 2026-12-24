@@ -26,7 +26,7 @@ worker.onmessage = (e: MessageEvent) => {
   if (m.kind === 'ready') { shift = m.shift; ready(m.people); }
 };
 worker.onerror = (e) => fail(e.message || 'The page could not start');
-function fail(why: string) { step.textContent = `It did not open: ${why}. Close this page and open it again.`; fill.style.background = '#B5341A'; }
+function fail(why: string) { step.textContent = `It did not open: ${why.replace(/\.$/, "")}. Close this page and open it again.`; fill.style.background = '#B5341A'; }
 
 /* ---------- The three programs ---------- */
 

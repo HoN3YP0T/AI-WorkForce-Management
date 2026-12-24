@@ -69,7 +69,7 @@ if (want('data')) {
 }
 
 if (want('shell')) {
-  const sizes = Object.fromEntries(['engine', 'files', 'start'].map((n) => [n, fs.statSync(path.join(dist, 'data', n + '.wasm')).size]));
+  const sizes = Object.fromEntries(['engine', 'files', 'start', 'crypto'].map((n) => [n, fs.statSync(path.join(dist, 'data', n + '.wasm')).size]));
   await Promise.all([
     bundle('src/boot.ts', out, 'boot.js', 'iife'),
     bundle('src/shell.ts', out, 'shell.js', 'es', { define: { SIZES: JSON.stringify(sizes) } }),

@@ -80,9 +80,14 @@ async function start(sizes: Record<string, number>) {
   const total = Object.values(sizes).reduce((a, b) => a + b, 0);
   let got = 0;
   const tick = (n: number) => { got += n; say({ kind: 'progress', part: Math.min(got / total, 1) }); };
-  const [engine, disk, state] = await Promise.all([unzip('engine', tick), unzip('files', tick), unzip('start', tick)]);
+  const [engine, disk, state, extra] = await Promise.all([unzip('engine', tick), unzip('files', tick), unzip('start', tick), unzip('crypto', tick)]);
   say({ kind: 'opening' });
-  const crypto = { name: 'pgcrypto', setup: async () => ({ bundlePath: new URL('data/crypto.wasm', self.location.href) }) };
+  // PGlite fetches this part itself, and reads it wrongly ("File is corrupted") when the web host sends files compressed.
+  // So it gets the part already unpacked, marked the way PGlite recognises, whatever the host does.
+  const bundle = new URL('data/crypto.wasm', self.location.href), load = self.fetch.bind(self);
+  self.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => String(input) === bundle.href
+    ? new Response(extra as BodyInit, { headers: { 'Content-Encoding': 'gzip' } }) : load(input, init)) as typeof fetch;
+  const crypto = { name: 'pgcrypto', setup: async () => ({ bundlePath: bundle }) };
   const none = new WebAssembly.Module(Uint8Array.of(0, 0x61, 0x73, 0x6d, 1, 0, 0, 0));   // making a new copy is never needed: the start state is loaded
   db = await PGlite.create({ pgliteWasmModule: await WebAssembly.compile(engine as BufferSource), initdbWasmModule: none, fsBundle: new Blob([disk as BlobPart]), loadDataDir: new Blob([state as BlobPart]), extensions: { pgcrypto: crypto } });
   schema = await Schema.read(db);
