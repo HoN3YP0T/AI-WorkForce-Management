@@ -1,0 +1,169 @@
+'use client';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { bulkStaffChange, listEmployees, listJobRoles, type BulkChange, type Employee, type JobRole } from '@workforce/api';
+import { dubaiToday } from '@workforce/validation';
+import { can, useProfile } from '@/components/session';
+import { DateText, Select } from '@/components/ui';
+import { supabase } from '@/lib/supabase';
+
+type Action = '' | 'job_role' | 'pay_rise' | 'mark_left' | 'message';
+const firstOfNextMonth = () => {
+  const [y, m] = dubaiToday().split('-').map(Number);
+  return m === 12 ? `${y! + 1}-01-01` : `${y}-${String(m! + 1).padStart(2, '0')}-01`;
+};
+
+export default function StaffPage() {
+  const p = useProfile();
+  const [rows, setRows] = useState<Employee[] | null>(null);
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState<'active' | 'left' | 'all'>('active');
+  const [error, setError] = useState<string | null>(null);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [jobs, setJobs] = useState<JobRole[]>([]);
+  const [action, setAction] = useState<Action>('');
+  const [jobId, setJobId] = useState('');
+  const [from, setFrom] = useState(firstOfNextMonth());
+  const [percent, setPercent] = useState('');
+  const [amount, setAmount] = useState('');
+  const [leftOn, setLeftOn] = useState(dubaiToday());
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ ok: string; failed: string[] } | null>(null);
+  const canBulk = can(p, 'owner', 'hr', 'operations', 'accountant');
+
+  const load = () => listEmployees(supabase(), { search, status }).then(setRows).catch((e) => setError(e.message));
+  useEffect(() => {
+    const t = setTimeout(load, 250);
+    return () => clearTimeout(t);
+  }, [search, status]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { listJobRoles(supabase()).then(setJobs).catch(() => {}); }, []);
+
+  const toggle = (id: string) => setPicked((x) => { const n = new Set(x); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const shown = rows ?? [];
+  const allOn = shown.length > 0 && shown.every((e) => picked.has(e.id));
+  const actions: { value: Action; label: string; ok: boolean }[] = [
+    { value: 'message', label: 'Send them a message', ok: can(p, 'owner', 'hr', 'operations') },
+    { value: 'job_role', label: 'Change their job', ok: can(p, 'owner', 'hr') },
+    { value: 'pay_rise', label: 'Give a pay rise', ok: can(p, 'owner', 'hr', 'accountant') },
+    { value: 'mark_left', label: 'Mark as left', ok: can(p, 'owner', 'hr') },
+  ];
+  const valid = /^\d{4}-\d{2}-\d{2}$/;
+  const ready = action === 'job_role' ? !!jobId
+    : action === 'pay_rise' ? valid.test(from) && (Number(percent) > 0 || Number(amount) > 0)
+    : action === 'mark_left' ? valid.test(leftOn) : false;
+
+  const apply = async () => {
+    const ids = [...picked];
+    let change: BulkChange;
+    if (action === 'job_role') change = { action, value: { job_role_id: jobId } };
+    else if (action === 'pay_rise') change = { action, value: Number(percent) > 0 ? { from, percent: Number(percent) } : { from, amount_fils: Math.round(Number(amount) * 100) } };
+    else if (action === 'mark_left') {
+      if (!window.confirm(`Mark ${ids.length} staff as left on ${leftOn}? Their duties after that day are cancelled.`)) return;
+      change = { action, value: { left_on: leftOn, reason } };
+    } else return;
+    setBusy(true);
+    setResult(null);
+    try {
+      const r = await bulkStaffChange(supabase(), ids, change);
+      setResult({ ok: `✓ Done for ${r.done} ${r.done === 1 ? 'person' : 'people'}.`, failed: r.failed.map((f) => `${f.name}: ${f.reason}`) });
+      setPicked(new Set());
+      setAction('');
+      await load();
+    } catch (e) { setResult({ ok: '', failed: [e instanceof Error ? e.message : String(e)] }); } finally { setBusy(false); }
+  };
+
+  return (
+    <>
+      <div className="head">
+        <div>
+          <h1>Staff</h1>
+          <p>{rows ? `${rows.length} ${status === 'left' ? 'who have left' : status === 'all' ? 'in total' : 'working now'}` : 'Loading'}</p>
+        </div>
+        <div className="row">
+          {can(p, 'owner', 'hr', 'operations') && <Link className="btn plain" href="/staff/message">Message a group</Link>}
+          {can(p, 'owner', 'hr') && <Link className="btn plain" href="/staff/import">Import from Excel</Link>}
+          {can(p, 'owner', 'hr') && <Link className="btn primary" href="/staff/new">Add staff</Link>}
+        </div>
+      </div>
+      {result && (
+        <div className="card" style={{ marginBottom: 16 }}>
+          {result.ok && <p className="ok">{result.ok}</p>}
+          {result.failed.map((f, i) => <p key={i} className="error">⚠ {f}</p>)}
+        </div>
+      )}
+      <div className="card">
+        <div className="form" style={{ marginBottom: 16 }}>
+          <label className="field">
+            Search
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name, staff no, phone or email" />
+          </label>
+          <Select label="Show" value={status} onChange={(e) => { setStatus(e.target.value as typeof status); setPicked(new Set()); }}
+            options={[{ value: 'active', label: 'Working now' }, { value: 'left', label: 'Left the company' }, { value: 'all', label: 'Everyone' }]} />
+        </div>
+        {error && <p className="error">{error}</p>}
+        <div className="scroll">
+          <table className="list">
+            <thead>
+              <tr>
+                {canBulk && <th style={{ width: 40 }}><input type="checkbox" aria-label="Pick all shown" checked={allOn}
+                  onChange={() => setPicked(allOn ? new Set() : new Set(shown.map((e) => e.id)))} /></th>}
+                <th>Staff no</th><th>Name</th><th>Job</th><th>Phone</th><th>Joined</th><th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((e) => (
+                <tr key={e.id}>
+                  {canBulk && <td><input type="checkbox" aria-label={`Pick ${e.full_name}`} checked={picked.has(e.id)} onChange={() => toggle(e.id)} /></td>}
+                  <td>{e.staff_no}</td>
+                  <td><Link href={`/staff/${e.id}`}>{e.full_name}</Link></td>
+                  <td>{e.job_roles?.name}</td>
+                  <td>{e.phone}</td>
+                  <td><DateText value={e.joined_on} /></td>
+                  <td>{e.status === 'active' ? <span className="badge good">Working</span> : <span className="badge">Left</span>}</td>
+                </tr>
+              ))}
+              {rows?.length === 0 && (<tr><td colSpan={7} className="muted">No staff found.</td></tr>)}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      {picked.size > 0 && (
+        <div className="bulkbar">
+          <b>{picked.size} picked</b>
+          <select aria-label="What to do" value={action} onChange={(e) => {
+            const v = e.target.value as Action;
+            if (v === 'message') { window.location.href = `/staff/message?ids=${[...picked].join(',')}`; return; }
+            setAction(v);
+          }}>
+            <option value="">Choose what to do</option>
+            {actions.filter((a) => a.ok).map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
+          </select>
+          {action === 'job_role' && (
+            <select aria-label="New job" value={jobId} onChange={(e) => setJobId(e.target.value)}>
+              <option value="">New job</option>
+              {jobs.map((j) => <option key={j.id} value={j.id}>{j.name}</option>)}
+            </select>
+          )}
+          {action === 'pay_rise' && (
+            <>
+              <label>From <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
+              <input aria-label="Rise in percent" placeholder="% rise" style={{ width: 90 }} value={percent} onChange={(e) => { setPercent(e.target.value); if (e.target.value) setAmount(''); }} />
+              <span>or</span>
+              <input aria-label="Rise in AED a month" placeholder="AED a month" style={{ width: 120 }} value={amount} onChange={(e) => { setAmount(e.target.value); if (e.target.value) setPercent(''); }} />
+            </>
+          )}
+          {action === 'mark_left' && (
+            <>
+              <label>Last day <input type="date" value={leftOn} onChange={(e) => setLeftOn(e.target.value)} /></label>
+              <input aria-label="Reason" placeholder="Reason (optional)" value={reason} onChange={(e) => setReason(e.target.value)} />
+            </>
+          )}
+          <span style={{ flex: 1 }} />
+          {action && <button className="btn primary" disabled={!ready || busy} onClick={apply}>{busy ? 'Working…' : 'Apply'}</button>}
+          <button className="btn quiet" onClick={() => { setPicked(new Set()); setAction(''); }}>Clear</button>
+        </div>
+      )}
+    </>
+  );
+}

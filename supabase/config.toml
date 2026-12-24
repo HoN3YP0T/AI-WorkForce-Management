@@ -1,0 +1,22 @@
+# Settings for the Supabase CLI (local stack and `supabase db push`).
+project_id = "ai-workforce-management"
+
+[db]
+major_version = 17
+
+[auth]
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000/login", "http://localhost:3000/auth/reset"]
+enable_signup = true
+minimum_password_length = 8
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
+[auth.sms]
+enable_signup = false

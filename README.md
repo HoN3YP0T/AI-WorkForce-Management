@@ -1,32 +1,40 @@
-# Workforce management for staffing firms
+# AI Workforce Management
 
-A system for firms in the UAE and the Gulf that place 100 to 1,000 workers at client sites. It fills the shift, proves who worked, gets the client to approve the hours, then makes the invoice and the payroll from those same hours.
+A staff management system for companies that supply staff to hotels and other sites in the UAE and the Gulf. One database, a website for the office, and two Android apps.
 
-**Status:** plan and clickable designs. No product code yet. "Muster" is a working name only.
+**Status:** in development, not ready for live use. The product name, "Workforce Ops" and "MyWorkforce" are placeholders.
 
-- [Plan](docs/PLAN.md): market, features, production standard, build order
-- [Designs](designs): download the folder and open `designs/1-today.html` in a browser. The buttons work on sample data and nothing is saved.
+## What works today
 
-All names, sites and amounts in the designs are made up.
-
-## Office
-
-One operator sees decisions, not lists. Each one arrives with an answer to accept.
-
-| Today | Plan |
+| Area | What it does |
 | --- | --- |
-| ![Today: 8 things need you, with an answer for each](designs/png/1-today.png) | ![Plan: next week for 38 sites, 19 shifts left to solve](designs/png/2-plan.png) |
+| Today | Places filled, who has not arrived, requests waiting and documents to renew, per hotel |
+| Roster | Weekly roster per hotel, copy last week, quick staffing, suggested people for an empty place, open shifts |
+| Attendance | Clock in and out with location and selfie, also without internet; corrections and hotel sign-off |
+| Requests | Leave, salary advances, duty swaps and time fixes, with the effect shown before approving |
+| Pay | Monthly payroll with checks, payslips, corrections, and pay rules kept as dated settings |
+| Staff | Records, documents with expiry alerts, Excel import, letters, messages, staff ID code |
+| Access | Roles with row-level rules in the database, two-step login for owner, HR and accountant, change history |
 
-| People | Pay |
+## Being added
+
+- Built and tested for 1,000 staff and about 40 sites
+- Separate data for each customer company
+- All-sites views, so one operator can run every hotel from one screen
+- Client contracts, invoices and a client portal
+- Salary bank file (WPS), push alerts and more languages
+
+See [docs/PLAN.md](docs/PLAN.md) for the plan and [docs/SETUP.md](docs/SETUP.md) to run it.
+
+## Folders
+
+| Folder | Contents |
 | --- | --- |
-| ![People: search and act on 1,000 staff](designs/png/3-people.png) | ![Pay: 988 salaries ready, 12 to look at](designs/png/4-pay.png) |
+| `apps/web` | Office website (Next.js) |
+| `apps/admin` | Office phone app (Expo, Android) |
+| `apps/employee` | Staff phone app (Expo, Android) |
+| `packages` | Shared code: database calls, checks, texts, colours, phone parts |
+| `supabase` | Database migrations, access rules, tests and made-up sample data |
+| `design` | Original screen designs |
 
-| Billing | Client portal |
-| --- | --- |
-| ![Billing: invoices and profit by site](designs/png/5-billing.png) | ![Client portal: approve last week's hours](designs/png/6-client-portal.png) |
-
-## Phones
-
-| Manager | Worker today | Clock in offline | Pay in Hindi |
-| --- | --- | --- | --- |
-| ![Manager app: one decision at a time](designs/png/7-manager-app.png) | ![Worker app: next shift and clock in](designs/png/8-worker-today.png) | ![Worker app: clock in without internet](designs/png/9-worker-clock-in.png) | ![Worker app: pay so far in Hindi](designs/png/10-worker-pay-hindi.png) |
+All names, hotels and amounts in the designs and sample data are made up.

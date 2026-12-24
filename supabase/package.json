@@ -1,0 +1,3 @@
+{ "name": "@workforce/db", "version": "0.1.0", "private": true,
+  "scripts": { "test": "vitest run", "typecheck": "tsc -p ." },
+  "devDependencies": { "pg": "^8.23.1", "@types/pg": "^8.15.6", "typescript": "~5.9.3", "vitest": "^5.1.2", "@types/node": "^24.10.1" } }

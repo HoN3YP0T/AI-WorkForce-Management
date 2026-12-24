@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Employee record</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700&family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}#root{width:390px;margin:0 auto}
+a{color:#0B3B36;text-decoration:none}a:hover{color:#10201C}
+button{font-family:inherit;cursor:pointer}
+
+</style>
+</head>
+<body>
+<div id="root"></div>
+<template id="screen">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #EBEFED; color: #10201C; font-family: 'Hanken Grotesk', sans-serif; display: flex; flex-direction: column; overflow: hidden">
+<div style="padding: 28px 20px 14px; display: flex; align-items: center; gap: 14px"><a href="admin-1-today.html" aria-label="Back" style="width: 44px; height: 44px; border-radius: 22px; background: #FFFFFF; color: #10201C; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"></path></svg></a><div style="display: flex; flex-direction: column; gap: 2px"><h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; letter-spacing: -0.5px; font-size: 27px; line-height: 32px">Ramesh Thapa</h1><div style="font-size: 14px; color: #4A5B56">Housekeeping, ID 1042, joined March 2023</div></div></div><div style="padding: 0 20px; display: flex; flex-direction: column; gap: 12px; flex-grow: 1; min-height: 0"><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<button type="button" style="height: 48px; border: 0; border-radius: 14px; background: #0B3B36; color: #FFFFFF; font-size: 15px; font-weight: 700">Call</button>
+<button type="button" style="height: 48px; border: 0; border-radius: 14px; background: #DCE5E1; color: #10201C; font-size: 15px; font-weight: 700">Message</button>
+<button type="button" style="height: 48px; border: 0; border-radius: 14px; background: #DCE5E1; color: #10201C; font-size: 15px; font-weight: 700">Give duty</button></div>
+<div style="background: #FFFFFF; border-radius: 24px; padding: 16px 20px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px"><div style="font-size: 14px; color: #4A5B56">Days worked<br><span style="font-size: 20px; line-height: 26px; font-weight: 700; color: #10201C">15 of 25</span></div><div style="font-size: 14px; color: #4A5B56">Late<br><span style="font-size: 20px; line-height: 26px; font-weight: 700; color: #10201C">1 time</span></div><div style="font-size: 14px; color: #4A5B56">Sick<br><span style="font-size: 20px; line-height: 26px; font-weight: 700; color: #10201C">1 day</span></div><div style="font-size: 14px; color: #4A5B56">Next pay<br><span style="font-size: 20px; line-height: 26px; font-weight: 700; color: #10201C">1,760</span></div><div style="font-size: 14px; color: #4A5B56">Owes<br><span style="font-size: 20px; line-height: 26px; font-weight: 700; color: #B23A16">600</span></div><div style="font-size: 14px; color: #4A5B56">Leave left<br><span style="font-size: 20px; line-height: 26px; font-weight: 700; color: #10201C">18 days</span></div></div>
+<div style="background: #FFFFFF; border-radius: 24px; padding: 16px 20px; display: flex; flex-direction: column; gap: 11px"><div style="font-size: 17px; font-weight: 700">Documents</div>
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 16px; line-height: 21px"><span>Passport</span><span style="font-weight: 600; color: #10201C">Jun 2031</span></div><div style="display: flex; justify-content: space-between; gap: 12px; font-size: 16px; line-height: 21px"><span>Visa and work permit</span><span style="font-weight: 600; color: #10201C">14 Mar 2027</span></div><div style="display: flex; justify-content: space-between; gap: 12px; font-size: 16px; line-height: 21px"><span>Emirates ID</span><span style="font-weight: 600; color: #10201C">14 Mar 2027</span></div><div style="display: flex; justify-content: space-between; gap: 12px; font-size: 16px; line-height: 21px"><span>Medical insurance</span><span style="font-weight: 600; color: #10201C">30 Sep 2027</span></div></div>
+<div style="background: #FFFFFF; border-radius: 24px; padding: 16px 20px; display: flex; flex-direction: column; gap: 11px"><div style="font-size: 17px; font-weight: 700">Now</div>
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 16px; line-height: 21px"><span>Duty today<br><span style="font-size: 14px; color: #4A5B56">Marina Crest Hotel</span></span><span style="font-weight: 600; color: #10201C">14:00 – 23:00</span></div><div style="display: flex; justify-content: space-between; gap: 12px; font-size: 16px; line-height: 21px"><span>Stays at<br><span style="font-size: 14px; color: #4A5B56">Al Quoz staff housing</span></span><span style="font-weight: 600; color: #10201C">Room 214</span></div><div style="display: flex; justify-content: space-between; gap: 12px; font-size: 16px; line-height: 21px"><span>Pickup<br><span style="font-size: 14px; color: #4A5B56">Bus 3</span></span><span style="font-weight: 600; color: #10201C">13:15</span></div></div>
+</div>
+<nav aria-label="Main" style="background: #FFFFFF; padding: 8px 12px 18px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr))">
+<a href="admin-1-today.html" style="height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; font-weight: 600; color: #4A5B56"><span style="width: 26px; height: 4px; border-radius: 2px; background: transparent"></span>Today</a>
+<a href="admin-2-fill-a-post.html" style="height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; font-weight: 600; color: #4A5B56"><span style="width: 26px; height: 4px; border-radius: 2px; background: transparent"></span>Roster</a>
+<a href="admin-3-requests.html" style="height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; font-weight: 600; color: #4A5B56"><span style="width: 26px; height: 4px; border-radius: 2px; background: transparent"></span>Requests</a>
+<a href="admin-4-staff-record.html" aria-current="page" style="height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; font-weight: 700; color: #0B3B36"><span style="width: 26px; height: 4px; border-radius: 2px; background: #0B3B36"></span>People</a>
+</nav>
+</div>
+</template>
+<script src="runtime.js"></script>
+<script>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = {  }; }
+renderVals() {
+return {};
+}
+}
+showDesign(Component);
+</script>
+</body>
+</html>

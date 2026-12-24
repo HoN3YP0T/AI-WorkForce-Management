@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask for leave</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700&family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}#root{width:390px;margin:0 auto}
+a{color:#0B3B36;text-decoration:none}a:hover{color:#10201C}
+button{font-family:inherit;cursor:pointer}
+
+</style>
+</head>
+<body>
+<div id="root"></div>
+<template id="screen">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #EBEFED; color: #10201C; font-family: 'Hanken Grotesk', sans-serif; display: flex; flex-direction: column; overflow: hidden">
+<div style="padding: 28px 20px 14px; display: flex; align-items: center; gap: 14px"><div style="display: flex; flex-direction: column; gap: 2px"><h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; letter-spacing: -0.5px; font-size: 27px; line-height: 32px">Ask for leave</h1><div style="font-size: 14px; color: #4A5B56">18 annual leave days left</div></div></div><div style="padding: 0 20px; display: flex; flex-direction: column; gap: 12px; flex-grow: 1; min-height: 0"><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{types}}" as="t" hint-placeholder-count="3"><button type="button" aria-pressed="{{t.on}}" onClick="{{t.pick}}" style="height: 48px; border: 0; border-radius: 14px; font-size: 15px; font-weight: 700; background: {{t.bg}}; color: {{t.fg}}">{{t.name}}</button></sc-for>
+</div>
+<div style="background: #FFFFFF; border-radius: 24px; padding: 16px 20px; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 17px; font-weight: 700">January 2027</div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; font-size: 13px; color: #4A5B56"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 2px">
+<sc-for list="{{cells}}" as="c" hint-placeholder-count="35"><button type="button" aria-label="{{c.label}}" disabled="{{c.off}}" onClick="{{c.pick}}" style="height: 44px; padding: 0; border: 0; font-size: 16px; font-weight: 600; border-radius: {{c.r}}; background: {{c.bg}}; color: {{c.fg}}">{{c.n}}</button></sc-for>
+</div></div>
+<div style="background: #0B3B36; color: #FFFFFF; border-radius: 24px; padding: 18px 20px; display: flex; justify-content: space-between; align-items: center">
+<div style="font-size: 15px; color: #BFD3CE">{{range}}<br><span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; letter-spacing: -0.5px; font-size: 26px; line-height: 32px; color: #FFFFFF">{{days}}</span></div>
+<div style="font-size: 15px; color: #BFD3CE; text-align: right">{{leftLabel}}<br><span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; letter-spacing: -0.5px; font-size: 26px; line-height: 32px; color: #D6F24A">{{left}}</span></div>
+</div>
+<button type="button" style="height: 48px; border: 2px dashed #8FA39D; border-radius: 16px; background: transparent; color: #10201C; font-size: 15px; font-weight: 600">{{attach}}</button>
+<button type="button" onClick="{{send}}" style="height: 54px; border: 0; border-radius: 16px; font-size: 17px; font-weight: 700; background: {{sendBg}}; color: {{sendFg}}">{{sendText}}</button>
+</div>
+<nav aria-label="Main" style="background: #FFFFFF; padding: 8px 12px 18px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr))">
+<a href="employee-1-home.html" style="height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; font-weight: 600; color: #4A5B56"><span style="width: 26px; height: 4px; border-radius: 2px; background: transparent"></span>Home</a>
+<a href="employee-2-duties.html" style="height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; font-weight: 600; color: #4A5B56"><span style="width: 26px; height: 4px; border-radius: 2px; background: transparent"></span>Duties</a>
+<a href="employee-3-pay.html" style="height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; font-weight: 600; color: #4A5B56"><span style="width: 26px; height: 4px; border-radius: 2px; background: transparent"></span>Pay</a>
+<a href="employee-5-leave.html" aria-current="page" style="height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; font-weight: 700; color: #0B3B36"><span style="width: 26px; height: 4px; border-radius: 2px; background: #0B3B36"></span>Leave</a>
+</nav>
+</div>
+</template>
+<script src="runtime.js"></script>
+<script>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { type: 'Annual', a: 18, b: 21, sent: false }; }
+renderVals() {
+const { type, a, b, sent } = this.state;
+const len = b - a + 1;
+const cells = [];
+for (let i = 0; i < 35; i++) {
+const d = i - 3;
+const ok = d >= 1 && d <= 31, inR = ok && d >= a && d <= b;
+cells.push({ n: ok ? String(d) : '', off: !ok, label: ok ? d + ' January' : 'Empty', bg: inR ? '#0B3B36' : 'transparent', fg: inR ? '#FFFFFF' : '#10201C',
+r: !inR ? '14px' : a === b ? '14px' : d === a ? '14px 0 0 14px' : d === b ? '0 14px 14px 0' : '0',
+pick: () => this.setState(a === b && d > a ? { b: d, sent: false } : { a: d, b: d, sent: false }) });
+}
+return { cells,
+types: ['Annual', 'Sick', 'Emergency'].map((n) => ({ name: n, on: n === type, bg: n === type ? '#0B3B36' : '#FFFFFF', fg: n === type ? '#FFFFFF' : '#10201C', pick: () => this.setState({ type: n, sent: false }) })),
+range: a === b ? a + ' January' : a + ' to ' + b + ' January', days: len + (len === 1 ? ' day' : ' days'),
+leftLabel: type === 'Annual' ? 'Left after this' : 'Annual leave left', left: String(type === 'Annual' ? 18 - len : 18),
+attach: type === 'Sick' ? 'Add photo of sick note' : 'Add photo or ticket (optional)',
+sendText: sent ? 'Request sent' : 'Send request', sendBg: sent ? '#D6F24A' : '#0B3B36', sendFg: sent ? '#10201C' : '#FFFFFF', send: () => this.setState({ sent: true }) };
+}
+}
+showDesign(Component);
+</script>
+</body>
+</html>

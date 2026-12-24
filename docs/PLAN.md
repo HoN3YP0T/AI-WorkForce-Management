@@ -2,6 +2,8 @@
 
 24 December 2026
 
+The product is built on the working system in this repository: its screens, look and features stay, and this plan is what gets added.
+
 ## What to build
 
 One system for companies that place workers at client sites: hotels, offices, malls and events. It fills the shift, proves who worked, gets the client to approve the hours, then produces both the invoice and the payroll from those same hours.
