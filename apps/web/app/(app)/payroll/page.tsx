@@ -10,6 +10,7 @@ import { addDays, dubaiToday, formatAed, formatDate } from '@workforce/validatio
 import { MANY_HOTELS } from '@/components/hotel-pick';
 import { Pager } from '@/components/pager';
 import { can, useProfile } from '@/components/session';
+import { Person } from '@/components/person';
 import { supabase } from '@/lib/supabase';
 
 // Payroll (design website-3-payroll). Steps in Version 1: Attendance checked ->
@@ -210,14 +211,13 @@ export default function PayrollPage() {
             {lines.slice(page * PAGE, (page + 1) * PAGE).map((l) => (
               <tr key={l.id}>
                 <td>
-                  <Link href={`/staff/${l.employee_id}`}>{l.name}</Link>
+                  <Person name={l.name} href={`/staff/${l.employee_id}`}>
                   {(Number(l.unpaid_days) > 0 || l.carry_fils > 0 || l.adjustments_fils !== 0) && (
-                    <div className="muted small">
-                      {[Number(l.unpaid_days) > 0 ? `${Number(l.unpaid_days)} ${Number(l.unpaid_days) === 1 ? 'day' : 'days'} not paid` : '',
+                    <>{[Number(l.unpaid_days) > 0 ? `${Number(l.unpaid_days)} ${Number(l.unpaid_days) === 1 ? 'day' : 'days'} not paid` : '',
                         l.adjustments_fils ? `correction ${l.adjustments_fils > 0 ? '+' : '−'} ${aed(Math.abs(l.adjustments_fils))}` : '',
-                        l.carry_fils > 0 ? `${aed(l.carry_fils)} moves to next month` : ''].filter(Boolean).join(' · ')}
-                    </div>
+                        l.carry_fils > 0 ? `${aed(l.carry_fils)} moves to next month` : ''].filter(Boolean).join(' · ')}</>
                   )}
+                  </Person>
                 </td>
                 <td className="num">{aed(l.basic_fils)}</td>
                 <td className="num">{aed(l.allowances_fils)}</td>

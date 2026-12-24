@@ -8,6 +8,7 @@ import { addDays, dubaiTime, dubaiToday, formatDate, minutesText } from '@workfo
 import { CorrectTime, type Fixing } from '@/components/correct-time';
 import { Pager } from '@/components/pager';
 import { can, useProfile } from '@/components/session';
+import { Person } from '@/components/person';
 import { supabase } from '@/lib/supabase';
 
 const KINDS: AttendanceProblemKind[] = ['not_arrived', 'no_clock_out', 'absent', 'late'];
@@ -94,7 +95,7 @@ export function AttendanceAll({ date, onHotel }: { date: string; onHotel: (id: s
           <tbody>
             {list.slice(page * PAGE, (page + 1) * PAGE).map((x) => (
               <tr key={x.duty_id}>
-                <td><b>{x.full_name}</b><br /><span className="muted">{x.job_role}, ID {x.staff_no}</span></td>
+                <td><Person name={x.full_name} href={`/staff/${x.employee_id}`}>{x.job_role}, ID {x.staff_no}</Person></td>
                 <td><button className="linklike" onClick={() => onHotel(x.hotel_id)}>{x.hotel_short}</button></td>
                 <td>{dubaiTime(x.starts_at)} to {dubaiTime(x.ends_at)}</td>
                 <td>{view === 'late' || view === 'no_clock_out'

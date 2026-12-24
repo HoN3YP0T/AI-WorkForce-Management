@@ -1,10 +1,10 @@
 'use client';
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { documentsPage, type DocumentsPage as Data } from '@workforce/api';
 import { DOC_LABELS, type DocType } from '@workforce/validation';
 import { Pager } from '@/components/pager';
 import { DateText, ExpiryBadge, Select } from '@/components/ui';
+import { Person } from '@/components/person';
 import { supabase } from '@/lib/supabase';
 
 const PAGE = 50;
@@ -46,18 +46,17 @@ export default function DocumentsPage() {
         {error && <p className="error">{error}</p>}
         <div className="scroll">
           <table className="list">
-            <thead><tr><th>Name</th><th>Staff no</th><th>Document</th><th>Expires</th><th>Status</th></tr></thead>
+            <thead><tr><th>Name</th><th>Document</th><th>Expires</th><th>Status</th></tr></thead>
             <tbody>
               {rows?.map((r) => (
                 <tr key={r.id}>
-                  <td><Link href={`/staff/${r.employee_id}`}>{r.full_name}</Link></td>
-                  <td>{r.staff_no}</td>
+                  <td><Person name={r.full_name} href={`/staff/${r.employee_id}`}>{`ID ${r.staff_no}`}</Person></td>
                   <td>{DOC_LABELS[r.doc_type]}</td>
                   <td><DateText value={r.expires_on} /></td>
                   <td><ExpiryBadge daysLeft={r.days_left} /></td>
                 </tr>
               ))}
-              {rows?.length === 0 && <tr><td colSpan={5} className="muted">Nothing to renew in this period.</td></tr>}
+              {rows?.length === 0 && <tr><td colSpan={4} className="muted">Nothing to renew in this period.</td></tr>}
             </tbody>
           </table>
         </div>

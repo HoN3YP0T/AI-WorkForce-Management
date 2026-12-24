@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 import { coverDuty, coverOptions, coverStart, type ControlMissing, type CoverOption } from '@workforce/api';
 import { dubaiTime } from '@workforce/validation';
 import { supabase } from '@/lib/supabase';
+import { initials } from '@/components/person';
 
-const initials = (n: string) => n.split(/\s+/).filter(Boolean).map((x) => x[0]).slice(0, 2).join('').toUpperCase();
 
 /** The best free people for someone's shift. One tap gives them the duty and tells them. */
 export function Replace({ m, onDone }: { m: ControlMissing; onDone: (text: string) => void }) {

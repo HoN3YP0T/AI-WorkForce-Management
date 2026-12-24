@@ -16,6 +16,7 @@ import { supabase } from '@/lib/supabase';
 
 type View = 'ready' | 'missing' | 'issued' | 'unpaid';
 const aed = (fils: number) => `AED ${Math.round(fils / 100).toLocaleString('en-US')}`;
+const Money = ({ fils }: { fils: number }) => <><small>AED</small> {Math.round(fils / 100).toLocaleString('en-US')}</>;
 const sum = (rows: { total_fils: number }[]) => rows.reduce((a, r) => a + r.total_fils, 0);
 // Where the office fixes each problem.
 const FIX: Partial<Record<InvoiceProblem, { href: string; label: string }>> = {
@@ -54,8 +55,10 @@ function Board() {
   const go = (m: string) => { setMsg({}); router.push(`/invoices?month=${m}`, { scroll: false }); };
   const act = async (fn: () => Promise<string>) => {
     setBusy(true); setMsg({});
-    try { setMsg({ ok: await fn() }); setPicked(new Set()); } catch (e) { setMsg({ error: e instanceof Error ? e.message : String(e) }); }
-    await load(); setBusy(false);
+    // Show the answer only together with the new lists, never next to the old ones.
+    let done: { error?: string; ok?: string };
+    try { done = { ok: await fn() }; setPicked(new Set()); } catch (e) { done = { error: e instanceof Error ? e.message : String(e) }; }
+    await load(); setMsg(done); setBusy(false);
   };
 
   const all = rows ?? [];
@@ -88,10 +91,10 @@ function Board() {
       <div className="head">
         <div>
           <h1>Invoices</h1>
-          <p className="row" style={{ gap: 8 }}>
-            <button className="iconbtn" aria-label="Month before" onClick={() => go(shiftMonth(month, -1))}>‹</button>
+          <p className="monthnav">
+            <button className="btn quiet" aria-label="Month before" onClick={() => go(shiftMonth(month, -1))}>‹</button>
             {monthTitle(month)}
-            <button className="iconbtn" aria-label="Next month" onClick={() => go(shiftMonth(month, 1))}>›</button>
+            <button className="btn quiet" aria-label="Next month" onClick={() => go(shiftMonth(month, 1))}>›</button>
           </p>
         </div>
         {ready.length > 0 && <button className="btn primary" disabled={busy} onClick={issue}>{busy ? 'Working…' : `Issue ${ready.length} ${ready.length === 1 ? 'invoice' : 'invoices'}`}</button>}
@@ -100,11 +103,11 @@ function Board() {
       <FormMessage error={msg.error} ok={msg.ok} />
       {!rows ? !msg.error && <p className="muted">Loading</p> : (
         <>
-          <div className="stats4">
-            <div className="stat dark"><div className="label">{monthTitle(month)}, with VAT</div><div className="big">{aed(sum(all))}</div><div className="sub">{all.length} hotels, {Math.round(all.reduce((a, r) => a + Number(r.hours), 0)).toLocaleString('en-US')} hours</div></div>
+          <div className="stats4 cash">
+            <div className="stat dark"><div className="label">{monthTitle(month)}, with VAT</div><div className="big"><Money fils={sum(all)} /></div><div className="sub">{all.length} hotels, {Math.round(all.reduce((a, r) => a + Number(r.hours), 0)).toLocaleString('en-US')} hours</div></div>
             <div className="stat"><div className="label">Issued this month</div><div className="big">{issued.length} <small>of {all.length}</small></div><div className="sub">{paid.length} paid</div></div>
-            <div className="stat"><div className="label">Hotels owe you</div><div className="big">{aed(sum(unpaid))}</div><div className="sub">{unpaid.length} unpaid, all months</div></div>
-            <div className="stat"><div className="label">Overdue</div><div className={`big${late.length ? ' warn' : ''}`}>{aed(sum(late))}</div><div className="sub">{late.length === 1 ? '1 invoice' : `${late.length} invoices`}</div></div>
+            <div className="stat"><div className="label">Hotels owe you</div><div className="big"><Money fils={sum(unpaid)} /></div><div className="sub">{unpaid.length} unpaid, all months</div></div>
+            <div className="stat"><div className="label">Overdue</div><div className={`big${late.length ? ' warn' : ''}`}><Money fils={sum(late)} /></div><div className="sub">{late.length === 1 ? '1 invoice' : `${late.length} invoices`}</div></div>
           </div>
           <div className="pickrow" style={{ marginBottom: 16 }}>
             <button className={view === 'ready' ? 'on' : ''} onClick={() => setShow('ready')}>Ready ({ready.length})</button>

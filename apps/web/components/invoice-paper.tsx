@@ -68,7 +68,7 @@ export function InvoicePaper({ p, onRemove }: { p: Paper; onRemove?: (extraId: s
           <tr className="total"><td>Total (AED)</td><td>{money(p.total_fils)}</td></tr>
         </tbody>
       </table>
-      {s?.iban && <footer>Pay to {s.legal_name}{s.bank_name && `, ${s.bank_name}`}, IBAN {iban(s.iban)}.{p.number && ` Please write ${p.number} on the payment.`}</footer>}
+      {s?.iban && !p.note && <footer>Pay to {s.legal_name}{s.bank_name && `, ${s.bank_name}`}, IBAN {iban(s.iban)}.{p.number && <> Please write <b>{p.number}</b> on the payment.</>}</footer>}
     </article>
   );
 }

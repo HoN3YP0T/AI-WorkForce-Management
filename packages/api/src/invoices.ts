@@ -101,7 +101,7 @@ export async function getInvoice(db: Db, id: string): Promise<InvoiceFull | null
 }
 /** Every invoice that is not paid yet, for any month, the oldest due date first. */
 export async function unpaidInvoices(db: Db): Promise<Invoice[]> {
-  return fetchAll((a, b) => db.from('invoices').select('*').eq('doc_type', 'invoice').eq('status', 'issued').order('due_on').order('id').range(a, b));
+  return fetchAll((a, b) => db.from('invoices').select('*').eq('doc_type', 'invoice').eq('status', 'issued').order('due_on').order('number').range(a, b));
 }
 export async function setInvoicesPaid(db: Db, ids: string[], paidOn: string | null, note?: string): Promise<number> {
   return check(await db.rpc('set_invoices_paid', { p_invoices: ids, p_paid_on: paidOn, p_note: note || null })) as number;

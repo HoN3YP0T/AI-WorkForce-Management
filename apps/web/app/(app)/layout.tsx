@@ -4,8 +4,10 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { requestsCount } from '@workforce/api';
 import { ROLE_LABELS, type Role } from '@workforce/validation';
+import { Find } from '@/components/find';
 import { ICON, Icon } from '@/components/icon';
 import { NeedsPanel } from '@/components/needs-panel';
+import { initials } from '@/components/person';
 import { SessionGate, useProfile } from '@/components/session';
 import { setTheme, useAppearance } from '@/lib/appearance';
 import { supabase } from '@/lib/supabase';
@@ -13,7 +15,7 @@ import { supabase } from '@/lib/supabase';
 const ALL: Role[] = ['owner', 'hr', 'operations', 'accountant', 'supervisor'];
 const OFFICE: Role[] = ['owner', 'hr', 'operations', 'accountant'];
 
-// Version 1 menu (Phases 1 to 4), in groups (the groups show in the Workspace look).
+// Version 1 menu (Phases 1 to 4), in groups.
 // Settings opens on "Look and dark mode" for roles that can't change pay rules.
 type Item = { href: string; label: string; icon: string; roles: Role[]; match?: string };
 const GROUPS: { name: string; items: Item[] }[] = [
@@ -40,10 +42,6 @@ const GROUPS: { name: string; items: Item[] }[] = [
   ] },
 ];
 
-function initials(name: string) {
-  return name.split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
-}
-
 function Shell({ children }: { children: React.ReactNode }) {
   const p = useProfile();
   const path = usePathname();
@@ -69,6 +67,7 @@ function Shell({ children }: { children: React.ReactNode }) {
     <div className="shell">
       <aside className="side">
         <div className="brand"><img className="mark" src="/workforce-ops-icon.svg" alt="" aria-hidden="true" />Workforce Ops</div>
+        {office && <Find role={p.role} />}
         <nav aria-label="Menu" ref={menu}>
           {GROUPS.map((g) => {
             const items = g.items.filter((m) => m.roles.includes(p.role));

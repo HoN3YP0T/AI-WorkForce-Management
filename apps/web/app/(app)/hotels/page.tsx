@@ -2,8 +2,8 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { listHotels, listShifts, saveHotel, saveShift, type Hotel, type ShiftTemplate } from '@workforce/api';
-import { SHIFT_KINDS, SHIFT_LABELS, hotelInputSchema, shiftInputSchema } from '@workforce/validation';
+import { listHotels, listShifts, rosterBoard, saveHotel, saveShift, type Hotel, type RosterBoardRow, type ShiftTemplate } from '@workforce/api';
+import { SHIFT_KINDS, SHIFT_LABELS, WEEKDAY_SHORT, dubaiToday, hotelInputSchema, isoWeekday, shiftInputSchema, weekStart } from '@workforce/validation';
 import { can, useProfile } from '@/components/session';
 import { Field, FormMessage, Select, firstIssue, formObject } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
@@ -11,9 +11,13 @@ import { supabase } from '@/lib/supabase';
 export default function HotelsPage() {
   const p = useProfile();
   const router = useRouter();
+  const today = dubaiToday();
+  const day = isoWeekday(today) - 1;
   const edit = can(p, 'owner', 'operations');
   const [hotels, setHotels] = useState<Hotel[] | null>(null);
   const [shifts, setShifts] = useState<ShiftTemplate[]>([]);
+  const [week, setWeek] = useState<Map<string, RosterBoardRow>>(new Map());
+  const [search, setSearch] = useState('');
   const [adding, setAdding] = useState(false);
   const [msg, setMsg] = useState<{ error?: string; ok?: string }>({});
 
@@ -22,8 +26,12 @@ export default function HotelsPage() {
     const [h, s] = await Promise.all([listHotels(db), listShifts(db)]);
     setHotels(h);
     setShifts(s);
-  }, []);
+    // How full the hotel is this week. The list still works for roles that cannot see the roster.
+    rosterBoard(db, weekStart(today)).then((r) => setWeek(new Map(r.map((x) => [x.hotel_id, x]))), () => {});
+  }, [today]);
   useEffect(() => { load().catch((e) => setMsg({ error: e.message })); }, [load]);
+
+  const shown = hotels?.filter((h) => `${h.name} ${h.short_name}`.toLowerCase().includes(search.trim().toLowerCase()));
 
   return (
     <>
@@ -59,20 +67,22 @@ export default function HotelsPage() {
         </form>
       )}
 
+      {(hotels?.length ?? 0) > 8 && <label className="field" style={{ maxWidth: 360, marginBottom: 16 }}><span className="sr">Find a hotel</span><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={`Find one of ${hotels!.length} hotels`} /></label>}
       <div className="card table-card scroll">
         <table className="list">
-          <thead><tr><th>Hotel</th><th>Address</th><th className="num">Clock-in distance</th><th>Contact</th><th>Status</th></tr></thead>
+          <thead><tr><th>Hotel</th><th>Today</th><th>This week</th><th>Contact</th><th className="num">Clock-in distance</th><th>Status</th></tr></thead>
           <tbody>
-            {hotels?.map((h) => (
+            {shown?.map((h) => (
               <tr key={h.id}>
-                <td><Link href={`/hotels/${h.id}`}>{h.name}</Link></td>
-                <td className="muted">{h.address ?? '—'}</td>
+                <td><Link href={`/hotels/${h.id}`}>{h.name}</Link><span className="sub">{h.address}</span></td>
+                <td><Fill row={week.get(h.id)} day={day} /></td>
+                <td><Week row={week.get(h.id)} /></td>
+                <td>{h.contact_name ?? '—'}{h.contact_phone && <span className="sub"><a href={`tel:${h.contact_phone.replace(/\s/g, '')}`}>{h.contact_phone}</a></span>}</td>
                 <td className="num">{h.clock_radius_m} m</td>
-                <td>{h.contact_name ?? '—'}{h.contact_phone ? <span className="muted">, {h.contact_phone}</span> : null}</td>
                 <td>{h.active ? <span className="badge good">Active</span> : <span className="badge">Not active</span>}</td>
               </tr>
             ))}
-            {hotels?.length === 0 && <tr><td colSpan={5} className="muted">No hotels yet.</td></tr>}
+            {shown?.length === 0 && <tr><td colSpan={6} className="muted">{hotels!.length ? 'No hotel found.' : 'No hotels yet.'}</td></tr>}
           </tbody>
         </table>
       </div>
@@ -110,5 +120,24 @@ export default function HotelsPage() {
         )}
       </div>
     </>
+  );
+}
+
+/** Places filled today, as a bar and in numbers. */
+function Fill({ row, day }: { row?: RosterBoardRow; day: number }) {
+  const need = row?.needed[day] ?? 0;
+  if (!row || !need) return <span className="muted">—</span>;
+  const have = need - row.missing[day]!;
+  return <span className="placebar"><span>{have} of {need}</span><i><i style={{ width: `${(have / need) * 100}%` }} /></i></span>;
+}
+
+/** Monday to Sunday: each tube is as full as the day. */
+function Week({ row }: { row?: RosterBoardRow }) {
+  if (!row) return <span className="muted">—</span>;
+  const words = WEEKDAY_SHORT.map((d, i) => `${d}: ${row.missing[i] ? `${row.missing[i]} empty` : 'full'}`).join(', ');
+  return (
+    <span className="tubes" role="img" aria-label={words} title={words}>
+      {WEEKDAY_SHORT.map((d, i) => <span key={d}><i><i style={{ height: `${row.needed[i] ? ((row.needed[i]! - row.missing[i]!) / row.needed[i]!) * 100 : 100}%` }} /></i>{d[0]}</span>)}
+    </span>
   );
 }

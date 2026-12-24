@@ -5,9 +5,9 @@ import { Suspense, useEffect, useState } from 'react';
 import { fillPost, fillSuggestions, isPlanningLimit, listPosts, openPosts, type OpenPost, type Suggestion } from '@workforce/api';
 import { dubaiTime, dubaiToday, longDay, minutesText } from '@workforce/validation';
 import { can, useProfile } from '@/components/session';
+import { initials } from '@/components/person';
 import { supabase } from '@/lib/supabase';
 
-const initials = (n: string) => n.split(/\s+/).map((x) => x[0]).slice(0, 2).join('').toUpperCase();
 
 function FillInner() {
   const p = useProfile();

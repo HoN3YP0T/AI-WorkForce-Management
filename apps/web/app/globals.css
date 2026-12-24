@@ -386,6 +386,7 @@ table.rates td { vertical-align: middle; }
 .invoice .sums td { padding: 7px 0; }
 .invoice .sums td:last-child { text-align: right; font-variant-numeric: tabular-nums; padding-left: 32px; }
 .invoice .sums .total td { font-weight: 700; font-size: 20px; border-top: 2px solid var(--line); padding-top: 12px; }
+.invoice footer b { white-space: nowrap; color: var(--text); }
 .invoice footer { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--text2); }
 @media (max-width: 860px) { .invoice { padding: 22px 18px; } .invoice .sums { min-width: 0; width: 100%; } }
 @media print {
@@ -394,6 +395,70 @@ table.rates td { vertical-align: middle; }
   .invoice .scroll { overflow: visible; }
   .invoice tr, .invoice .sums, .invoice footer { break-inside: avoid; }
 }
+
+/* Money tiles: the amount always fits its tile, up to eight digits. */
+.stats4.cash .stat { container-type: inline-size; min-height: 0; }
+.stats4.cash .big { font-size: clamp(20px, 15cqi, 46px); }
+.monthnav { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--text); }
+.monthnav .btn { min-height: 36px; min-width: 40px; padding: 0 12px; }
+@media print { @page { margin: 14mm; } .invoice .sums { min-width: 0; width: 320px; margin-left: auto; } }
+
+/* ---------- One look for every page ---------- */
+/* Menu groups */
+[data-look="side"] .navgroup, :root:not([data-look]) .navgroup { display: flex; flex-direction: column; gap: 2px; }
+[data-look="side"] .side, :root:not([data-look]) .side { gap: 16px; padding-top: 22px; }
+[data-look="side"] .side nav, :root:not([data-look]) .side nav { gap: 12px; }
+[data-look="side"] .side nav .navtitle, :root:not([data-look]) .side nav .navtitle { display: block; color: #8FB0A8; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; padding: 0 14px 2px; }
+[data-look="side"] .side nav a, :root:not([data-look]) .side nav a { min-height: 40px; padding: 8px 14px; border-radius: 12px; }
+/* The numbers at the top of a page: one dark panel, as in the apps */
+.stats, .stats4 { background: var(--main); border-radius: 28px; padding: 24px 8px; gap: 0; margin-bottom: 20px; }
+.stats .stat, .stats4 .stat, .stats .stat.dark, .stats4 .stat.dark { background: none; border: 0; border-radius: 0; min-height: 0; padding: 2px 26px; color: var(--on-main); }
+.stats .stat + .stat, .stats4 .stat + .stat { border-left: 1px solid rgba(255,255,255,0.14); }
+.stats .label, .stats .sub, .stats4 .label, .stats4 .sub { color: var(--on-main2); }
+.stats .warn, .stats4 .warn { color: #FFB49C; }
+.stats .btn, .stats4 .btn { background: rgba(255,255,255,0.12); color: #fff; min-height: 40px; }
+.stats .btn:hover, .stats4 .btn:hover { background: rgba(255,255,255,0.2); }
+/* A person in a list */
+.person { display: flex; align-items: center; gap: 12px; }
+.person .av { width: 38px; height: 38px; border-radius: 50%; background: var(--tint); color: var(--text); display: grid; place-items: center; font-weight: 700; font-size: 14px; flex: none; }
+.sub a { white-space: nowrap; }
+.sub { display: block; font-size: 14px; font-weight: 400; color: var(--text2); }
+/* Hotels: how full */
+.placebar { display: inline-grid; gap: 5px; width: 110px; font-weight: 600; }
+.placebar > i { height: 8px; border-radius: 4px; background: var(--warning-soft); overflow: hidden; }
+.placebar > i > i { display: block; height: 100%; border-radius: 4px; background: var(--link); }
+.tubes { display: inline-flex; gap: 6px; }
+.tubes > span { display: grid; justify-items: center; gap: 3px; font-size: 11px; color: var(--text2); }
+.tubes > span > i { width: 14px; height: 28px; border-radius: 5px; background: var(--warning-soft); overflow: hidden; display: flex; align-items: flex-end; }
+.tubes > span > i > i { width: 100%; background: var(--link); border-radius: 0 0 5px 5px; }
+/* Find anything */
+.findbtn { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.07); color: inherit; font: 500 15px var(--font-body); cursor: pointer; text-align: left; }
+.findbtn:hover { background: rgba(255,255,255,0.12); }
+.findbtn span { flex: 1; }
+.findbtn kbd { font: 600 12px var(--font-body); padding: 2px 7px; border-radius: 7px; background: rgba(255,255,255,0.12); white-space: nowrap; }
+[data-look="top"] .findbtn, [data-look="workspace"] .findbtn { background: var(--card); border-color: var(--line); }
+[data-look="workspace"] .findbtn { background: var(--quiet); }
+[data-look="top"] .findbtn kbd, [data-look="workspace"] .findbtn kbd { background: var(--quiet); }
+[data-look="top"] .findbtn { border-radius: 999px; } [data-look="top"] .findbtn span { display: none; }
+.find { width: min(620px, calc(100vw - 24px)); margin: 10vh auto auto; padding: 0; border: 1px solid var(--line); border-radius: 24px; background: var(--card); color: var(--text); box-shadow: 0 30px 80px rgba(6,30,27,0.35); overflow: hidden; }
+.find::backdrop { background: rgba(6,30,27,0.5); }
+.find input { width: 100%; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; color: inherit; font: 500 19px var(--font-body); padding: 20px 24px; outline: none; }
+.find .hits { max-height: min(56vh, 520px); overflow-y: auto; padding: 12px 10px; }
+.find .hits .navtitle { display: block; font-size: 13px; font-weight: 700; color: var(--text2); padding: 8px 14px 4px; }
+.find .hits button { display: flex; align-items: center; gap: 14px; width: 100%; padding: 9px 14px; border: 0; border-radius: 16px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.find .hits button.on { background: var(--quiet); }
+.find .hits .av { width: 40px; height: 40px; border-radius: 50%; background: var(--tint); display: grid; place-items: center; font-weight: 700; font-size: 14px; flex: none; }
+.find .hits button.on .av { background: var(--highlight); color: var(--on-lime); }
+.find .hits p { padding: 8px 14px; margin: 0; }
+@media (max-width: 860px) {
+  .stats, .stats4 { grid-template-columns: 1fr 1fr; gap: 18px 0; padding: 20px 4px; border-radius: 24px; }
+  .stats .stat, .stats4 .stat { padding: 0 16px !important; }
+  .stats .stat:nth-child(odd), .stats4 .stat:nth-child(odd) { border-left: 0; }
+  .navgroup { display: contents !important; } .side nav .navtitle { display: none !important; }
+  .side .findbtn { min-height: 44px; margin-top: 4px; } .findbtn kbd { display: none; } [data-look="top"] .findbtn span { display: block; }
+  .find { margin-top: 12px; }
+}
+@media print { .stats, .stats4 { background: none; border: 1px solid #ccc; } .stats .stat, .stats4 .stat, .stats .stat *, .stats4 .stat * { color: #10201C !important; } }
 
 /* ---------- Today: the control screen ---------- */
 .live { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; padding: 2px 10px; border-radius: 999px; background: var(--tint); color: var(--text); font-size: 13px; font-weight: 700; }

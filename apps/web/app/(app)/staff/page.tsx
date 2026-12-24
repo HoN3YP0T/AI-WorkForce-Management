@@ -8,6 +8,7 @@ import { Pager } from '@/components/pager';
 import { can, useProfile } from '@/components/session';
 import { DateText, Select } from '@/components/ui';
 import { savePicked } from '@/lib/picked';
+import { Person } from '@/components/person';
 import { supabase } from '@/lib/supabase';
 
 const PAGE = 50;
@@ -142,22 +143,21 @@ export default function StaffPage() {
               <tr>
                 {canBulk && <th style={{ width: 40 }}><input type="checkbox" aria-label="Pick all shown" checked={allOn}
                   onChange={() => setPicked(allOn ? new Set() : new Set([...picked, ...shown.map((e) => e.id)]))} /></th>}
-                <th>Staff no</th><th>Name</th><th>Job</th><th>Phone</th><th>Joined</th><th>Status</th>
+                <th>Name</th><th>Job</th><th>Phone</th><th>Joined</th><th>Status</th>
               </tr>
             </thead>
             <tbody>
               {shown.map((e) => (
                 <tr key={e.id}>
                   {canBulk && <td><input type="checkbox" aria-label={`Pick ${e.full_name}`} checked={picked.has(e.id)} onChange={() => toggle(e.id)} /></td>}
-                  <td>{e.staff_no}</td>
-                  <td><Link href={`/staff/${e.id}`}>{e.full_name}</Link></td>
+                  <td><Person name={e.full_name} href={`/staff/${e.id}`}>{`ID ${e.staff_no}`}</Person></td>
                   <td>{e.job_roles?.name}</td>
-                  <td>{e.phone}</td>
+                  <td><a href={`tel:${e.phone?.replace(/\s/g, '')}`}>{e.phone}</a></td>
                   <td><DateText value={e.joined_on} /></td>
                   <td>{e.status === 'active' ? <span className="badge good">Working</span> : <span className="badge">Left</span>}</td>
                 </tr>
               ))}
-              {data?.rows.length === 0 && (<tr><td colSpan={7} className="muted">No staff found.</td></tr>)}
+              {data?.rows.length === 0 && (<tr><td colSpan={6} className="muted">No staff found.</td></tr>)}
             </tbody>
           </table>
         </div>

@@ -9,6 +9,7 @@ import {
 } from '@workforce/api';
 import { dubaiDate, dubaiTime, dubaiToday, formatDate, longDay } from '@workforce/validation';
 import { can, useProfile } from '@/components/session';
+import { Person } from '@/components/person';
 import { supabase } from '@/lib/supabase';
 
 type Tab = 'waiting' | 'shifts' | 'answered' | 'messages';
@@ -93,7 +94,7 @@ function RequestsInner() {
                           <tr>
                             <td style={{ width: 40 }}><input type="checkbox" aria-label={`Approve ${r.full_name}`} checked={!off.has(r.id)}
                               onChange={() => setOff((x) => { const n = new Set(x); if (n.has(r.id)) n.delete(r.id); else n.add(r.id); return n; })} /></td>
-                            <td><b>{r.full_name}</b><br /><span className="muted">{c.line}</span></td>
+                            <td><Person name={r.full_name} href={`/staff/${r.employee_id}`}>{c.line}</Person></td>
                             <td><b>{c.ask}</b></td>
                             <td className="muted">{c.check}</td>
                             <td className="num"><button className="btn quiet" style={{ minHeight: 40, padding: '0 14px' }} onClick={() => setOpen(open === r.id ? null : r.id)}>{open === r.id ? 'Close' : 'Open'}</button></td>
@@ -128,7 +129,7 @@ function RequestsInner() {
             <tbody>
               {answered.map((a) => (
                 <tr key={a.kind + a.id}>
-                  <td><Link href={`/staff/${a.employee_id}`}>{a.full_name}</Link></td>
+                  <td><Person name={a.full_name} href={`/staff/${a.employee_id}`} /></td>
                   <td>{describeMyRequest(a)}</td>
                   <td>{a.status === 'approved' ? '✓ ' : '✕ '}{STATUS_LABELS[a.status]}{a.decision_note ? `: ${a.decision_note}` : ''}</td>
                   <td>{a.decided_by_name ?? '—'}</td>

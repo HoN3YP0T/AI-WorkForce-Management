@@ -8,9 +8,9 @@ import {
 } from '@workforce/api';
 import { WEEKDAY_SHORT, addDays, dubaiToday, isoWeekday } from '@workforce/validation';
 import { can, useProfile } from '@/components/session';
+import { initials } from '@/components/person';
 import { supabase } from '@/lib/supabase';
 
-const initials = (n: string) => n.split(/\s+/).map((x) => x[0]).slice(0, 2).join('').toUpperCase();
 const dayLabel = (d: string, today: string) =>
   d === today ? 'Today' : d === addDays(today, 1) ? 'Tomorrow' : `${WEEKDAY_SHORT[isoWeekday(d) - 1]} ${Number(d.slice(8))}`;
 
