@@ -12,6 +12,7 @@ A staff management system for companies that supply staff to hotels and other si
 | Replacements | When someone is late or cannot come, the best free person is one tap away and gets the rest of the shift |
 | Roster | Weekly roster per hotel, copy last week, quick staffing, suggested people for an empty place, open shifts, and every empty place for up to 14 days filled in one step |
 | Attendance | Clock in and out with location and selfie, also without internet; corrections and hotel sign-off |
+| Give many staff a duty | Tick people on the Staff page (or only those free on a day), choose hotel, days and shift. It shows who can take it and why the others cannot, moves people who already work then if asked, and sends one alert each |
 | Requests | Leave, salary advances, duty swaps and time fixes, with the effect shown before approving |
 | Invoices | Rates for each hotel and job, monthly invoices with VAT from attendance hours, payments and credit notes |
 | Pay | Monthly payroll with checks, payslips, corrections, and pay rules kept as dated settings |

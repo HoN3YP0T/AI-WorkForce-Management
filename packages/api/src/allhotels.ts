@@ -50,11 +50,11 @@ export async function busyOn(db: Db, date: string): Promise<Set<string>> {
 }
 
 /* ---------- Staff ---------- */
-export type StaffFilter = { search?: string; status?: 'active' | 'left' | 'all'; jobId?: string; hotelId?: string };
+export type StaffFilter = { search?: string; status?: 'active' | 'left' | 'all'; jobId?: string; hotelId?: string; freeOn?: string };
 const staffArgs = (f: StaffFilter) => ({
-  p_search: f.search?.trim() || null, p_status: f.status ?? 'active', p_job: f.jobId || null, p_hotel: f.hotelId || null,
+  p_search: f.search?.trim() || null, p_status: f.status ?? 'active', p_job: f.jobId || null, p_hotel: f.hotelId || null, p_free: f.freeOn || null,
 });
-/** One page of staff and how many match in total. `hotelId` means "has a duty there this week". */
+/** One page of staff and how many match in total. `hotelId` means "has a duty there this week", `freeOn` "can still take a normal duty that day". */
 export async function staffPage(db: Db, f: StaffFilter, page = 0, size = 50): Promise<{ total: number; rows: Employee[] }> {
   return check(await db.rpc('staff_page', { ...staffArgs(f), p_limit: size, p_offset: page * size })) as { total: number; rows: Employee[] };
 }

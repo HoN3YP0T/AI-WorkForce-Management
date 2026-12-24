@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { bulkStaffChange, listHotels, listJobRoles, staffIds, staffPage, type BulkChange, type Employee, type Hotel, type JobRole } from '@workforce/api';
-import { dubaiToday } from '@workforce/validation';
+import { WEEKDAY_SHORT, addDays, dubaiToday, isoWeekday } from '@workforce/validation';
 import { ask } from '@/components/ask';
 import { Pager } from '@/components/pager';
 import { can, useProfile } from '@/components/session';
@@ -26,6 +26,7 @@ export default function StaffPage() {
   const [page, setPage] = useState(0);
   const [job, setJob] = useState('');
   const [hotel, setHotel] = useState('');
+  const [free, setFree] = useState('');
   const [hotels, setHotels] = useState<Hotel[]>([]);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<'active' | 'left' | 'all'>('active');
@@ -42,8 +43,13 @@ export default function StaffPage() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ ok: string; failed: string[] } | null>(null);
   const canBulk = can(p, 'owner', 'hr', 'operations', 'accountant');
+  const canGive = can(p, 'owner', 'operations');
+  const today = dubaiToday();
+  const days = Array.from({ length: 14 }, (_, i) => addDays(today, i)).map((d, i) => ({
+    value: d, label: i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : `${WEEKDAY_SHORT[isoWeekday(d) - 1]} ${Number(d.slice(8))}`,
+  }));
 
-  const filter = { search, status, jobId: job, hotelId: hotel };
+  const filter = { search, status, jobId: job, hotelId: hotel, freeOn: free };
   const asked = useRef(0);
   const load = async () => {
     const n = ++asked.current;
@@ -55,7 +61,7 @@ export default function StaffPage() {
   useEffect(() => {
     const t = setTimeout(load, data ? 200 : 0);
     return () => clearTimeout(t);
-  }, [search, status, job, hotel, page]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [search, status, job, hotel, free, page]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     listJobRoles(supabase()).then(setJobs).catch(() => {});
     listHotels(supabase(), { activeOnly: true }).then(setHotels).catch(() => {});
@@ -107,7 +113,7 @@ export default function StaffPage() {
       <div className="head">
         <div>
           <h1>Staff</h1>
-          <p>{data ? `${count} ${status === 'left' ? 'who have left' : status === 'all' ? 'in total' : 'working now'}${search.trim() || job || hotel ? ', matching your search' : ''}` : 'Loading'}</p>
+          <p>{data ? `${count} ${status === 'left' ? 'who have left' : status === 'all' ? 'in total' : 'working now'}${search.trim() || job || hotel || free ? ', matching your search' : ''}` : 'Loading'}</p>
         </div>
         <div className="row">
           {can(p, 'owner', 'hr', 'operations') && <Link className="btn plain" href="/staff/message">Message a group</Link>}
@@ -122,7 +128,7 @@ export default function StaffPage() {
         </div>
       )}
       <div className="card">
-        <div className="form" style={{ marginBottom: 16 }}>
+        <div className="form five">
           <label className="field">
             Search
             <input value={search} onChange={(e) => change(() => setSearch(e.target.value))} placeholder="Name, staff no, phone or email" />
@@ -131,10 +137,12 @@ export default function StaffPage() {
             options={[{ value: '', label: 'Every job' }, ...jobs.map((j) => ({ value: j.id, label: j.name }))]} />
           <Select label="Hotel this week" value={hotel} onChange={(e) => change(() => setHotel(e.target.value))}
             options={[{ value: '', label: 'Any hotel' }, ...hotels.map((h) => ({ value: h.id, label: h.name }))]} />
+          <Select label="Free on" value={free} onChange={(e) => change(() => setFree(e.target.value))} options={[{ value: '', label: 'Any day' }, ...days]} />
           <Select label="Show" value={status} onChange={(e) => change(() => setStatus(e.target.value as typeof status))}
             options={[{ value: 'active', label: 'Working now' }, { value: 'left', label: 'Left the company' }, { value: 'all', label: 'Everyone' }]} />
         </div>
         {error && <p className="error">{error}</p>}
+        {canGive && picked.size === 0 && shown.length > 0 && <p className="muted" style={{ marginTop: 0 }}>Tick people to give them a duty, send a message or change their record.</p>}
         {canBulk && allOn && total > picked.size && (
           <p className="ok">{`${picked.size} on this page picked.`} <button className="linklike" onClick={pickAll}>{`Pick all ${count}`}</button></p>
         )}
@@ -167,12 +175,13 @@ export default function StaffPage() {
       {picked.size > 0 && (
         <div className="bulkbar">
           <b>{picked.size.toLocaleString('en-US')} picked</b>
+          {canGive && status === 'active' && <button className="btn primary" onClick={() => { savePicked([...picked]); router.push(`/staff/duty${free ? `?day=${free}` : ''}`); }}>Give a duty</button>}
           <select aria-label="What to do" value={action} onChange={(e) => {
             const v = e.target.value as Action;
             if (v === 'message') { savePicked([...picked]); router.push('/staff/message?picked=1'); return; }
             setAction(v);
           }}>
-            <option value="">Choose what to do</option>
+            <option value="">{canGive ? 'Something else' : 'Choose what to do'}</option>
             {actions.filter((a) => a.ok).map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
           </select>
           {action === 'job_role' && (
@@ -196,7 +205,7 @@ export default function StaffPage() {
             </>
           )}
           <span style={{ flex: 1 }} />
-          {action && <button className="btn primary" disabled={!ready || busy} onClick={apply}>{busy ? 'Working…' : 'Apply'}</button>}
+          {action && <button className="btn plain" disabled={!ready || busy} onClick={apply}>{busy ? 'Working…' : 'Apply'}</button>}
           <button className="btn quiet" onClick={() => { setPicked(new Set()); setAction(''); }}>Clear</button>
         </div>
       )}

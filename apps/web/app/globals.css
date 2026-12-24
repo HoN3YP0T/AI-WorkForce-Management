@@ -338,7 +338,20 @@ label.pick:first-of-type { border-top: 0; }
 label.pick input { width: 20px; height: 20px; accent-color: var(--main); }
 label.pick.blocked { opacity: 0.55; cursor: not-allowed; }
 label.pick .av { width: 38px; height: 38px; }
+label.pick.still { cursor: default; }
+.giveline { position: sticky; top: 12px; z-index: 5; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px 20px; }
+.giveline > div:last-child { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+.giveline h2, .giveline p { margin: 0; }
+label.option { display: flex; gap: 14px; align-items: flex-start; cursor: pointer; }
+label.option input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--main); }
+label.option span span { display: block; }
+.quick h2 .linklike { font-size: 15px; }
+.quick summary { cursor: pointer; font-weight: 600; color: var(--link); }
 .bulkbar { position: sticky; bottom: 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; background: var(--main); color: var(--on-main); border-radius: 20px; padding: 12px 16px; margin-top: 16px; box-shadow: var(--shadow); }
+.form.five { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); margin-bottom: 16px; }
+.form.five .field { min-width: 0; }
+.form.five .field input, .form.five .field select { width: 100%; min-width: 0; }
+.bulkbar .btn.primary { background: var(--on-main); color: var(--main); }
 .bulkbar select, .bulkbar input { min-height: 42px; border-radius: 12px; border: 0; padding: 0 10px; font: 15px var(--font-body); }
 
 /* ---------- Every hotel at once: roster board, paging, hotel finder ---------- */

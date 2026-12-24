@@ -25,6 +25,7 @@ const TASKS: Task[] = [
   { key: 't9', href: '/invoices/rates', title: 'Hotel rates', sub: 'What hotels pay for each job', icon: ICON.invoice, roles: ['owner', 'accountant'], words: 'rate price charge' },
   { key: 't12', href: '/overview', title: 'Prepare next week', sub: 'Copies this week and fills the gaps', icon: ICON.roster, roles: RUN, words: 'next week roster copy plan' },
   { key: 't13', href: '/settings/automatic', title: 'What it does by itself', sub: 'Settings, Automatic', icon: ICON.set, roles: ['owner'], words: 'automatic rules approve ask replacement settings' },
+  { key: 't15', href: '/staff', title: 'Give many staff a duty', sub: 'Tick them on the Staff page', icon: ICON.roster, roles: RUN, words: 'select staff give duty bulk assign shift' },
   { key: 't14', href: '/staff/message', title: 'Message staff', sub: 'And see who has not read it', icon: ICON.inbox, roles: ['owner', 'hr', 'operations'], words: 'message group read remind' },
   { key: 't10', href: '/reports/hotel', title: 'Hotel report', sub: 'Hours for each person', icon: ICON.doc, roles: OFFICE, words: 'report hours excel' },
   { key: 't11', href: '/settings/look', title: 'Look and dark mode', sub: 'Settings', icon: ICON.set, roles: OFFICE, words: 'theme dark colour settings' },
