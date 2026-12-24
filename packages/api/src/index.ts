@@ -12,10 +12,11 @@ export * from './pay';
 export * from './track';
 export * from './extras';
 export * from './office';
+export * from './allhotels';
 export * from './staffid';
 export * from './shiftcheck';
 export { AppError, friendlyError, isPlanningLimit } from './check';
-import { check } from './check';
+import { check, fetchAll } from './check';
 
 type Db = SupabaseClient;
 
@@ -43,13 +44,15 @@ export async function listJobRoles(db: Db): Promise<JobRole[]> {
 }
 
 export async function listEmployees(db: Db, opts: { search?: string; status?: 'active' | 'left' | 'all' } = {}): Promise<Employee[]> {
-  let q = db.from('employees').select('*, job_roles(name)').order('staff_no');
-  if (opts.status && opts.status !== 'all') q = q.eq('status', opts.status);
-  if (opts.search?.trim()) {
-    const s = opts.search.trim().replace(/[%,()]/g, '');
-    q = /^\d+$/.test(s) ? q.eq('staff_no', Number(s)) : q.or(`full_name.ilike.%${s}%,phone.ilike.%${s}%,email.ilike.%${s}%`);
-  }
-  return check(await q.limit(500)) as Employee[];
+  return fetchAll<Employee>((from, to) => {
+    let q = db.from('employees').select('*, job_roles(name)').order('staff_no');
+    if (opts.status && opts.status !== 'all') q = q.eq('status', opts.status);
+    if (opts.search?.trim()) {
+      const s = opts.search.trim().replace(/[%,()]/g, '');
+      q = /^\d+$/.test(s) ? q.eq('staff_no', Number(s)) : q.or(`full_name.ilike.%${s}%,phone.ilike.%${s}%,email.ilike.%${s}%`);
+    }
+    return q.range(from, to);
+  });
 }
 
 export async function getEmployee(db: Db, id: string): Promise<Employee | null> {
@@ -124,9 +127,8 @@ export async function documentLink(db: Db, filePath: string): Promise<string> {
 }
 
 export async function listExpiring(db: Db, maxDays = 90): Promise<ExpiryRow[]> {
-  return check(
-    await db.from('document_expiry').select('*').eq('employee_status', 'active').lte('days_left', maxDays).order('expires_on'),
-  ) as ExpiryRow[];
+  return fetchAll<ExpiryRow>((a, b) => db.from('document_expiry').select('*').eq('employee_status', 'active')
+    .lte('days_left', maxDays).order('expires_on').order('id').range(a, b));
 }
 
 /* ---------- Import ---------- */

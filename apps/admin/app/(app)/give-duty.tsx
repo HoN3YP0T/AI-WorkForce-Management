@@ -1,4 +1,4 @@
-import { createDuty, isPlanningLimit, listEmployees, listHotels, listJobRoles, listShifts, type Employee, type Hotel, type JobRole, type ShiftTemplate } from '@workforce/api';
+import { busyOn, createDuty, isPlanningLimit, listEmployees, listHotels, listJobRoles, listShifts, type Employee, type Hotel, type JobRole, type ShiftTemplate } from '@workforce/api';
 import { Button, Input, Loading, Message, Screen, SectionLabel, T, Title, fontSemi, supabase, useAuth } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
 import { WEEKDAY_SHORT, addDays, dubaiToday, isoWeekday } from '@workforce/validation';
@@ -39,8 +39,7 @@ export default function GiveDuty() {
   }, []);
 
   useEffect(() => {
-    supabase().from('duties').select('employee_id').eq('work_date', date).neq('status', 'cancelled').not('employee_id', 'is', null)
-      .then(({ data }) => setBusyIds(new Set((data ?? []).map((r: { employee_id: string }) => r.employee_id))));
+    busyOn(supabase(), date).then(setBusyIds).catch(() => {});
   }, [date, ok]);
 
   if (!plans) return <Screen><Message error="Only the owner or operations can give duties." /></Screen>;

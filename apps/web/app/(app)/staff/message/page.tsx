@@ -2,9 +2,11 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState } from 'react';
-import { listEmployees, listGroupMessages, listHotels, listJobRoles, messageStaff, staffAtHotel, type Employee, type GroupMessage, type Hotel, type JobRole } from '@workforce/api';
-import { addDays, dubaiDate, dubaiToday, formatDate, weekStart } from '@workforce/validation';
+import { listGroupMessages, listHotels, listJobRoles, messageStaff, staffIds, type GroupMessage, type Hotel, type JobRole } from '@workforce/api';
+import { dubaiDate, formatDate } from '@workforce/validation';
+import { HotelPick } from '@/components/hotel-pick';
 import { can, useProfile } from '@/components/session';
+import { loadPicked } from '@/lib/picked';
 import { supabase } from '@/lib/supabase';
 
 type Who = 'all' | 'job' | 'hotel' | 'picked';
@@ -13,14 +15,13 @@ type Who = 'all' | 'job' | 'hotel' | 'picked';
 function MessageInner() {
   const p = useProfile();
   const params = useSearchParams();
-  const pickedIds = useMemo(() => (params.get('ids') ?? '').split(',').filter(Boolean), [params]);
+  const pickedIds = useMemo(() => (params.get('picked') ? loadPicked() : []), [params]);
   const [who, setWho] = useState<Who>(pickedIds.length ? 'picked' : 'all');
-  const [staff, setStaff] = useState<Employee[]>([]);
+  const [to, setTo] = useState<string[] | null>(null);
   const [jobs, setJobs] = useState<JobRole[]>([]);
   const [hotels, setHotels] = useState<Hotel[]>([]);
   const [jobIds, setJobIds] = useState<Set<string>>(new Set());
   const [hotelId, setHotelId] = useState('');
-  const [hotelStaff, setHotelStaff] = useState<string[]>([]);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
@@ -29,25 +30,32 @@ function MessageInner() {
 
   useEffect(() => {
     const db = supabase();
-    Promise.all([listEmployees(db, { status: 'active' }), listJobRoles(db), listHotels(db, { activeOnly: true }), listGroupMessages(db)])
-      .then(([e, j, h, g]) => { setStaff(e); setJobs(j); setHotels(h); setPast(g); setHotelId(h[0]?.id ?? ''); })
+    Promise.all([listJobRoles(db), listHotels(db, { activeOnly: true }), listGroupMessages(db)])
+      .then(([j, h, g]) => { setJobs(j); setHotels(h); setPast(g); setHotelId(h[0]?.id ?? ''); })
       .catch((e) => setMsg({ error: e.message }));
   }, []);
+  // The database works out who is in the group, so it is right for any number of staff.
   useEffect(() => {
-    if (who !== 'hotel' || !hotelId) return;
-    const w = weekStart(dubaiToday());
-    staffAtHotel(supabase(), hotelId, w, addDays(w, 6)).then(setHotelStaff).catch((e) => setMsg({ error: e.message }));
-  }, [who, hotelId]);
+    if (who === 'picked') return setTo(pickedIds);
+    if (who === 'hotel' && !hotelId) return setTo([]);
+    let stale = false;
+    setTo(null);
+    const db = supabase();
+    const ask = who === 'all' ? staffIds(db, {}) : who === 'hotel' ? staffIds(db, { hotelId })
+      : Promise.all([...jobIds].map((jobId) => staffIds(db, { jobId }))).then((x) => x.flat());
+    ask.then((ids) => { if (!stale) setTo(ids); }).catch((e) => { if (!stale) setMsg({ error: e.message }); });
+    return () => { stale = true; };
+  }, [who, hotelId, jobIds, pickedIds]);
 
   if (!can(p, 'owner', 'hr', 'operations')) return <p className="error">Only the owner, HR or operations can message staff.</p>;
-  const to = who === 'all' ? staff.map((e) => e.id) : who === 'job' ? staff.filter((e) => jobIds.has(e.job_role_id)).map((e) => e.id) : who === 'hotel' ? hotelStaff : pickedIds;
+  const count = (to?.length ?? 0).toLocaleString('en-US');
 
   return (
     <div style={{ maxWidth: 820 }}>
       <div className="head"><div><p style={{ margin: 0 }}><Link href="/staff">Staff</Link></p><h1>Message a group</h1><p>It shows in their MyWorkforce.</p></div></div>
       <div className="card" style={{ marginBottom: 20 }}>
         <h2>Who gets it</h2>
-        <div className="pickrow">
+        <div className="pickrow" style={{ marginTop: 12 }}>
           {pickedIds.length > 0 && <button className={who === 'picked' ? 'on' : ''} onClick={() => setWho('picked')}>{`The ${pickedIds.length} picked`}</button>}
           <button className={who === 'all' ? 'on' : ''} onClick={() => setWho('all')}>All staff</button>
           <button className={who === 'job' ? 'on' : ''} onClick={() => setWho('job')}>By job</button>
@@ -60,16 +68,15 @@ function MessageInner() {
           </div>
         )}
         {who === 'hotel' && (
-          <div className="pickrow" style={{ marginTop: 12 }}>
-            {hotels.map((h) => <button key={h.id} className={h.id === hotelId ? 'on lime' : ''} onClick={() => setHotelId(h.id)}>{h.short_name}</button>)}
-          </div>
+          <div style={{ marginTop: 12 }}><HotelPick hotels={hotels} value={hotelId} onChange={setHotelId} /></div>
         )}
-        <p className="ok">{`${to.length} ${to.length === 1 ? 'person' : 'people'} will get it`}</p>
+        <p className="ok">{to ? `${count} ${to.length === 1 ? 'person' : 'people'} will get it` : 'Counting'}</p>
         <div style={{ display: 'grid', gap: 14 }}>
           <label className="field">Title<input value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} placeholder="For example: Uniform check on Friday" /></label>
           <label className="field">Message<textarea value={body} maxLength={1000} rows={5} onChange={(e) => setBody(e.target.value)} /></label>
         </div>
-        <button className="btn dark" style={{ marginTop: 14 }} disabled={busy || to.length === 0 || title.trim().length < 2 || body.trim().length < 2} onClick={async () => {
+        <button className="btn dark" style={{ marginTop: 14 }} disabled={busy || !to?.length || title.trim().length < 2 || body.trim().length < 2} onClick={async () => {
+          if (!to || (to.length > 50 && !window.confirm(`Send this message to ${count} staff?`))) return;
           setBusy(true);
           setMsg({});
           try {
@@ -79,7 +86,7 @@ function MessageInner() {
             setBody('');
             setPast(await listGroupMessages(supabase()));
           } catch (e) { setMsg({ error: e instanceof Error ? e.message : String(e) }); } finally { setBusy(false); }
-        }}>{`Send to ${to.length}`}</button>
+        }}>{busy ? 'Sending…' : `Send to ${count}`}</button>
         {msg.ok && <p className="ok">{msg.ok}</p>}
         {msg.error && <p className="error">⚠ {msg.error}</p>}
       </div>

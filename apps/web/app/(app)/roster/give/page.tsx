@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import {
-  createDuty, getEmployee, isPlanningLimit, listEmployees, listHotels, listJobRoles, listShifts,
+  busyOn, createDuty, getEmployee, isPlanningLimit, listEmployees, listHotels, listJobRoles, listShifts,
   type Employee, type Hotel, type JobRole, type ShiftTemplate,
 } from '@workforce/api';
 import { SHIFT_KINDS, SHIFT_LABELS, dubaiToday, dutyInputSchema } from '@workforce/validation';
@@ -49,8 +49,7 @@ function GiveInner() {
   // Who already has a duty on the chosen day, so the list can show who is free.
   useEffect(() => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
-    supabase().from('duties').select('employee_id').eq('work_date', date).neq('status', 'cancelled').not('employee_id', 'is', null)
-      .then(({ data }) => setBusyIds(new Set((data ?? []).map((r: { employee_id: string }) => r.employee_id))));
+    busyOn(supabase(), date).then(setBusyIds).catch(() => {});
   }, [date]);
 
   if (!can(p, 'owner', 'operations')) return <p className="error">Only the owner or operations can give duties.</p>;
@@ -107,7 +106,7 @@ function GiveInner() {
                 <div style={{ marginBottom: 14 }}>
                   {staff.filter((x) => x.job_role_id === jobId)
                     .sort((a, b) => Number(busyIds.has(a.id)) - Number(busyIds.has(b.id)) || a.full_name.localeCompare(b.full_name))
-                    .map((x) => {
+                    .slice(0, 30).map((x) => {
                       const has = busyIds.has(x.id);
                       return (
                         <button type="button" key={x.id} className="btn plain" style={{ width: '100%', justifyContent: 'space-between', border: '1px solid var(--line)', marginTop: 6 }}
@@ -117,6 +116,7 @@ function GiveInner() {
                         </button>
                       );
                     })}
+                  {staff.filter((x) => x.job_role_id === jobId).length > 30 && <p className="muted small">The first 30 are shown, free people first. Search below for anyone else.</p>}
                   {staff.filter((x) => x.job_role_id === jobId).length === 0 && <p className="muted">Nobody has this job yet.</p>}
                 </div>
               )}

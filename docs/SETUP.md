@@ -25,7 +25,7 @@ The database tests load `supabase/tests/supabase-shim.sql` first. It copies the 
 
 ## Sample data (testing only)
 
-Run in this order: `seed.sql`, `seed_phase2.sql`, `seed_phase3.sql`, `seed_phase4.sql`, `seed_demo.sql` in `supabase/`. Everything in them is made up. Never load them into a live database.
+Run in this order: `seed.sql`, `seed_phase2.sql`, `seed_phase3.sql`, `seed_phase4.sql`, `seed_demo.sql` in `supabase/`. Everything in them is made up. Never load them into a live database. For the full size (1,000 staff, 40 hotels), load `seed_large.sql` last.
 
 ## Website
 

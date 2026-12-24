@@ -32,9 +32,18 @@ export function NeedsPanel() {
       const c = describeRequest(r);
       out.push({ key: 'r' + r.kind + r.id, kind: 'Request', warn: c.warn, href: '/requests', go: 'Review', text: `${r.full_name}: ${c.line}, ${c.ask}.` });
     });
-    empty.filter((x) => x.missing > 0).forEach((x) => out.push({ key: 'e' + x.post_id, kind: 'Empty place', warn: false,
-      href: fills ? `/roster/fill?post=${x.post_id}&date=${x.work_date}` : '/roster', go: fills ? 'Fill it' : 'Open roster',
-      text: `${x.hotel_short}, ${x.department}, ${dubaiTime(x.starts_at)} to ${dubaiTime(x.ends_at)}. ${x.missing} to fill.` }));
+    const short = empty.filter((x) => x.missing > 0);
+    const byHotel = new Map<string, typeof short>();
+    short.forEach((x) => byHotel.set(x.hotel_id, [...(byHotel.get(x.hotel_id) ?? []), x]));
+    byHotel.forEach((list, id) => {
+      const x = list[0]!;
+      const total = list.reduce((a, y) => a + y.missing, 0);
+      const one = list.length === 1;
+      out.push({ key: 'e' + id, kind: total === 1 ? 'Empty place' : 'Empty places', warn: false,
+        href: one && fills ? `/roster/fill?post=${x.post_id}&date=${x.work_date}` : `/roster?hotel=${id}`, go: one && fills ? 'Fill it' : 'Open roster',
+        text: one ? `${x.hotel_short}, ${x.department}, ${dubaiTime(x.starts_at)} to ${dubaiTime(x.ends_at)}. ${total} to fill.`
+          : `${x.hotel_short}: ${total} to fill today in ${list.length} shifts.` });
+    });
     docs.forEach((d) => out.push({ key: 'd' + d.id, kind: 'Document', warn: d.days_left <= 7, href: '/documents', go: 'Open documents',
       text: `${d.full_name}: ${DOC_LABELS[d.doc_type]} ${d.days_left < 0 ? 'has expired' : d.days_left === 0 ? 'expires today' : `expires in ${d.days_left === 1 ? '1 day' : `${d.days_left} days`}`}.` }));
     setNeeds(out);

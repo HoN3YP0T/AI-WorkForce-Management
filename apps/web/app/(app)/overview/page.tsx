@@ -6,6 +6,7 @@ import {
   type ExpiryRow, type HotelToday, type NotArrived, type OpenPost, type RequestCounts, type TodayTotals, type WaitingRequest,
 } from '@workforce/api';
 import { DOC_LABELS, dubaiTime, dubaiToday, formatDate, longDay, minutesText } from '@workforce/validation';
+import { MANY_HOTELS } from '@/components/hotel-pick';
 import { can, useProfile } from '@/components/session';
 import { supabase } from '@/lib/supabase';
 
@@ -34,6 +35,7 @@ export default function OverviewPage() {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(new Date());
+  const [allHotels, setAllHotels] = useState(false);
   const seesDocs = can(p, 'owner', 'hr', 'operations');
   const office = can(p, 'owner', 'hr', 'operations', 'accountant');
 
@@ -63,6 +65,12 @@ export default function OverviewPage() {
   const filled = sum('posts_filled');
   const monthName = MONTHS[Number(totals.date.slice(5, 7)) - 1];
   const emptyCount = empty.reduce((a, x) => a + x.missing, 0);
+  // With many hotels, the ones that need someone come first and the rest stay folded.
+  const many = hotels.length > MANY_HOTELS;
+  const needs = (h: HotelToday) => h.not_arrived * 2 + Math.max(0, h.posts_needed - h.posts_filled);
+  const sorted = many ? [...hotels].sort((a, b) => needs(b) - needs(a) || a.hotel_name.localeCompare(b.hotel_name)) : hotels;
+  const listed = many && !allHotels ? sorted.slice(0, MANY_HOTELS) : sorted;
+  const troubled = hotels.filter((h) => needs(h) > 0).length;
 
   return (
     <>
@@ -80,7 +88,7 @@ export default function OverviewPage() {
       <div className="stats4">
         <div className="stat dark">
           <div className="label">Posts filled today</div>
-          <div className="big">{filled} of {needed}</div>
+          <div className="big">{filled.toLocaleString('en-US')} <small>of {needed.toLocaleString('en-US')}</small></div>
           <div className="sub">{needed - filled === 0 ? 'Every post is filled' : `${needed - filled} ${needed - filled === 1 ? 'post' : 'posts'} still empty`}</div>
         </div>
         <div className="stat">
@@ -109,7 +117,7 @@ export default function OverviewPage() {
       </div>
 
       <div className="card table-card scroll">
-        <table className="list">
+        <table className={`list${many ? ' tight' : ''}`}>
           <thead>
             <tr>
               <th>Hotel</th><th className="num">Posts filled</th><th className="num">Clocked in</th><th className="num">Start later</th>
@@ -117,9 +125,9 @@ export default function OverviewPage() {
             </tr>
           </thead>
           <tbody>
-            {hotels.map((h) => (
+            {listed.map((h) => (
               <tr key={h.hotel_id}>
-                <td><b>{h.hotel_name}</b></td>
+                <td>{office ? <Link href={`/roster?hotel=${h.hotel_id}`}>{h.hotel_name}</Link> : <b>{h.hotel_name}</b>}</td>
                 <td className="num">{h.posts_filled} of {h.posts_needed}</td>
                 <td className="num">{h.clocked_in}</td>
                 <td className="num">{h.start_later}</td>
@@ -131,7 +139,7 @@ export default function OverviewPage() {
             {hotels.length === 0 && <tr><td colSpan={7} className="muted">No hotels yet. Add them under Hotels.</td></tr>}
             {hotels.length > 1 && (
               <tr className="total">
-                <td>All hotels</td>
+                <td>All {hotels.length} hotels</td>
                 <td className="num">{filled} of {needed}</td>
                 <td className="num">{sum('clocked_in')}</td>
                 <td className="num">{sum('start_later')}</td>
@@ -142,6 +150,12 @@ export default function OverviewPage() {
             )}
           </tbody>
         </table>
+        {many && (
+          <div className="pager">
+            <span>{troubled === 0 ? 'Every hotel is full and everyone due is in.' : `${troubled} of ${hotels.length} hotels need someone.`}</span>
+            <button className="btn quiet" onClick={() => setAllHotels(!allHotels)}>{allHotels ? 'Show fewer' : `Show all ${hotels.length} hotels`}</button>
+          </div>
+        )}
       </div>
 
       <div className="cards3">

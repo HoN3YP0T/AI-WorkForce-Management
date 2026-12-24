@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { requestsCount } from '@workforce/api';
 import { ROLE_LABELS, type Role } from '@workforce/validation';
 import { ICON, Icon } from '@/components/icon';
@@ -57,12 +57,18 @@ function Shell({ children }: { children: React.ReactNode }) {
     const h = setInterval(get, 120_000);
     return () => clearInterval(h);
   }, [office, path]);
+  // On a phone the menu is one scrolling row: keep the open page's name in view.
+  const menu = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const on = menu.current?.querySelector<HTMLElement>('a.on');
+    if (menu.current && on) menu.current.scrollLeft = on.offsetLeft - (menu.current.clientWidth - on.offsetWidth) / 2;
+  }, [path]);
   const isOn = (m: Item) => path.startsWith(m.match ?? '/' + m.href.split('/')[1]);
   return (
     <div className="shell">
       <aside className="side">
         <div className="brand"><img className="mark" src="/workforce-ops-icon.svg" alt="" aria-hidden="true" />Workforce Ops</div>
-        <nav aria-label="Menu">
+        <nav aria-label="Menu" ref={menu}>
           {GROUPS.map((g) => {
             const items = g.items.filter((m) => m.roles.includes(p.role));
             if (!items.length) return null;

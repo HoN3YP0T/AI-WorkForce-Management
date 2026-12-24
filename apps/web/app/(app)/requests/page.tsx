@@ -1,9 +1,9 @@
 'use client';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Fragment, Suspense, useCallback, useEffect, useState } from 'react';
 import {
-  REQUEST_KIND_LABELS, STATUS_LABELS, decideRequest, describeMyRequest, describeRequest, markThreadRead, officeThreads,
+  REQUEST_KIND_LABELS, STATUS_LABELS, approveRequests, decideRequest, describeMyRequest, describeRequest, markThreadRead, officeThreads,
   replyMessage, requestFileLink, requestsAnswered, requestsWaiting, threadMessages, decideShiftClaim, shiftClaimsWaiting,
   type AnsweredRequest, type ChatMessage, type ShiftClaim, type Thread, type WaitingRequest,
 } from '@workforce/api';
@@ -27,6 +27,8 @@ function RequestsInner() {
   const [claims, setClaims] = useState<ShiftClaim[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [bulk, setBulk] = useState<{ busy: boolean; msg?: string }>({ busy: false });
+  const [off, setOff] = useState<Set<string>>(new Set()); // ready requests the office unticked
+  const [open, setOpen] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const db = supabase();
@@ -41,17 +43,19 @@ function RequestsInner() {
   if (error) return <p className="error">{error}</p>;
   if (!waiting) return <p className="muted">Loading</p>;
   const unread = threads.reduce((a, x) => a + x.unread, 0);
-  // Requests with nothing to check: the right person can decide, nothing blocks it, no limit to go over.
-  const ready = waiting.filter((r) => { const c = describeRequest(r); return r.can_decide && !c.blocked && !c.needsOverride; });
-  const approveAll = async () => {
-    if (!window.confirm(`Approve all ${ready.length} requests with no problems?`)) return;
+  // Nothing to check: the right person can decide, no rule or limit is in the way, and no hotel is left short.
+  const isReady = (r: WaitingRequest) => { const c = describeRequest(r); return r.can_decide && !c.warn && !c.blocked && !c.needsOverride; };
+  const ready = waiting.filter(isReady);
+  const look = waiting.filter((r) => !isReady(r));
+  const ticked = ready.filter((r) => !off.has(r.id));
+  const approveTicked = async () => {
+    if (!window.confirm(`Approve ${ticked.length} ${ticked.length === 1 ? 'request' : 'requests'}?`)) return;
     setBulk({ busy: true });
-    let ok = 0;
-    const failed: string[] = [];
-    for (const r of ready) {
-      try { await decideRequest(supabase(), r.kind, r.id, true); ok++; } catch (e) { failed.push(`${r.full_name}: ${e instanceof Error ? e.message : String(e)}`); }
-    }
-    setBulk({ busy: false, msg: `✓ Approved ${ok}.${failed.length ? ` Not approved: ${failed.join('; ')}` : ''}` });
+    try {
+      const res = await approveRequests(supabase(), ticked);
+      const name = (id: string) => ticked.find((r) => r.id === id)?.full_name ?? '';
+      setBulk({ busy: false, msg: `✓ Approved ${res.done}.${res.failed.length ? ` Not approved: ${res.failed.map((f) => `${name(f.id)}: ${f.reason}`).join('; ')}` : ''}` });
+    } catch (e) { setBulk({ busy: false, msg: `⚠ ${e instanceof Error ? e.message : String(e)}` }); }
     await load();
   };
 
@@ -72,14 +76,39 @@ function RequestsInner() {
 
       {tab === 'waiting' && (
         <>
-          {ready.length > 1 && (
-            <div className="card notice" style={{ marginBottom: 16 }}>
-              <span>{`${ready.length} requests have no problems to check.`}</span>
-              <button className="btn dark" disabled={bulk.busy} onClick={approveAll}>{bulk.busy ? 'Approving…' : `Approve all ${ready.length}`}</button>
+          {bulk.msg && <p className={bulk.msg.startsWith('⚠') ? 'error' : 'ok'} role="status">{bulk.msg}</p>}
+          {ready.length > 0 && (
+            <div className="card table-card" style={{ marginBottom: 28 }}>
+              <div className="cardhead">
+                <div><h2>{ready.length} ready to approve</h2><p className="muted">Within the rules and limits, and no hotel is left short.</p></div>
+                <button className="btn primary" disabled={bulk.busy || ticked.length === 0} onClick={approveTicked}>{bulk.busy ? 'Approving…' : `Approve ${ticked.length}`}</button>
+              </div>
+              <div className="scroll">
+                <table className="list tight ready">
+                  <tbody>
+                    {ready.map((r) => {
+                      const c = describeRequest(r);
+                      return (
+                        <Fragment key={r.kind + r.id}>
+                          <tr>
+                            <td style={{ width: 40 }}><input type="checkbox" aria-label={`Approve ${r.full_name}`} checked={!off.has(r.id)}
+                              onChange={() => setOff((x) => { const n = new Set(x); if (n.has(r.id)) n.delete(r.id); else n.add(r.id); return n; })} /></td>
+                            <td><b>{r.full_name}</b><br /><span className="muted">{c.line}</span></td>
+                            <td><b>{c.ask}</b></td>
+                            <td className="muted">{c.check}</td>
+                            <td className="num"><button className="btn quiet" style={{ minHeight: 40, padding: '0 14px' }} onClick={() => setOpen(open === r.id ? null : r.id)}>{open === r.id ? 'Close' : 'Open'}</button></td>
+                          </tr>
+                          {open === r.id && <tr><td colSpan={5}><RequestCard r={r} isOwner={can(p, 'owner')} onDone={load} /></td></tr>}
+                        </Fragment>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
-          {bulk.msg && <p className="ok">{bulk.msg}</p>}
-          {waiting.map((r) => <RequestCard key={r.kind + r.id} r={r} isOwner={can(p, 'owner')} onDone={load} />)}
+          {look.length > 0 && <h2 style={{ marginBottom: 14 }}>{look.length} to look at</h2>}
+          {look.map((r) => <RequestCard key={r.kind + r.id} r={r} isOwner={can(p, 'owner')} onDone={load} />)}
           {waiting.length === 0 && <div className="card"><p className="muted">Nothing is waiting for you.</p></div>}
         </>
       )}

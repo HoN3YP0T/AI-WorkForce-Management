@@ -16,11 +16,21 @@ A staff management system for companies that supply staff to hotels and other si
 | Staff | Records, documents with expiry alerts, Excel import, letters, messages, staff ID code |
 | Access | Roles with row-level rules in the database, two-step login for owner, HR and accountant, change history |
 
+## Built for 100 to 1,000 staff
+
+One operator can run about 40 hotels from one screen:
+
+- Roster: the week at every hotel on one board, and all duties sent in one step
+- Attendance: only the people who need attention, across every hotel, and all hotels signed off in one step
+- Requests: everything within the rules is approved together; only the rest needs a decision
+- Staff, documents and salaries: searched and shown a page at a time
+- Messages: to everyone, a job, a hotel or any picked group
+
+`supabase/seed_large.sql` loads 1,000 made-up staff and 40 hotels to try this.
+
 ## Being added
 
-- Built and tested for 1,000 staff and about 40 sites
 - Separate data for each customer company
-- All-sites views, so one operator can run every hotel from one screen
 - Client contracts, invoices and a client portal
 - Salary bank file (WPS), push alerts and more languages
 

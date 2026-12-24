@@ -15,6 +15,22 @@ export function check<T>(res: { data: T | null; error: { message: string } | nul
   return res.data as T;
 }
 
+/** Supabase returns at most 1,000 rows for one request and says nothing about the rest. */
+export const PAGE_ROWS = 1000;
+
+/**
+ * Every row of a list, asked for 1,000 at a time. Give the query a fixed order that ends in a
+ * unique column, or a row can be missed between two pages.
+ */
+export async function fetchAll<T>(page: (from: number, to: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>): Promise<T[]> {
+  const out: T[] = [];
+  for (let from = 0; ; from += PAGE_ROWS) {
+    const rows = check(await page(from, from + PAGE_ROWS - 1)) as T[];
+    out.push(...rows);
+    if (rows.length < PAGE_ROWS) return out;
+  }
+}
+
 /** Turn database errors into words staff understand. */
 export function friendlyError(message: string): string {
   if (message.includes('APP_EMAIL_NOT_REGISTERED') || message.includes('Database error saving new user'))

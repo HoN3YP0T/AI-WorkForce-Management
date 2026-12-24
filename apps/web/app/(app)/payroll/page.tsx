@@ -3,10 +3,12 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import writeXlsxFile from 'write-excel-file/browser';
 import {
-  dueLine, issueText, lineStatus, monthName, payrollCalculate, payrollMarkPaid, payrollMonths, payrollSetTakeBack, payrollView,
+  dueLine, issueText, lineStatus, monthName, payrollCalculate, payrollMarkPaid, payrollMonths, payrollSetTakeBack, payrollView, signOffAll,
   type PayrollLine, type PayrollMonth, type PayrollView,
 } from '@workforce/api';
-import { dubaiToday, formatAed, formatDate } from '@workforce/validation';
+import { addDays, dubaiToday, formatAed, formatDate } from '@workforce/validation';
+import { MANY_HOTELS } from '@/components/hotel-pick';
+import { Pager } from '@/components/pager';
 import { can, useProfile } from '@/components/session';
 import { supabase } from '@/lib/supabase';
 
@@ -14,6 +16,7 @@ import { supabase } from '@/lib/supabase';
 // Check salaries -> Mark as paid. The bank file (WPS SIF) is left out for now.
 const thisMonth = () => dubaiToday().slice(0, 8) + '01';
 const aed = (f: number) => formatAed(f);
+const PAGE = 50;
 const minus = (f: number) => (f > 0 ? `− ${aed(f)}` : '0');
 
 export default function PayrollPage() {
@@ -25,6 +28,9 @@ export default function PayrollPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [only, setOnly] = useState<'all' | 'to_fix' | 'changed'>('all');
+  const [page, setPage] = useState(0);
 
   const load = useCallback(async (m: string, recalc = true) => {
     const db = supabase();
@@ -49,6 +55,20 @@ export default function PayrollPage() {
 
   const paid = v.status === 'paid';
   const fixLines = v.lines.filter((l) => l.status === 'to_fix');
+  // One button for everyone whose only problem has the same known answer.
+  const sameFix = fixLines.flatMap((l) => {
+    const fix = l.issues.length === 1 ? issueText(l.issues[0]!, l.name).fix : undefined;
+    return fix ? [{ line: l, amount: fix.amount_fils }] : [];
+  });
+  const grouped = sameFix.length > 3 ? new Set(sameFix.map((x) => x.line.id)) : new Set<string>();
+  // While the month runs, today's duties are still going on: a hotel is up to date when yesterday is signed off.
+  const signTo = v.month_ended ? v.attendance.check_to : addDays(dubaiToday(), -1);
+  const unsigned = v.attendance.hotels.filter((h) => !h.ok && (v.month_ended || !h.signed_to || h.signed_to < signTo));
+  const isChanged = (l: PayrollLine) => Number(l.unpaid_days) > 0 || l.adjustments_fils !== 0 || l.taken_fils > 0 || l.carry_fils > 0;
+  const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+  const lines = v.lines.filter((l) => (only === 'all' || (only === 'to_fix' ? l.status === 'to_fix' : isChanged(l)))
+    && words.every((w) => `${l.name} ${l.staff_no} ${l.job}`.toLowerCase().includes(w)));
+  const pick = (x: typeof only) => { setOnly(x); setPage(0); };
 
   const act = async (fn: () => Promise<unknown>, done?: string) => {
     setBusy(true); setError(null); setOk(null);
@@ -84,10 +104,10 @@ export default function PayrollPage() {
       .toFile(`salaries-${month.slice(0, 7)}${paid ? '-paid' : ''}.xlsx`);
   };
 
-  const step1Ok = v.attendance.unsigned === 0;
+  const step1Ok = unsigned.length === 0;
   const step1Sub = step1Ok
-    ? `Signed by hotels up to ${v.attendance.check_to === dubaiToday() ? 'today' : formatDate(v.attendance.check_to).replace(/ \d{4}$/, '')}`
-    : `${v.attendance.unsigned} ${v.attendance.unsigned === 1 ? 'hotel' : 'hotels'} still to sign off`;
+    ? `Signed off up to ${formatDate(signTo).replace(/ \d{4}$/, '')}`
+    : `${unsigned.length} ${unsigned.length === 1 ? 'hotel' : 'hotels'} still to sign off`;
 
   return (
     <>
@@ -99,7 +119,7 @@ export default function PayrollPage() {
         <div className="row">
           <label className="field" style={{ minWidth: 190 }}>
             <span className="sr">Month</span>
-            <select value={month} onChange={(e) => { setV(null); setMonth(e.target.value); }} aria-label="Month">
+            <select value={month} onChange={(e) => { setV(null); setPage(0); setOnly('all'); setMonth(e.target.value); }} aria-label="Month">
               {months.map((m) => (
                 <option key={m.pay_month} value={m.pay_month}>
                   {monthName(m.pay_month)}{m.status === 'paid' ? ' (paid)' : ''}
@@ -135,18 +155,51 @@ export default function PayrollPage() {
         <div className="card notice">
           <span>
             <b className="warn">Not signed off yet: </b>
-            {v.attendance.hotels.filter((h) => !h.ok).map((h) => `${h.short_name}${h.signed_to ? ` (to ${formatDate(h.signed_to).replace(/ \d{4}$/, '')})` : ''}`).join(', ')}.
+            {unsigned.length > MANY_HOTELS ? `${unsigned.length} of ${v.attendance.hotels.length} hotels`
+              : unsigned.map((h) => `${h.short_name}${h.signed_to ? ` (to ${formatDate(h.signed_to).replace(/ \d{4}$/, '')})` : ''}`).join(', ')}.
           </span>
-          <Link className="btn quiet" href="/attendance">Open attendance</Link>
+          <span className="row">
+            <Link className="btn quiet" href="/attendance">Open attendance</Link>
+            {can(p, 'owner') && unsigned.length > 1 && (
+              <button className="btn dark" disabled={busy} onClick={() => {
+                if (!window.confirm(`Sign off attendance up to ${formatDate(signTo)} at every hotel that is ready? After this, those days can no longer be corrected.`)) return;
+                act(async () => {
+                  const r = await signOffAll(supabase(), signTo);
+                  if (r.left.length) throw new Error(`${r.done} signed off. Not ready: ${r.left.map((x) => `${x.hotel} (${x.reason})`).join('; ')}`);
+                }, 'Every hotel is signed off.');
+              }}>Sign off all {unsigned.length}</button>
+            )}
+          </span>
         </div>
       )}
 
-      {!paid && fixLines.map((l) => <FixNotice key={l.id} line={l} busy={busy}
+      {!paid && grouped.size > 0 && (
+        <div className="card notice">
+          <span><b className="warn">{grouped.size} people would have too much taken back.</b> Take less this month so each keeps the lowest salary share WPS allows. The rest moves to next month.</span>
+          <button className="btn dark" disabled={busy} onClick={() => {
+            if (!window.confirm(`Change what is taken back for ${grouped.size} people?`)) return;
+            act(async () => { for (const x of sameFix) await payrollSetTakeBack(supabase(), x.line.id, x.amount, 'Kept within WPS 85%'); },
+              `Changed for ${grouped.size} people. The rest moves to next month.`);
+          }}>{busy ? 'Working…' : `Change all ${grouped.size}`}</button>
+        </div>
+      )}
+      {!paid && fixLines.filter((l) => !grouped.has(l.id)).map((l) => <FixNotice key={l.id} line={l} busy={busy}
         onFix={(amount) => act(() => payrollSetTakeBack(supabase(), l.id, amount, 'Kept within WPS 85%'),
           `${l.name}: AED ${aed(amount)} taken back this month. The rest moves to next month.`)} />)}
 
+      {v.lines.length > PAGE && (
+        <div className="row" style={{ marginBottom: 16 }}>
+          <div className="pickrow">
+            <button className={only === 'all' ? 'on' : ''} onClick={() => pick('all')}>All {v.lines.length.toLocaleString('en-US')}</button>
+            {fixLines.length > 0 && <button className={only === 'to_fix' ? 'on' : ''} onClick={() => pick('to_fix')}>To fix ({fixLines.length})</button>}
+            <button className={only === 'changed' ? 'on' : ''} onClick={() => pick('changed')}>Changed this month ({v.lines.filter(isChanged).length})</button>
+          </div>
+          <label className="field" style={{ flex: '1 1 240px' }}><span className="sr">Search</span>
+            <input value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} placeholder="Find a name, staff no or job" /></label>
+        </div>
+      )}
       <div className="card table-card scroll">
-        <table className="list">
+        <table className={`list${v.lines.length > PAGE ? ' tight' : ''}`}>
           <thead>
             <tr>
               <th>Staff</th><th className="num">Basic</th><th className="num">Allowances</th><th className="num">Extra hours</th>
@@ -154,7 +207,7 @@ export default function PayrollPage() {
             </tr>
           </thead>
           <tbody>
-            {v.lines.map((l) => (
+            {lines.slice(page * PAGE, (page + 1) * PAGE).map((l) => (
               <tr key={l.id}>
                 <td>
                   <Link href={`/staff/${l.employee_id}`}>{l.name}</Link>
@@ -174,10 +227,11 @@ export default function PayrollPage() {
                 <td><span className={`badge ${lineStatus(l).tone === 'bad' ? 'bad' : ''}`}>{paid ? 'Paid' : lineStatus(l).text}</span></td>
               </tr>
             ))}
+            {v.lines.length > 0 && lines.length === 0 && <tr><td colSpan={7} className="muted">Nobody matches.</td></tr>}
             {v.lines.length === 0 && <tr><td colSpan={7} className="muted">No staff employed in {v.month_name}.</td></tr>}
             {v.totals && v.lines.length > 0 && (
               <tr className="total">
-                <td><b>All {v.totals.count} staff</b></td>
+                <td><b>All {v.totals.count.toLocaleString('en-US')} staff</b></td>
                 <td className="num"><b>{aed(v.totals.basic_fils)}</b></td>
                 <td className="num"><b>{aed(v.totals.allowances_fils)}</b></td>
                 <td className="num"><b>{aed(v.totals.extra_fils)}</b></td>
@@ -188,6 +242,7 @@ export default function PayrollPage() {
             )}
           </tbody>
         </table>
+        <Pager page={page} size={PAGE} total={lines.length} onPage={setPage} />
       </div>
       {!paid && v.calculated_at && (
         <p className="muted small">

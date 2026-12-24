@@ -1,4 +1,4 @@
-import { listEmployees, listExpiring, type Employee } from '@workforce/api';
+import { documentsPage, staffIds, staffPage, type Employee } from '@workforce/api';
 import { strings } from '@workforce/i18n';
 import { Button, Card, Message, Screen, T, Title, fontSemi, supabase, useAuth } from '@workforce/mobile';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -14,6 +14,8 @@ export default function People() {
   const { profile } = useAuth();
   const [search, setSearch] = useState('');
   const [rows, setRows] = useState<Employee[]>([]);
+  const [total, setTotal] = useState(0);
+  const [pages, setPages] = useState(1); // 50 people a page, so the phone never draws 1,000 rows at once
   const [expiring, setExpiring] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selecting, setSelecting] = useState(false);
@@ -22,18 +24,23 @@ export default function People() {
   const canBulk = profile && ['owner', 'hr', 'operations', 'accountant'].includes(profile.role);
 
   useEffect(() => {
+    let stale = false;
     const h = setTimeout(() => {
-      listEmployees(supabase(), { search, status: 'active' }).then(setRows).catch((e) => setError(e.message));
+      staffPage(supabase(), { search }, pages - 1, 50).then((d) => {
+        if (stale) return;
+        setTotal(d.total);
+        setRows((old) => (pages === 1 ? d.rows : [...old, ...d.rows]));
+      }).catch((e) => { if (!stale) setError(e.message); });
     }, 250);
-    return () => clearTimeout(h);
-  }, [search]);
+    return () => { stale = true; clearTimeout(h); };
+  }, [search, pages]);
 
   useEffect(() => {
-    if (seesDocs) listExpiring(supabase(), 30).then((r) => setExpiring(r.length)).catch(() => setExpiring(null));
+    if (seesDocs) documentsPage(supabase(), { days: 30 }, 0, 1).then((d) => setExpiring(d.total)).catch(() => setExpiring(null));
   }, [seesDocs]);
 
   const toggle = (id: string) => setPicked((x) => { const n = new Set(x); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  const allShown = rows.length > 0 && rows.every((e) => picked.has(e.id));
+  const allPicked = total > 0 && picked.size === total;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -48,7 +55,7 @@ export default function People() {
         <View style={{ flexDirection: 'row', gap: 8, marginBottom: 16 }}>
           <TextInput
             value={search}
-            onChangeText={setSearch}
+            onChangeText={(x) => { setSearch(x); setPages(1); setPicked(new Set()); }}
             placeholder={t.search}
             accessibilityLabel={t.search}
             placeholderTextColor={colors.textSecondary}
@@ -65,8 +72,11 @@ export default function People() {
           <Button label="Add staff" kind="highlight" onPress={() => router.push('/staff/new')} />
         )}
         {selecting && (
-          <Pressable accessibilityRole="button" onPress={() => setPicked(allShown ? new Set() : new Set(rows.map((e) => e.id)))} style={{ paddingVertical: 8, marginBottom: 6 }}>
-            <T style={{ fontFamily: fontSemi, color: colors.main }}>{allShown ? 'Clear all' : `Select all ${rows.length} shown`}</T>
+          <Pressable accessibilityRole="button" onPress={() => {
+            if (allPicked) return setPicked(new Set());
+            staffIds(supabase(), { search }).then((ids) => setPicked(new Set(ids))).catch((e) => setError(e.message));
+          }} style={{ paddingVertical: 8, marginBottom: 6 }}>
+            <T style={{ fontFamily: fontSemi, color: colors.main }}>{allPicked ? 'Clear all' : `Select all ${total}`}</T>
           </Pressable>
         )}
         <Message error={error} />

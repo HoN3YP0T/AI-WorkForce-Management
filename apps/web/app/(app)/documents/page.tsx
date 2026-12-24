@@ -1,20 +1,29 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { listExpiring, type ExpiryRow } from '@workforce/api';
-import { DOC_LABELS } from '@workforce/validation';
+import { documentsPage, type DocumentsPage as Data } from '@workforce/api';
+import { DOC_LABELS, type DocType } from '@workforce/validation';
+import { Pager } from '@/components/pager';
 import { DateText, ExpiryBadge, Select } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
 
+const PAGE = 50;
+
 export default function DocumentsPage() {
-  const [rows, setRows] = useState<ExpiryRow[] | null>(null);
+  const [data, setData] = useState<Data | null>(null);
+  const [search, setSearch] = useState('');
+  const [type, setType] = useState('');
+  const [page, setPage] = useState(0);
   const [within, setWithin] = useState(90);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { listExpiring(supabase(), within).then(setRows).catch((e) => setError(e.message)); }, [within]);
-
-  const expired = rows?.filter((r) => r.days_left < 0).length ?? 0;
-  const in30 = rows?.filter((r) => r.days_left >= 0 && r.days_left <= 30).length ?? 0;
-  const in90 = rows?.filter((r) => r.days_left > 30).length ?? 0;
+  useEffect(() => {
+    let stale = false;
+    const t = setTimeout(() => documentsPage(supabase(), { days: within, search, type }, page, PAGE)
+      .then((d) => { if (!stale) { setData(d); setError(null); } }).catch((e) => { if (!stale) setError(e.message); }), 200);
+    return () => { stale = true; clearTimeout(t); };
+  }, [within, search, type, page]);
+  const change = (set: () => void) => { set(); setPage(0); };
+  const rows = data?.rows;
 
   return (
     <>
@@ -22,13 +31,16 @@ export default function DocumentsPage() {
         <div><h1>Documents to renew</h1><p>Alerts go to HR, the owner and the staff member at 90, 60, 30 and 7 days.</p></div>
       </div>
       <div className="stats">
-        <div className="stat dark"><div className="label">Expired</div><div className="big">{expired}</div><div className="sub">Cannot be given duties</div></div>
-        <div className="stat"><div className="label">Within 30 days</div><div className="big">{in30}</div><div className="sub">Renew now</div></div>
-        <div className="stat"><div className="label">31 to {within} days</div><div className="big">{in90}</div><div className="sub">Plan ahead</div></div>
+        <div className="stat dark"><div className="label">Expired</div><div className="big">{data?.expired ?? '–'}</div><div className="sub">Cannot be given duties</div></div>
+        <div className="stat"><div className="label">Within 30 days</div><div className="big">{data?.in_30 ?? '–'}</div><div className="sub">Renew now</div></div>
+        {within > 30 && <div className="stat"><div className="label">31 to {within} days</div><div className="big">{data?.later ?? '–'}</div><div className="sub">Plan ahead</div></div>}
       </div>
       <div className="card">
-        <div className="form" style={{ marginBottom: 12, maxWidth: 300 }}>
-          <Select label="Show" value={String(within)} onChange={(e) => setWithin(Number(e.target.value))}
+        <div className="form" style={{ marginBottom: 12 }}>
+          <label className="field">Search<input value={search} onChange={(e) => change(() => setSearch(e.target.value))} placeholder="Name or staff no" /></label>
+          <Select label="Document" value={type} onChange={(e) => change(() => setType(e.target.value))}
+            options={[{ value: '', label: 'Every document' }, ...(Object.keys(DOC_LABELS) as DocType[]).map((k) => ({ value: k, label: DOC_LABELS[k] }))]} />
+          <Select label="Show" value={String(within)} onChange={(e) => change(() => setWithin(Number(e.target.value)))}
             options={[{ value: '7', label: 'Next 7 days' }, { value: '30', label: 'Next 30 days' }, { value: '60', label: 'Next 60 days' }, { value: '90', label: 'Next 90 days' }]} />
         </div>
         {error && <p className="error">{error}</p>}
@@ -49,6 +61,7 @@ export default function DocumentsPage() {
             </tbody>
           </table>
         </div>
+        <Pager page={page} size={PAGE} total={data?.total ?? 0} onPage={(n) => { setPage(n); window.scrollTo({ top: 0 }); }} />
       </div>
     </>
   );

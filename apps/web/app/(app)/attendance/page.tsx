@@ -2,13 +2,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import writeXlsxFile from 'write-excel-file/browser';
 import {
-  attendanceDay, attendanceRange, correctAttendance, listCorrections, listHotels, listSignoffs, listSupervisorHotels,
+  attendanceDay, attendanceRange, listCorrections, listHotels, listSignoffs, listSupervisorHotels,
   punchesFor, selfieLink, signOff, trackDay, shiftTrack, offLine, placeLine, mapLink, minutesShort, OFF_LABEL,
   type AttendanceCorrection, type AttendanceRow, type Hotel, type ShiftTrack, type Signoff, type TrackDayRow,
 } from '@workforce/api';
-import { addDays, correctionInputSchema, dubaiMoment, dubaiTime, dubaiToday, formatDate, longDay, minutesText } from '@workforce/validation';
+import { addDays, dubaiTime, dubaiToday, formatDate, longDay, minutesText } from '@workforce/validation';
+import { AttendanceAll } from '@/components/attendance-all';
+import { CorrectTime, type Fixing } from '@/components/correct-time';
 import { can, useProfile } from '@/components/session';
-import { Field, Select, firstIssue } from '@/components/ui';
+import { Field, Select } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
 
 type Row = { a: AttendanceRow; fixes: AttendanceCorrection[] };
@@ -51,7 +53,7 @@ export default function AttendancePage() {
   const [date, setDate] = useState(dubaiToday());
   const [rows, setRows] = useState<Row[] | null>(null);
   const [signoffs, setSignoffs] = useState<Signoff[]>([]);
-  const [fixing, setFixing] = useState<{ duty: AttendanceRow; field: 'clock_in_at' | 'clock_out_at' } | null>(null);
+  const [fixing, setFixing] = useState<Fixing | null>(null);
   const [msg, setMsg] = useState<{ error?: string; ok?: string }>({});
   const [busy, setBusy] = useState(false);
   const seesTrack = can(p, 'owner', 'hr', 'operations') || p.role === 'supervisor';
@@ -67,7 +69,7 @@ export default function AttendancePage() {
         h = h.filter((x) => mine.has(x.id));
       }
       setHotels(h);
-      setHotelId(h[0]?.id ?? '');
+      setHotelId(h.length > 1 ? '' : h[0]?.id ?? ''); // several hotels: start on all of them
     })().catch((e) => setMsg({ error: e.message }));
   }, [p]);
 
@@ -110,8 +112,9 @@ export default function AttendancePage() {
       const hotel = hotels.find((h) => h.id === hotelId);
       const head = ['Date', 'Staff no', 'Name', 'Hotel', 'Duty start', 'Duty end', 'Clock in', 'Clock out', 'Worked (h)', 'Overtime (h)', 'State', 'Offline', 'Corrected']
         .map((value) => ({ value, fontWeight: 'bold' as const }));
+      const byDuty = new Map(records.map((x) => [x.duty_id, x]));
       const data = duties.map((d) => {
-        const r = records.find((x) => x.duty_id === d.id);
+        const r = byDuty.get(d.id);
         return [
           { type: String, value: d.work_date }, { type: Number, value: d.employees?.staff_no ?? 0 }, { type: String, value: d.employees?.full_name ?? '' },
           { type: String, value: d.hotels?.name ?? '' }, { type: String, value: dubaiTime(d.starts_at) }, { type: String, value: dubaiTime(d.ends_at) },
@@ -138,12 +141,15 @@ export default function AttendancePage() {
       </div>
       <div className="card" style={{ marginBottom: 20 }}>
         <div className="form" style={{ maxWidth: 640 }}>
-          <Select label="Hotel" value={hotelId} onChange={(e) => setHotelId(e.target.value)} options={hotels.map((h) => ({ value: h.id, label: h.name }))} />
+          <Select label="Hotel" value={hotelId} onChange={(e) => setHotelId(e.target.value)} options={[...(hotels.length > 1 ? [{ value: '', label: `All ${hotels.length} hotels` }] : []), ...hotels.map((h) => ({ value: h.id, label: h.name }))]} />
           <Field label="Day" type="date" value={date} max={dubaiToday()} onChange={(e) => e.target.value && setDate(e.target.value)} />
         </div>
         {hotels.length === 0 && <p className="muted">{p.role === 'supervisor' ? 'You are not set as supervisor of any hotel yet. Ask the owner.' : 'No hotels yet.'}</p>}
       </div>
 
+      {!hotelId && hotels.length > 1 && <AttendanceAll date={date} onHotel={(id) => { setHotelId(id); window.scrollTo({ top: 0 }); }} />}
+
+      {hotelId && <>
       <div className="stats">
         <div className="stat dark"><div className="label">Clocked in</div><div className="big">{counts.in}</div><div className="sub">{counts.late} late</div></div>
         <div className="stat"><div className="label">Not arrived</div><div className="big">{counts.missing}</div><div className="sub">After the start time</div></div>
@@ -218,6 +224,7 @@ export default function AttendancePage() {
         </table>
       </div>
       {locked && <p className="muted">This day is signed off by the hotel, so it can no longer be corrected here. Later fixes go into the next payroll.</p>}
+      </>}
 
       {open && (
         <>
@@ -254,36 +261,8 @@ export default function AttendancePage() {
         </>
       )}
 
-      {fixing && (
-        <>
-          <div className="back" style={{ background: 'rgba(16,32,28,0.3)' }} onClick={() => setFixing(null)} />
-          <form className="pop" style={{ left: '50%', top: '25%', transform: 'translateX(-50%)', width: 420 }} onSubmit={async (e) => {
-            e.preventDefault();
-            const fd = new FormData(e.currentTarget);
-            const parsed = correctionInputSchema.safeParse({ field: fixing.field, time: fd.get('time'), reason: fd.get('reason') });
-            if (!parsed.success) return setMsg({ error: firstIssue(parsed.error) });
-            // A time before the duty's start on a night shift belongs to the next day.
-            const startDay = fixing.duty.work_date;
-            let at = dubaiMoment(startDay, parsed.data.time);
-            if (new Date(at).getTime() < new Date(fixing.duty.starts_at).getTime() - 6 * 3600_000) at = dubaiMoment(addDays(startDay, 1), parsed.data.time);
-            try {
-              await correctAttendance(supabase(), fixing.duty.duty_id, parsed.data.field, at, parsed.data.reason);
-              setFixing(null);
-              setMsg({ ok: 'Corrected. The reason is kept in the change history.' });
-              await load();
-            } catch (x) { setMsg({ error: (x as Error).message }); setFixing(null); }
-          }}>
-            <h3>Correct {fixing.field === 'clock_in_at' ? 'clock-in' : 'clock-out'}: {fixing.duty.full_name}</h3>
-            <p className="muted" style={{ marginTop: 0 }}>Duty {dubaiTime(fixing.duty.starts_at)} to {dubaiTime(fixing.duty.ends_at)}</p>
-            <Field label="Correct time" name="time" type="time" required />
-            <label className="field" style={{ marginTop: 12 }}>Reason (required, kept in the change history)<textarea name="reason" required minLength={5} /></label>
-            <div className="row">
-              <button className="btn dark" type="submit">Save correction</button>
-              <button className="btn quiet" type="button" onClick={() => setFixing(null)}>Cancel</button>
-            </div>
-          </form>
-        </>
-      )}
+      {fixing && <CorrectTime fixing={fixing} onClose={() => setFixing(null)} onError={(error) => setMsg({ error })}
+        onDone={() => { setMsg({ ok: 'Corrected. The reason is kept in the change history.' }); load().catch(() => {}); }} />}
     </>
   );
 }

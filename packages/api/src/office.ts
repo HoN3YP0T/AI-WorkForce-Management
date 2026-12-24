@@ -1,7 +1,7 @@
 // Office tools (Dec 2026): quick staffing, open shifts, copy every hotel, group messages,
 // the hotel month report and changes to many staff at once.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { check } from './check';
+import { check, fetchAll } from './check';
 
 type Db = SupabaseClient;
 type Failed = { name: string; reason: string; date?: string; employee_id?: string };
@@ -85,8 +85,8 @@ export async function listGroupMessages(db: Db): Promise<GroupMessage[]> {
 }
 /** Staff with a duty at a hotel between two dates (for "everyone at this hotel this week"). */
 export async function staffAtHotel(db: Db, hotelId: string, from: string, to: string): Promise<string[]> {
-  const rows = check(await db.from('duties').select('employee_id').eq('hotel_id', hotelId).neq('status', 'cancelled')
-    .gte('work_date', from).lte('work_date', to).not('employee_id', 'is', null)) as { employee_id: string }[];
+  const rows = await fetchAll<{ employee_id: string }>((a, b) => db.from('duties').select('employee_id').eq('hotel_id', hotelId)
+    .neq('status', 'cancelled').gte('work_date', from).lte('work_date', to).not('employee_id', 'is', null).order('id').range(a, b));
   return [...new Set(rows.map((r) => r.employee_id))];
 }
 

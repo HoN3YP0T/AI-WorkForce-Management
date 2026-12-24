@@ -1,12 +1,16 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { bulkStaffChange, listEmployees, listJobRoles, type BulkChange, type Employee, type JobRole } from '@workforce/api';
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+import { bulkStaffChange, listHotels, listJobRoles, staffIds, staffPage, type BulkChange, type Employee, type Hotel, type JobRole } from '@workforce/api';
 import { dubaiToday } from '@workforce/validation';
+import { Pager } from '@/components/pager';
 import { can, useProfile } from '@/components/session';
 import { DateText, Select } from '@/components/ui';
+import { savePicked } from '@/lib/picked';
 import { supabase } from '@/lib/supabase';
 
+const PAGE = 50;
 type Action = '' | 'job_role' | 'pay_rise' | 'mark_left' | 'message';
 const firstOfNextMonth = () => {
   const [y, m] = dubaiToday().split('-').map(Number);
@@ -15,7 +19,12 @@ const firstOfNextMonth = () => {
 
 export default function StaffPage() {
   const p = useProfile();
-  const [rows, setRows] = useState<Employee[] | null>(null);
+  const router = useRouter();
+  const [data, setData] = useState<{ total: number; rows: Employee[] } | null>(null);
+  const [page, setPage] = useState(0);
+  const [job, setJob] = useState('');
+  const [hotel, setHotel] = useState('');
+  const [hotels, setHotels] = useState<Hotel[]>([]);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<'active' | 'left' | 'all'>('active');
   const [error, setError] = useState<string | null>(null);
@@ -32,15 +41,33 @@ export default function StaffPage() {
   const [result, setResult] = useState<{ ok: string; failed: string[] } | null>(null);
   const canBulk = can(p, 'owner', 'hr', 'operations', 'accountant');
 
-  const load = () => listEmployees(supabase(), { search, status }).then(setRows).catch((e) => setError(e.message));
+  const filter = { search, status, jobId: job, hotelId: hotel };
+  const asked = useRef(0);
+  const load = async () => {
+    const n = ++asked.current;
+    try {
+      const d = await staffPage(supabase(), filter, page, PAGE);
+      if (n === asked.current) { setData(d); setError(null); } // an older answer never replaces a newer one
+    } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+  };
   useEffect(() => {
-    const t = setTimeout(load, 250);
+    const t = setTimeout(load, data ? 200 : 0);
     return () => clearTimeout(t);
-  }, [search, status]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { listJobRoles(supabase()).then(setJobs).catch(() => {}); }, []);
+  }, [search, status, job, hotel, page]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    listJobRoles(supabase()).then(setJobs).catch(() => {});
+    listHotels(supabase(), { activeOnly: true }).then(setHotels).catch(() => {});
+  }, []);
+  // A new search starts at the first page with nobody picked.
+  const change = (set: () => void) => { set(); setPage(0); setPicked(new Set()); };
+  const pickAll = async () => {
+    try { setPicked(new Set(await staffIds(supabase(), filter))); } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+  };
 
   const toggle = (id: string) => setPicked((x) => { const n = new Set(x); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  const shown = rows ?? [];
+  const shown = data?.rows ?? [];
+  const total = data?.total ?? 0;
+  const count = total.toLocaleString('en-US');
   const allOn = shown.length > 0 && shown.every((e) => picked.has(e.id));
   const actions: { value: Action; label: string; ok: boolean }[] = [
     { value: 'message', label: 'Send them a message', ok: can(p, 'owner', 'hr', 'operations') },
@@ -78,7 +105,7 @@ export default function StaffPage() {
       <div className="head">
         <div>
           <h1>Staff</h1>
-          <p>{rows ? `${rows.length} ${status === 'left' ? 'who have left' : status === 'all' ? 'in total' : 'working now'}` : 'Loading'}</p>
+          <p>{data ? `${count} ${status === 'left' ? 'who have left' : status === 'all' ? 'in total' : 'working now'}${search.trim() || job || hotel ? ', matching your search' : ''}` : 'Loading'}</p>
         </div>
         <div className="row">
           {can(p, 'owner', 'hr', 'operations') && <Link className="btn plain" href="/staff/message">Message a group</Link>}
@@ -96,18 +123,25 @@ export default function StaffPage() {
         <div className="form" style={{ marginBottom: 16 }}>
           <label className="field">
             Search
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name, staff no, phone or email" />
+            <input value={search} onChange={(e) => change(() => setSearch(e.target.value))} placeholder="Name, staff no, phone or email" />
           </label>
-          <Select label="Show" value={status} onChange={(e) => { setStatus(e.target.value as typeof status); setPicked(new Set()); }}
+          <Select label="Job" value={job} onChange={(e) => change(() => setJob(e.target.value))}
+            options={[{ value: '', label: 'Every job' }, ...jobs.map((j) => ({ value: j.id, label: j.name }))]} />
+          <Select label="Hotel this week" value={hotel} onChange={(e) => change(() => setHotel(e.target.value))}
+            options={[{ value: '', label: 'Any hotel' }, ...hotels.map((h) => ({ value: h.id, label: h.name }))]} />
+          <Select label="Show" value={status} onChange={(e) => change(() => setStatus(e.target.value as typeof status))}
             options={[{ value: 'active', label: 'Working now' }, { value: 'left', label: 'Left the company' }, { value: 'all', label: 'Everyone' }]} />
         </div>
         {error && <p className="error">{error}</p>}
+        {canBulk && allOn && total > picked.size && (
+          <p className="ok">{`${picked.size} on this page picked.`} <button className="linklike" onClick={pickAll}>{`Pick all ${count}`}</button></p>
+        )}
         <div className="scroll">
           <table className="list">
             <thead>
               <tr>
                 {canBulk && <th style={{ width: 40 }}><input type="checkbox" aria-label="Pick all shown" checked={allOn}
-                  onChange={() => setPicked(allOn ? new Set() : new Set(shown.map((e) => e.id)))} /></th>}
+                  onChange={() => setPicked(allOn ? new Set() : new Set([...picked, ...shown.map((e) => e.id)]))} /></th>}
                 <th>Staff no</th><th>Name</th><th>Job</th><th>Phone</th><th>Joined</th><th>Status</th>
               </tr>
             </thead>
@@ -123,17 +157,18 @@ export default function StaffPage() {
                   <td>{e.status === 'active' ? <span className="badge good">Working</span> : <span className="badge">Left</span>}</td>
                 </tr>
               ))}
-              {rows?.length === 0 && (<tr><td colSpan={7} className="muted">No staff found.</td></tr>)}
+              {data?.rows.length === 0 && (<tr><td colSpan={7} className="muted">No staff found.</td></tr>)}
             </tbody>
           </table>
         </div>
+        <Pager page={page} size={PAGE} total={total} onPage={(n) => { setPage(n); window.scrollTo({ top: 0 }); }} />
       </div>
       {picked.size > 0 && (
         <div className="bulkbar">
-          <b>{picked.size} picked</b>
+          <b>{picked.size.toLocaleString('en-US')} picked</b>
           <select aria-label="What to do" value={action} onChange={(e) => {
             const v = e.target.value as Action;
-            if (v === 'message') { window.location.href = `/staff/message?ids=${[...picked].join(',')}`; return; }
+            if (v === 'message') { savePicked([...picked]); router.push('/staff/message?picked=1'); return; }
             setAction(v);
           }}>
             <option value="">Choose what to do</option>

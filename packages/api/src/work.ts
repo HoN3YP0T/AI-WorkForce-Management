@@ -4,7 +4,7 @@ import {
   type DutyInput, type HotelInput, type PostInput, type ShiftInput, type ShiftKind,
   addDays, dubaiMoment,
 } from '@workforce/validation';
-import { check } from './check';
+import { check, fetchAll } from './check';
 
 type Db = SupabaseClient;
 
@@ -142,10 +142,8 @@ const DUTY_SELECT = '*, employees!duties_employee_id_fkey(full_name, staff_no, j
 /** Every duty in a week for the people who work at this hotel that week, so other hotels show too. */
 export async function weekRoster(db: Db, hotelId: string, weekStart: string): Promise<{ here: Duty[]; elsewhere: Duty[] }> {
   const to = addDays(weekStart, 6);
-  const here = check(
-    await db.from('duties').select(DUTY_SELECT).eq('hotel_id', hotelId).neq('status', 'cancelled')
-      .gte('work_date', weekStart).lte('work_date', to).order('starts_at'),
-  ) as Duty[];
+  const here = await fetchAll<Duty>((a, b) => db.from('duties').select(DUTY_SELECT).eq('hotel_id', hotelId).neq('status', 'cancelled')
+    .gte('work_date', weekStart).lte('work_date', to).order('starts_at').order('id').range(a, b));
   const ids = [...new Set(here.map((d) => d.employee_id).filter((x): x is string => !!x))];
   const elsewhere = ids.length
     ? (check(
@@ -256,12 +254,20 @@ export async function attendanceDay(db: Db, hotelId: string, date: string): Prom
 }
 
 export async function attendanceRange(db: Db, from: string, to: string, hotelId?: string): Promise<{ duties: Duty[]; records: AttendanceRecord[] }> {
-  let dq = db.from('duties').select(DUTY_SELECT).gte('work_date', from).lte('work_date', to).in('status', ['sent', 'seen'])
-    .not('employee_id', 'is', null).order('starts_at').limit(5000);
-  if (hotelId) dq = dq.eq('hotel_id', hotelId);
-  let rq = db.from('attendance_records').select('*').gte('work_date', from).lte('work_date', to).limit(5000);
-  if (hotelId) rq = rq.eq('hotel_id', hotelId);
-  return { duties: check(await dq) as Duty[], records: check(await rq) as AttendanceRecord[] };
+  const [duties, records] = await Promise.all([
+    fetchAll<Duty>((a, b) => {
+      let q = db.from('duties').select(DUTY_SELECT).gte('work_date', from).lte('work_date', to).in('status', ['sent', 'seen'])
+        .not('employee_id', 'is', null).order('starts_at').order('id');
+      if (hotelId) q = q.eq('hotel_id', hotelId);
+      return q.range(a, b);
+    }),
+    fetchAll<AttendanceRecord>((a, b) => {
+      let q = db.from('attendance_records').select('*').gte('work_date', from).lte('work_date', to).order('id');
+      if (hotelId) q = q.eq('hotel_id', hotelId);
+      return q.range(a, b);
+    }),
+  ]);
+  return { duties, records };
 }
 
 export async function listCorrections(db: Db, dutyIds: string[]): Promise<AttendanceCorrection[]> {

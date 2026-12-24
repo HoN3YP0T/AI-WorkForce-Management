@@ -1,7 +1,7 @@
-import { listEmployees, listGroupMessages, listHotels, listJobRoles, messageStaff, staffAtHotel, type Employee, type GroupMessage, type Hotel, type JobRole } from '@workforce/api';
+import { listGroupMessages, listHotels, listJobRoles, messageStaff, staffIds, type GroupMessage, type Hotel, type JobRole } from '@workforce/api';
 import { Button, Input, ListCard, Message, Screen, SectionLabel, T, Title, fontSemi, supabase } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
-import { addDays, dubaiToday, formatDate, weekStart } from '@workforce/validation';
+import { formatDate } from '@workforce/validation';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -13,12 +13,11 @@ export default function MessageGroup() {
   const { ids: idsParam } = useLocalSearchParams<{ ids?: string }>();
   const pickedIds = useMemo(() => (idsParam ?? '').split(',').filter(Boolean), [idsParam]);
   const [who, setWho] = useState<Who>(pickedIds.length ? 'picked' : 'all');
-  const [staff, setStaff] = useState<Employee[]>([]);
+  const [to, setTo] = useState<string[]>([]);
   const [jobs, setJobs] = useState<JobRole[]>([]);
   const [hotels, setHotels] = useState<Hotel[]>([]);
   const [jobIds, setJobIds] = useState<Set<string>>(new Set());
   const [hotelId, setHotelId] = useState<string | null>(null);
-  const [hotelStaff, setHotelStaff] = useState<string[]>([]);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
@@ -28,19 +27,21 @@ export default function MessageGroup() {
 
   useEffect(() => {
     const db = supabase();
-    Promise.all([listEmployees(db, { status: 'active' }), listJobRoles(db), listHotels(db, { activeOnly: true }), listGroupMessages(db)])
-      .then(([e, j, h, g]) => { setStaff(e); setJobs(j); setHotels(h); setPast(g); setHotelId(h[0]?.id ?? null); })
+    Promise.all([listJobRoles(db), listHotels(db, { activeOnly: true }), listGroupMessages(db)])
+      .then(([j, h, g]) => { setJobs(j); setHotels(h); setPast(g); setHotelId(h[0]?.id ?? null); })
       .catch((e) => setError(e.message));
   }, []);
+  // The database works out who is in the group, so it is right for any number of staff.
   useEffect(() => {
-    if (who !== 'hotel' || !hotelId) return;
-    const w = weekStart(dubaiToday());
-    staffAtHotel(supabase(), hotelId, w, addDays(w, 6)).then(setHotelStaff).catch((e) => setError(e.message));
-  }, [who, hotelId]);
-
-  const to = who === 'all' ? staff.map((e) => e.id)
-    : who === 'job' ? staff.filter((e) => jobIds.has(e.job_role_id)).map((e) => e.id)
-    : who === 'hotel' ? hotelStaff : pickedIds;
+    if (who === 'picked') return setTo(pickedIds);
+    let stale = false;
+    setTo([]);
+    const db = supabase();
+    const ask = who === 'all' ? staffIds(db, {}) : who === 'hotel' ? (hotelId ? staffIds(db, { hotelId }) : Promise.resolve([]))
+      : Promise.all([...jobIds].map((jobId) => staffIds(db, { jobId }))).then((x) => x.flat());
+    ask.then((ids) => { if (!stale) setTo(ids); }).catch((e) => { if (!stale) setError(e.message); });
+    return () => { stale = true; };
+  }, [who, hotelId, jobIds, pickedIds]);
 
   const chip = (on: boolean, label: string, onPress: () => void, key: string) => (
     <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress}

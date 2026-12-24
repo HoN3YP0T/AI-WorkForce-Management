@@ -8,6 +8,8 @@ import {
   type Duty, type Employee, type Hotel, type HotelPost, type OpenPost, type ShiftTemplate, type Suggestion,
 } from '@workforce/api';
 import { SHIFT_LABELS, WEEKDAY_SHORT, addDays, dubaiTime, dubaiToday, isoWeekday, rangeText, weekStart } from '@workforce/validation';
+import { HotelPick, MANY_HOTELS } from '@/components/hotel-pick';
+import { RosterBoard } from '@/components/roster-board';
 import { can, useProfile } from '@/components/session';
 import { supabase } from '@/lib/supabase';
 
@@ -21,15 +23,14 @@ const hhmm = (t: string) => t.slice(0, 5);
 const workMins = (d: Duty) => (new Date(d.ends_at).getTime() - new Date(d.starts_at).getTime()) / 60000 - d.break_minutes;
 const chipText = (d: Duty) => `${dubaiTime(d.starts_at).slice(0, 2)} - ${dubaiTime(d.ends_at).slice(0, 2)}`;
 
-function RosterInner() {
+function RosterInner({ hotels }: { hotels: Hotel[] }) {
   const p = useProfile();
   const router = useRouter();
   const params = useSearchParams();
   const edit = can(p, 'owner', 'operations');
-  const [hotels, setHotels] = useState<Hotel[]>([]);
   const [shifts, setShifts] = useState<ShiftTemplate[]>([]);
   const [posts, setPosts] = useState<HotelPost[]>([]);
-  const [hotelId, setHotelId] = useState<string | null>(params.get('hotel'));
+  const [hotelId, setHotelId] = useState<string | null>(params.get('hotel') || hotels[0]?.id || null);
   const [week, setWeek] = useState(weekStart(params.get('week') ?? dubaiToday()));
   const [roster, setRoster] = useState<{ here: Duty[]; elsewhere: Duty[] } | null>(null);
   const [open, setOpen] = useState<OpenPost[]>([]);
@@ -48,12 +49,7 @@ function RosterInner() {
   const today = dubaiToday();
 
   useEffect(() => {
-    const db = supabase();
-    Promise.all([listHotels(db, { activeOnly: true }), listShifts(db)]).then(([h, s]) => {
-      setHotels(h);
-      setShifts(s);
-      setHotelId((cur) => cur ?? h[0]?.id ?? null);
-    }).catch((e) => setMsg({ error: e.message }));
+    listShifts(supabase()).then(setShifts).catch((e) => setMsg({ error: e.message }));
   }, []);
 
   const load = useCallback(async () => {
@@ -177,11 +173,11 @@ function RosterInner() {
               const r = await copyLastWeek(supabase(), hotelId, week);
               setMsg({ ok: `Copied ${r.copied} duties as drafts.` + (r.skipped.length ? ` Skipped ${r.skipped.length}: ` + r.skipped.slice(0, 3).map((s) => `${s.name} (${s.reason})`).join('; ') : '') });
             })}>Copy last week</button>
-            <button className="btn plain" disabled={busy} title="Copy last week into this week for every hotel" onClick={() => run(async () => {
+            {hotels.length <= MANY_HOTELS && <button className="btn plain" disabled={busy} title="Copy last week into this week for every hotel" onClick={() => run(async () => {
               const r = await copyLastWeekAll(supabase(), week);
               setMsg({ ok: `Copied ${r.copied} duties at ${r.hotels} ${r.hotels === 1 ? 'hotel' : 'hotels'} as drafts. Send each hotel's week when ready.`
                 + (r.skipped.length ? ` Skipped ${r.skipped.length}: ` + r.skipped.slice(0, 4).map((s) => `${s.name}, ${s.hotel} (${s.reason})`).join('; ') : '') });
-            })}>Copy all hotels</button>
+            })}>Copy all hotels</button>}
             <Link className="btn dark" href={`/roster/quick?hotel=${hotelId}`}>⚡ Staff a hotel</Link>
             <button className="btn primary" disabled={busy || drafts === 0} onClick={() => run(async () => {
               const n = await sendRoster(supabase(), hotelId, week);
@@ -191,12 +187,8 @@ function RosterInner() {
         )}
       </div>
 
-      <div className="tabs" role="tablist">
-        {hotels.map((h) => (
-          <button key={h.id} role="tab" aria-selected={h.id === hotelId} className={h.id === hotelId ? 'on' : ''} onClick={() => { setExtra([]); setHotelId(h.id); }}>{h.name}</button>
-        ))}
-        {hotels.length === 0 && <p className="muted">No hotels yet. <Link href="/hotels">Add a hotel</Link> first.</p>}
-      </div>
+      <HotelPick hotels={hotels} value={hotelId} onChange={(id) => { setExtra([]); setHotelId(id); }} onAll={() => router.push(`/roster?week=${week}`)} />
+      {hotels.length === 0 && <p className="muted">No hotels yet. <Link href="/hotels">Add a hotel</Link> first.</p>}
 
       {missingTotal > 0 && (
         <div className="card notice">
@@ -402,10 +394,22 @@ function RosterInner() {
   );
 }
 
+/** With many hotels the roster opens on all of them; choosing one opens its week. */
+function RosterChoice() {
+  const params = useSearchParams();
+  const [hotels, setHotels] = useState<Hotel[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => { listHotels(supabase(), { activeOnly: true }).then(setHotels).catch((e) => setError(e.message)); }, []);
+  if (error) return <p className="error">{error}</p>;
+  if (!hotels) return <p className="muted">Loading</p>;
+  if (hotels.length > MANY_HOTELS && !params.get('hotel')) return <RosterBoard hotels={hotels} week={weekStart(params.get('week') ?? dubaiToday())} />;
+  return <RosterInner hotels={hotels} />;
+}
+
 export default function RosterPage() {
   return (
     <Suspense fallback={<p className="muted">Loading</p>}>
-      <RosterInner />
+      <RosterChoice />
     </Suspense>
   );
 }
