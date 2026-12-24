@@ -135,7 +135,7 @@ function DutyInner() {
         </div></div>
         <div className="card">
           <p className="ok">{result.sent ? `✓ ${plural(result.people.filter((x) => x.given.length).length, 'person sees', 'people see')} it in MyWorkforce now.` : '✓ Send them from the roster when you are ready.'}</p>
-          {result.moved > 0 && <p className="muted">{`${plural(result.moved, 'duty was', 'duties were')} moved here. The old places are empty now and show on the roster.`}</p>}
+          {result.moved > 0 && <p className="muted">{`${plural(result.moved, 'duty was', 'duties were')} moved here. ${result.moved === 1 ? 'The old place is empty now and shows' : 'The old places are empty now and show'} on the roster.`}</p>}
           {missed.length > 0 && (
             <>
               <h2 className="warn">{`${plural(missed.length, 'person did', 'people did')} not get every day`}</h2>

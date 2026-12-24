@@ -1,18 +1,29 @@
-import { giveDuties, giveGroup, giveWhy, listHotels, listShifts, type GivePerson, type GiveResult, type Hotel, type ShiftTemplate } from '@workforce/api';
+import {
+  giveDuties, giveGroup, giveWhy, listHotels, listShifts, openPosts,
+  type GivePerson, type GiveResult, type GiveWork, type Hotel, type OpenPost, type ShiftTemplate,
+} from '@workforce/api';
 import { Avatar, Button, DarkTitle, DarkTop, Input, Loading, Message, SectionLabel, T, Tick, fontHead, fontSemi, supabase, useAuth, usePagePadding } from '@workforce/mobile';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors } from '@workforce/tokens';
-import { WEEKDAY_SHORT, addDays, dubaiToday, isoWeekday } from '@workforce/validation';
+import { WEEKDAY_SHORT, addDays, dubaiTime, dubaiToday, isoWeekday } from '@workforce/validation';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { HotelPicker } from '../../components/hotel-picker';
 
 const SHOWN = 30;
+const OWN = 'own';
 const hhmm = (t: string) => t.slice(0, 5);
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
 const dayLabel = (d: string, today: string) =>
   d === today ? 'Today' : d === addDays(today, 1) ? 'Tomorrow' : `${WEEKDAY_SHORT[isoWeekday(d) - 1]} ${Number(d.slice(8))}`;
+
+/** What people type on a phone, as a time: "7", "730", "7.30" and "07:30" all work. Null when it is not a time. */
+function readTime(text: string): string | null {
+  const m = /^(\d{1,2})[:. ]?(\d{2})?$/.exec(text.trim());
+  if (!m || Number(m[1]) > 23 || Number(m[2] ?? 0) > 59) return null;
+  return `${m[1]!.padStart(2, '0')}:${m[2] ?? '00'}`;
+}
 
 /** Give everyone picked in People the same duty. Each choice is checked first, so it shows who can take it before anything is sent. */
 export default function GiveMany() {
@@ -27,6 +38,10 @@ export default function GiveMany() {
   const [hotelId, setHotelId] = useState<string | null>(null);
   const [dates, setDates] = useState<string[]>([days14.find((d) => d === params.day) ?? addDays(today, 1)]);
   const [shiftId, setShiftId] = useState<string | null>(null);
+  const [own, setOwn] = useState({ start: '07:00', end: '16:00', brk: '60' });
+  const [details, setDetails] = useState(false);
+  const [more, setMore] = useState({ pickup_time: '', pickup_place: '', area: '', uniform: '' });
+  const [empty, setEmpty] = useState<OpenPost[]>([]);
   const [move, setMove] = useState(false);
   const [reason, setReason] = useState('');
   const [send, setSend] = useState(true);
@@ -47,10 +62,14 @@ export default function GiveMany() {
   const hotel = hotels?.find((h) => h.id === hotelId) ?? null;
   const hotelShifts = shifts.filter((x) => !x.hotel_id || x.hotel_id === hotelId);
   const shift = hotelShifts.find((x) => x.id === shiftId) ?? null;
+  const start = readTime(own.start), end = readTime(own.end), brk = Number(own.brk || 0);
+  const work: GiveWork | null = shift ? { shift: shift.id }
+    : shiftId === OWN && start && end && start !== end && brk >= 0 && brk <= 180 ? { start, end, break: Math.round(brk) } : null;
+  const hours = shift ? `${shift.name}, ${hhmm(shift.start_time)} to ${hhmm(shift.end_time)}` : `${start} to ${end}`;
   const sorted = [...dates].sort();
   const overLimit = reason.trim().length >= 5 ? reason.trim() : '';
-  const ready = !!hotelId && !!shift && ids.length > 0;
-  const key = JSON.stringify([hotelId, sorted, shift?.id, move, overLimit]);
+  const ready = !!hotelId && !!work && ids.length > 0;
+  const key = JSON.stringify([hotelId, sorted, work, move, overLimit]);
 
   // Look again after every choice. An older check stops as soon as a newer one starts.
   useEffect(() => {
@@ -59,13 +78,22 @@ export default function GiveMany() {
     setChecked(0);
     const t = setTimeout(async () => {
       try {
-        const r = await giveDuties(supabase(), { employeeIds: ids, hotelId: hotelId!, dates: sorted, work: { shift: shift!.id }, send, move, reason: overLimit },
+        const r = await giveDuties(supabase(), { employeeIds: ids, hotelId: hotelId!, dates: sorted, work: work!, send, move, reason: overLimit },
           { check: true, onProgress: (x) => { if (n === turn.current) setChecked(x); }, stop: () => n !== turn.current });
         if (n === turn.current) { setPlan(r); setError(null); setChecked(null); }
       } catch (e) { if (n === turn.current) { setPlan(null); setError(e instanceof Error ? e.message : String(e)); setChecked(null); } }
     }, 300);
     return () => clearTimeout(t);
   }, [key, ready, result]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The places this hotel still has empty for this shift, so the office sees how many it needs.
+  useEffect(() => {
+    setEmpty([]);
+    if (!hotelId) return;
+    let stale = false;
+    openPosts(supabase(), sorted[0]!, sorted[sorted.length - 1]!, hotelId).then((x) => { if (!stale) setEmpty(x); }).catch(() => {});
+    return () => { stale = true; };
+  }, [hotelId, sorted.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (profile && !['owner', 'operations'].includes(profile.role)) return <View style={[s.page, pad]}><Message error="Only the owner or operations can give duties." /></View>;
   if (!hotels) return error ? <View style={[s.page, pad]}><Message error={error} /></View> : <Loading />;
@@ -78,15 +106,17 @@ export default function GiveMany() {
   const movable = people.filter((x) => x.moved > 0 || x.failed.some((f) => f.can_move)).length;
   const limited = people.filter((x) => x.failed.some((f) => f.kind === 'limit')).length;
   const daysText = sorted.length === 1 ? dayLabel(sorted[0]!, today) : `${sorted.length} days, ${dayLabel(sorted[0]!, today)} to ${dayLabel(sorted[sorted.length - 1]!, today)}`;
+  const needs = shift ? Object.entries(empty.filter((x) => x.missing > 0 && dates.includes(x.work_date) && dubaiTime(x.starts_at) === hhmm(shift.start_time) && dubaiTime(x.ends_at) === hhmm(shift.end_time))
+    .reduce<Record<string, number>>((a, x) => ({ ...a, [x.job_role]: (a[x.job_role] ?? 0) + x.missing }), {})) : [];
   const toggleDay = (d: string) => setDates((x) => (x.includes(d) ? (x.length > 1 ? x.filter((y) => y !== d) : x) : [...x, d]));
 
   const give = async () => {
-    if (!hotelId || !shift) return;
+    if (!hotelId || !work) return;
     setBusy(true);
     setChecked(0);
     setError(null);
     try {
-      setResult(await giveDuties(supabase(), { employeeIds: going.map((x) => x.employee_id), hotelId, dates: sorted, work: { shift: shift.id }, send, move, reason: overLimit }, { onProgress: setChecked }));
+      setResult(await giveDuties(supabase(), { employeeIds: going.map((x) => x.employee_id), hotelId, dates: sorted, work: { ...work, ...more }, send, move, reason: overLimit }, { onProgress: setChecked }));
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); setChecked(null); }
   };
 
@@ -96,10 +126,10 @@ export default function GiveMany() {
       <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={[s.page, pad, { alignItems: 'center' }]}>
         <View style={s.doneMark}><Ionicons name="checkmark" size={46} color={colors.highlight} /></View>
         <T style={{ fontFamily: fontHead, fontSize: 26, marginTop: 14 }}>{`${plural(result.duties, 'duty', 'duties')} ${result.sent ? 'sent' : 'saved as drafts'}`}</T>
-        <T style={{ color: colors.textSecondary, marginTop: 4, textAlign: 'center' }}>{`${hotel?.name}, ${daysText}, ${shift?.name}`}</T>
+        <T style={{ color: colors.textSecondary, marginTop: 4, textAlign: 'center' }}>{`${hotel?.name}, ${daysText}, ${hours}`}</T>
         <T style={{ color: colors.textSecondary, marginTop: 12, textAlign: 'center' }}>
           {result.sent ? 'Staff see it in MyWorkforce now.' : 'Send them from the roster on the website when you are ready.'}
-          {result.moved > 0 ? ` ${plural(result.moved, 'duty was', 'duties were')} moved here, and the old places are empty now.` : ''}
+          {result.moved > 0 ? ` ${plural(result.moved, 'duty was', 'duties were')} moved here, and ${result.moved === 1 ? 'the old place is' : 'the old places are'} empty now.` : ''}
         </T>
         {missed.length > 0 && (
           <View style={[s.list, { alignSelf: 'stretch', marginTop: 16, paddingVertical: 12, backgroundColor: colors.warningSoft }]}>
@@ -147,7 +177,7 @@ export default function GiveMany() {
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.page, { paddingBottom: 24 }]}>
         <DarkTop style={{ marginHorizontal: -20, marginBottom: 14 }}><DarkTitle title="Give a duty" sub={`To ${plural(ids.length, 'person', 'people')} picked`} onBack={() => router.back()} /></DarkTop>
         <SectionLabel>Hotel</SectionLabel>
-        <HotelPicker hotels={hotels} value={hotelId} onChange={setHotelId} />
+        <HotelPicker hotels={hotels} value={hotelId} onChange={(id) => { setHotelId(id); if (shift?.hotel_id) setShiftId(null); }} />
 
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 }}>
           <SectionLabel>Days</SectionLabel>
@@ -162,7 +192,34 @@ export default function GiveMany() {
         <SectionLabel style={{ marginTop: 16 }}>Shift</SectionLabel>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {hotelShifts.map((x) => <Chip key={x.id} label={`${x.name} ${hhmm(x.start_time)}–${hhmm(x.end_time)}`} on={x.id === shiftId} onPress={() => setShiftId(x.id)} />)}
+          <Chip label="Other times" on={shiftId === OWN} onPress={() => setShiftId(OWN)} />
         </View>
+        {shiftId === OWN && (
+          <View style={{ marginTop: 14 }}>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <View style={{ flex: 1 }}><Input label="Starts" value={own.start} onChangeText={(v) => setOwn({ ...own, start: v })} onBlur={() => start && setOwn({ ...own, start })} placeholder="07:00" keyboardType="numbers-and-punctuation" maxLength={5} /></View>
+              <View style={{ flex: 1 }}><Input label="Ends" value={own.end} onChangeText={(v) => setOwn({ ...own, end: v })} onBlur={() => end && setOwn({ ...own, end })} placeholder="16:00" keyboardType="numbers-and-punctuation" maxLength={5} /></View>
+              <View style={{ flex: 1 }}><Input label="Break, min" value={own.brk} onChangeText={(v) => setOwn({ ...own, brk: v })} placeholder="60" keyboardType="number-pad" maxLength={3} /></View>
+            </View>
+            {!work && <T style={{ color: colors.warning }}>Write the times like 07:30 and 16:00, and a break of 0 to 180 minutes.</T>}
+            {work && end! < start! && <T style={{ color: colors.textSecondary }}>It ends the next day.</T>}
+          </View>
+        )}
+        {needs.length > 0 && <T style={{ color: colors.textSecondary, marginTop: 10 }}>{`Empty places here: ${needs.map(([job, n]) => `${n} ${job}`).join(', ')}.`}</T>}
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: details }} onPress={() => setDetails(!details)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, marginTop: 8, alignSelf: 'flex-start' }}>
+          <Ionicons name={details ? 'chevron-down' : 'chevron-forward'} size={18} color={colors.main} />
+          <T style={{ fontFamily: fontSemi, color: colors.main }}>Pickup, area and uniform</T>
+        </Pressable>
+        {details && (
+          <View style={{ marginTop: 6 }}>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <View style={{ flex: 1 }}><Input label="Pickup time" value={more.pickup_time} onChangeText={(v) => setMore({ ...more, pickup_time: v })} onBlur={() => { const t = readTime(more.pickup_time); if (t) setMore({ ...more, pickup_time: t }); }} placeholder="06:15" keyboardType="numbers-and-punctuation" /></View>
+              <View style={{ flex: 2 }}><Input label="Pickup place" value={more.pickup_place} onChangeText={(v) => setMore({ ...more, pickup_place: v })} placeholder="Camp gate" /></View>
+            </View>
+            <Input label="Area" value={more.area} onChangeText={(v) => setMore({ ...more, area: v })} placeholder="Floors 8 to 11" />
+            <Input label="Uniform" value={more.uniform} onChangeText={(v) => setMore({ ...more, uniform: v })} placeholder="Grey tunic, badge" />
+          </View>
+        )}
 
         <Message error={error} />
         {ready && plan ? (
@@ -193,13 +250,15 @@ export default function GiveMany() {
       <View style={[s.bar, { paddingBottom: pad.paddingBottom - 8 }]}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
           <T style={{ fontFamily: fontSemi, flex: 1 }}>
-            {!ready ? (hotelId ? 'Choose a shift' : 'Choose a hotel') : checked !== null || !plan ? `${busy ? 'Giving' : 'Checking'}, ${(checked ?? 0).toLocaleString('en-US')} of ${(busy ? going.length : ids.length).toLocaleString('en-US')}`
+            {!ready ? (!hotelId ? 'Choose a hotel' : shiftId === OWN ? 'Check the times' : 'Choose a shift') : checked !== null || !plan ? `${busy ? 'Giving' : 'Checking'}, ${(checked ?? 0).toLocaleString('en-US')} of ${(busy ? going.length : ids.length).toLocaleString('en-US')}`
               : `${readyOnes.length.toLocaleString('en-US')} of ${ids.length.toLocaleString('en-US')} can take it`}
           </T>
           <T style={{ color: colors.textSecondary, marginRight: 8 }}>Send now</T>
           <Switch value={send} onValueChange={setSend} trackColor={{ true: colors.main, false: colors.disabled }} thumbColor={send ? colors.highlight : '#fff'} accessibilityLabel="Send to staff now" />
         </View>
-        <Button label={!ready || !plan ? 'Give the duty' : duties === 0 ? 'Nobody to give it to' : `Give ${plural(duties, 'duty', 'duties')}`} disabled={!ready || !plan || checked !== null || duties === 0} busy={busy} onPress={give} />
+        {ready && plan && checked === null && duties === 0 && !move && movable > 0
+          ? <Button label={movable === 1 ? 'Already works then. Move here' : `${movable.toLocaleString('en-US')} already work then. Move here`} onPress={() => setMove(true)} />
+          : <Button label={!ready || !plan ? 'Give the duty' : duties === 0 ? 'Nobody to give it to' : `Give ${plural(duties, 'duty', 'duties')}`} disabled={!ready || !plan || checked !== null || duties === 0} busy={busy} onPress={give} />}
       </View>
     </View>
   );
