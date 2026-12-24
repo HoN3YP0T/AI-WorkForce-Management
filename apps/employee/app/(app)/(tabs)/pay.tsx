@@ -111,7 +111,7 @@ export default function Pay() {
 
 const s = StyleSheet.create({
   big: { color: colors.highlight, fontFamily: fontHead, fontSize: 42, letterSpacing: -1.2, marginTop: 6, marginBottom: 10 },
-  line: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 8, gap: 12 },
+  line: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', paddingVertical: 8, gap: 12 },
   total: { borderTopWidth: 1, borderTopColor: colors.line, marginTop: 6, paddingTop: 14 },
   bar: { flexDirection: 'row', gap: 6, marginVertical: 14 },
   seg: { flex: 1, height: 12, borderRadius: 6 },

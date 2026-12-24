@@ -39,6 +39,8 @@ export default function Duties() {
   const unconfirmed = (duties ?? []).filter((d) => d.status === 'sent' && new Date(d.ends_at).getTime() > Date.now()).length;
   const most = Math.max(8 * 60, ...(duties ?? []).map(workMins));
 
+  const count = (duties ?? []).length;
+  const off = 7 - new Set((duties ?? []).map((d) => d.work_date)).size;
   return (
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={{ paddingBottom: 32 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}>
@@ -48,7 +50,7 @@ export default function Duties() {
           <IconButton dark icon="chevron-forward" label="Next week" onPress={() => { setDay(null); setWeek(addDays(week, 7)); }} />
         </View>} />
         <View style={{ flexDirection: 'row', gap: 26, marginTop: 14 }}>
-          {[[`${hours} h`, 'planned'], [String((duties ?? []).length), 'duties'], [String(7 - new Set((duties ?? []).map((d) => d.work_date)).size), 'days off']].map(([n, l]) => (
+          {[[`${hours} h`, 'planned'], [String(count), count === 1 ? 'duty' : 'duties'], [String(off), off === 1 ? 'day off' : 'days off']].map(([n, l]) => (
             <View key={l} style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
               <T style={{ fontFamily: fontHead, fontSize: 24, color: colors.highlight }}>{n}</T><T style={{ color: colors.heroText, fontSize: 14 }}>{l}</T>
             </View>
