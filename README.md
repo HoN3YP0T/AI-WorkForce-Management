@@ -34,6 +34,15 @@ One operator can run about 40 hotels from one screen:
 
 `supabase/seed_large.sql` loads 1,000 made-up staff and 40 hotels to try this.
 
+## Look
+
+The website and both apps share one look: a hotel skyline on a blue sky.
+
+- On Today, each hour is a tower as tall as the number of people on the roster. Its lit windows are the people at work, and dashed floors are empty places.
+- In the staff app, the sky follows the shift: morning, day, evening or night.
+- Colours, letters and drawings live in `packages/tokens`, the app parts in `packages/mobile`, and the website styles in `apps/web/app/globals.css`.
+- The pictures in `design/` show an earlier look. They are kept for the layout only.
+
 ## Being added
 
 - Separate data for each customer company

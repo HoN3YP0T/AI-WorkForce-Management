@@ -2,7 +2,7 @@
 
 24 December 2026
 
-The product is built on the working system in this repository: its screens, look and features stay, and this plan is what gets added.
+The product is built on the working system in this repository: its features stay, the look is its own (a blue city skyline), and this plan is what gets added.
 
 ## What to build
 
