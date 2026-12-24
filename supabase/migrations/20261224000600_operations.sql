@@ -133,6 +133,8 @@ begin
         'hotel_id', m.hotel_id, 'hotel_short', h.short_name, 'starts_at', m.starts_at, 'ends_at', m.ends_at, 'started', m.started,
         'minutes_late', greatest(0, (extract(epoch from (now() - m.starts_at)) / 60)::integer),
         'report', m.report, 'report_minutes', m.report_minutes, 'report_note', m.report_note,
+        'asked_at', (select a.asked_at from public.duty_asks a where a.duty_id = m.id),
+        'offered', (select count(*) from public.duty_offers o where o.duty_id = m.id and o.answer <> 'no'),
         'cover', (select jsonb_build_object('duty_id', c.id, 'full_name', ce.full_name, 'phone', ce.phone, 'starts_at', c.starts_at, 'here', c.clock_in_at is not null)
                   from sent c join public.employees ce on ce.id = c.employee_id where c.covers_duty = m.id limit 1))
         order by exists (select 1 from sent c where c.covers_duty = m.id), (m.report = 'cannot_come') desc nulls last, m.starts_at, h.short_name, e.full_name), '[]')

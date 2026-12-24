@@ -8,11 +8,11 @@ import { supabase } from '@/lib/supabase';
 // records. Read only: nobody can edit or delete it (the database blocks it).
 const GROUPS: Record<string, string[]> = {
   Pay: ['payroll_runs', 'payroll_lines', 'payroll_adjustments', 'payslips', 'pay_rules', 'employee_pay_terms', 'ledger_entries', 'repayment_schedule', 'fines', 'advance_requests'],
-  Attendance: ['attendance_records', 'attendance_corrections', 'duties', 'attendance_fix_requests'],
-  Approvals: ['leave_requests', 'swap_requests', 'approval_limits', 'leave_ledger', 'leave_types'],
-  Settings: ['public_holidays', 'ramadan_periods', 'profiles', 'staff_invites'],
+  Attendance: ['attendance_records', 'attendance_corrections', 'duties', 'duty_offers', 'attendance_fix_requests'],
+  Approvals: ['leave_requests', 'document_updates', 'swap_requests', 'approval_limits', 'leave_ledger', 'leave_types'],
+  Settings: ['auto_settings', 'public_holidays', 'ramadan_periods', 'profiles', 'staff_invites'],
 };
-type Row = { id: number; table_name: string; row_id: string | null; action: string; old_row: Record<string, unknown> | null; new_row: Record<string, unknown> | null; actor: string | null; at: string };
+type Row = { id: number; table_name: string; row_id: string | null; action: string; old_row: Record<string, unknown> | null; new_row: Record<string, unknown> | null; actor: string | null; at: string; by_auto: boolean };
 const ACTION: Record<string, string> = { INSERT: 'Added', UPDATE: 'Changed', DELETE: 'Removed' };
 
 function changed(r: Row): string {
@@ -67,7 +67,7 @@ export default function HistoryPage() {
               {rows.map((r) => (
                 <tr key={r.id}>
                   <td>{formatDate(dubaiDate(r.at)).replace(/ \d{4}$/, '')}, {dubaiTime(r.at)}</td>
-                  <td>{r.actor ? names[r.actor] ?? 'A login' : 'System'}</td>
+                  <td>{r.by_auto ? 'Automatic, by your rules' : r.actor ? names[r.actor] ?? 'A login' : 'System'}</td>
                   <td>{ACTION[r.action] ?? r.action} {r.table_name.replace(/_/g, ' ')}</td>
                   <td className="small">{changed(r)}</td>
                 </tr>

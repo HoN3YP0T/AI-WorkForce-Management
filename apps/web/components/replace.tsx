@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { coverDuty, coverOptions, coverStart, type ControlMissing, type CoverOption } from '@workforce/api';
+import { coverDuty, coverOptions, coverStart, offerCover, type ControlMissing, type CoverOption } from '@workforce/api';
 import { dubaiTime } from '@workforce/validation';
 import { supabase } from '@/lib/supabase';
 import { Av } from '@/components/person';
@@ -25,17 +25,28 @@ export function Replace({ m, onDone }: { m: ControlMissing; onDone: (text: strin
         )}
       </div>
       {error && <p className="error" role="alert">{error}</p>}
+      {list && list.length > 1 && (
+        <p className="offer">
+          <button className="btn quiet" disabled={!!busy} onClick={async () => {
+            setBusy('offer'); setError(null);
+            try { const n = await offerCover(supabase(), m.duty_id, 5); onDone(n ? `Offered to ${n} free ${n === 1 ? 'person' : 'people'}. The first to say yes gets the shift.` : 'The free people were already asked.'); }
+            catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+            setBusy(null);
+          }}>{busy === 'offer' ? 'Asking…' : 'Ask the best 5'}</button>
+          <span className="muted">The first to say yes gets it. Or send one person now:</span>
+        </p>
+      )}
       {!list ? !error && <p className="muted">Finding free people</p> : (
         <ul>
           {list.map((c, i) => (
             <li key={c.employee_id}>
               <Av name={c.full_name} />
               <span className="mid"><b>{c.full_name}{i === 0 && <span className="badge good">Best</span>}</b>
-                <span className="muted">{c.times_at_hotel ? `Knows ${m.hotel_short}, ${c.times_at_hotel} ${c.times_at_hotel === 1 ? 'shift' : 'shifts'}` : `First time at ${m.hotel_short}`}. {Math.round(c.week_minutes / 60)} h this week</span></span>
+                <span className="muted">{c.reason}. {Math.round(c.week_minutes / 60)} h this week</span></span>
               <a className="btn quiet" href={`tel:${c.phone.replace(/\s/g, '')}`}>Call</a>
               <button className="btn dark" disabled={!!busy} onClick={async () => {
                 setBusy(c.employee_id); setError(null);
-                try { await coverDuty(supabase(), m.duty_id, c.employee_id, coverStart(m.starts_at, travel)); onDone(`${c.full_name} replaces ${m.full_name} at ${m.hotel_short} and was told.`); }
+                try { await coverDuty(supabase(), m.duty_id, c.employee_id, coverStart(m.starts_at, travel)); onDone(`${c.full_name} replaces ${m.full_name} in ${m.hotel_short} and was told.`); }
                 catch (e) { setError(e instanceof Error ? e.message : String(e)); }
                 setBusy(null);
               }}>{busy === c.employee_id ? 'Sending…' : 'Send'}</button>

@@ -558,3 +558,36 @@ tr.inside > td { background: var(--card2); padding: 18px 30px !important; } tr.i
   .fillplan th:nth-child(4), .fillplan td:nth-child(4) { display: none; } .fillplan td, .fillplan th { padding-left: 8px !important; padding-right: 8px !important; }
   .fillplan .btn { min-height: 40px; padding: 0 12px; white-space: nowrap; }
 }
+
+/* ---------- The automatic part, one check for all hours, new papers ---------- */
+.donefor ul { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 14px; }
+.donefor li { display: grid; grid-template-columns: 26px 1fr auto; gap: 12px; align-items: start; }
+.donefor li b, .donefor li .muted { display: block; } .donefor li .muted { font-size: 15px; margin-top: 2px; }
+.donefor time { color: var(--text2); font-size: 15px; font-variant-numeric: tabular-nums; }
+.tick { width: 26px; height: 26px; border-radius: 9px; display: grid; place-items: center; background: var(--good-soft); color: var(--good); font-weight: 800; font-size: 14px; }
+.queue .mid .asked { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; color: var(--link); }
+.replace .offer { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 12px 0 0; }
+.autolist { display: grid; gap: 16px; max-width: 860px; }
+.autopart .top { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.autopart p { margin: 10px 0 0; line-height: 1.9; max-width: 680px; } .autopart p.muted { line-height: 1.5; }
+.autopart .rules { margin: 8px 0 0; padding-left: 20px; line-height: 2.4; } .autopart .rules label { display: inline-flex; gap: 10px; }
+.switch { width: 58px; height: 34px; border-radius: 999px; border: 0; padding: 4px; background: var(--disabled); cursor: pointer; flex: none; transition: background 0.15s; }
+.switch i { display: block; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(12,19,48,0.3); transition: transform 0.15s; }
+.switch[aria-checked="true"] { background: var(--main); } .switch[aria-checked="true"] i { transform: translateX(24px); }
+.inline { display: inline-block; min-height: 38px; width: 68px; padding: 0 8px; border-radius: 11px; border: 1px solid var(--line); background: var(--quiet); color: var(--text); font: 700 16px var(--font-body); text-align: center; }
+.inline.wide { width: 88px; } select.inline { width: auto; }
+.hours .top { display: flex; justify-content: space-between; align-items: center; gap: 24px; } .hours .top p { margin: 8px 0 0; line-height: 1.5; } .hours .top .btn { flex: none; }
+.fixlist { list-style: none; margin: 18px 0; padding: 0; }
+.fixlist li { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(200px, 1fr) auto; gap: 16px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.fixlist .btn { min-height: 40px; padding: 0 14px; }
+.papers { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 16px; }
+.papers li { display: grid; grid-template-columns: 170px 1fr; gap: 18px; padding: 14px; border-radius: 18px; background: var(--card2); border: 1px solid var(--line); }
+.papers .shot { display: block; border-radius: 12px; background: var(--quiet); overflow: hidden; min-height: 190px; } .papers .shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.papers .what { display: grid; gap: 10px; align-content: start; } .papers .btn { min-height: 42px; }
+@media (max-width: 860px) {
+  .hours .top { flex-direction: column; align-items: stretch; gap: 14px; } .fixlist li { grid-template-columns: 1fr auto; } .fixlist li > .muted { grid-column: 1 / -1; order: 3; }
+  .papers { grid-template-columns: 1fr; } .papers li { grid-template-columns: 110px 1fr; gap: 14px; } .papers .shot { min-height: 140px; }
+}
+.autolist .card { margin: 0; } .inline[type="number"] { appearance: textfield; -moz-appearance: textfield; } .inline::-webkit-inner-spin-button { appearance: none; margin: 0; }
+td.num .btn { white-space: nowrap; }
+.fixwhat { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 6px; }

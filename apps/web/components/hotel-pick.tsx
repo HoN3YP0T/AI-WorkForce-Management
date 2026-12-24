@@ -1,7 +1,7 @@
 'use client';
 import { useMemo, useRef, useState } from 'react';
 
-/** Above this many hotels, pages open on every hotel together and one hotel is found by typing. */
+/** Above this many hotels, one hotel is found by typing. */
 export const MANY_HOTELS = 8;
 
 type Option = { id: string; name: string };
@@ -23,6 +23,7 @@ export function HotelPick({ hotels, value, onChange, onAll }: {
   if (hotels.length <= MANY_HOTELS) {
     return (
       <div className="tabs" role="tablist">
+        {onAll && <button role="tab" aria-selected={!value} className={value ? '' : 'on'} onClick={onAll}>All hotels</button>}
         {hotels.map((h) => (
           <button key={h.id} role="tab" aria-selected={h.id === value} className={h.id === value ? 'on' : ''} onClick={() => onChange(h.id)}>{h.name}</button>
         ))}

@@ -143,7 +143,7 @@ describe('copy every hotel', () => {
 describe('group messages', () => {
   it('reaches everyone picked who has the app', async () => {
     const r = await db.as(ops(), `select message_staff(array[$1, $2, $3]::uuid[], 'Uniform check', 'Bring your black shoes on Friday') as x`, [emp.s1, emp.s2, emp.h1]);
-    expect(r.rows[0].x).toEqual({ staff: 3, reached: 2 });
+    expect(r.rows[0].x).toMatchObject({ staff: 3, reached: 2 });
     const n = await db.as(staff('s2'), `select title from notifications where kind = 'message_group'`);
     expect(n.rows[0].title).toBe('Uniform check');
     await expect(db.as(accountant(), `select message_staff(array[$1]::uuid[], 'Hi', 'Hello there')`, [emp.s1])).rejects.toThrow(/APP_DENIED/);

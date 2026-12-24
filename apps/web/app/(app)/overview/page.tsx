@@ -2,10 +2,11 @@
 import Link from 'next/link';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  controlRoom, countsLine, emptyByHotel, remindUnseen, requestsCount, todayByHotel, todayTotals,
-  type ControlMissing, type ControlRoom, type HotelToday, type RequestCounts, type TodayTotals,
+  askMissing, autoToday, controlRoom, countsLine, emptyByHotel, prepareWeek, remindUnseen, requestsCount, todayByHotel, todayTotals,
+  type AutoToday, type ControlMissing, type ControlRoom, type HotelToday, type RequestCounts, type TodayTotals,
 } from '@workforce/api';
-import { DOC_LABELS, WEEKDAY_SHORT, dubaiTime, dubaiToday, formatDate, isoWeekday, longDay, minutesText, type DocType } from '@workforce/validation';
+import { DOC_LABELS, WEEKDAY_SHORT, dubaiTime, dubaiToday, formatDate, isoWeekday, longDay, minutesText, rangeText, addDays, type DocType } from '@workforce/validation';
+import { DonePanel } from '@/components/done-panel';
 import { CityChart, CityKey, HourRead } from '@/components/city-chart';
 import { Av } from '@/components/person';
 import { Replace } from '@/components/replace';
@@ -23,6 +24,7 @@ export default function TodayPage() {
   const [c, setC] = useState<ControlRoom | null>(null);
   const [hotels, setHotels] = useState<HotelToday[]>([]);
   const [totals, setTotals] = useState<TodayTotals | null>(null);
+  const [auto, setAuto] = useState<AutoToday | null>(null);
   const [counts, setCounts] = useState<RequestCounts | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [all, setAll] = useState(false);
@@ -33,11 +35,11 @@ export default function TodayPage() {
   const load = useCallback(async () => {
     const db = supabase();
     try {
-      const [room, h, t, r] = await Promise.all([controlRoom(db), todayByHotel(db), todayTotals(db), office ? requestsCount(db) : Promise.resolve(null)]);
-      setC(room); setHotels(h); setTotals(t); setCounts(r);
+      const [room, h, t, r, a] = await Promise.all([controlRoom(db), todayByHotel(db), todayTotals(db), office ? requestsCount(db) : Promise.resolve(null), plans ? autoToday(db) : Promise.resolve(null)]);
+      setC(room); setHotels(h); setTotals(t); setCounts(r); setAuto(a);
       setMsg((m) => (m.error ? {} : m));
     } catch (e) { setMsg({ error: e instanceof Error ? e.message : String(e) }); }
-  }, [office]);
+  }, [office, plans]);
   useEffect(() => {
     load();
     const h = setInterval(() => { if (!document.hidden) load(); }, REFRESH_MS);
@@ -63,13 +65,24 @@ export default function TodayPage() {
     ...gone.map((m) => ({ kind: 'person' as const, m })), ...empty.map((x) => ({ kind: 'empty' as const, x }))];
   const shown = all ? queue : queue.slice(0, SHOW);
 
-  const remind = async () => {
-    if (!next) return;
+  const act = async (fn: () => Promise<string>) => {
     setBusy(true);
-    try { const n = await remindUnseen(supabase(), next.date); setMsg({ ok: n ? `Asked ${n} ${n === 1 ? 'person' : 'people'} to confirm.` : 'Everyone with a login was already asked in the last 2 hours.' }); }
+    try { const ok = await fn(); setMsg({ ok }); await load(); }
     catch (e) { setMsg({ error: e instanceof Error ? e.message : String(e) }); }
     setBusy(false);
   };
+  const persons = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;
+  const remind = () => act(async () => {
+    const n = next ? await remindUnseen(supabase(), next.date) : 0;
+    return n ? `Asked ${persons(n)} to confirm.` : 'Everyone with a login was already asked in the last 2 hours.';
+  });
+  const toAsk = gone.filter((m) => m.started && !m.asked_at && !m.report).length;
+  const askAll = () => act(async () => { const n = await askMissing(supabase()); return n ? `Asked ${persons(n)} if they are coming.` : 'Everyone was already asked.'; });
+  const week = auto?.next_week;
+  const prepare = () => act(async () => {
+    const r = await prepareWeek(supabase(), week!.week_start);
+    return `Next week is ready: ${r.drafts.toLocaleString('en-US')} shifts planned, ${r.empty} places still empty. Check it and send it.`;
+  });
 
   return (
     <>
@@ -104,6 +117,7 @@ export default function TodayPage() {
           <div className="cardhead">
             <div><h2>{queue.length ? `${queue.length} ${queue.length === 1 ? 'thing needs' : 'things need'} someone` : 'Nothing needs you now'}</h2>
               <p className="muted">{gone.length} not there{covered.length > 0 ? ` and ${covered.length} replaced` : ''}, {emptyPlaces} empty places today and tomorrow</p></div>
+            {plans && toAsk > 0 && <button className="btn quiet" disabled={busy} onClick={askAll}>Ask {toAsk === 1 ? 'them' : `all ${toAsk}`} if they are coming</button>}
           </div>
           {queue.length === 0 && <p className="allgood">✓ Every place is filled and everyone due is in.</p>}
           <ul>
@@ -111,7 +125,8 @@ export default function TodayPage() {
               <Fragment key={q.m.duty_id}>
                 <li className={open === q.m.duty_id ? 'open' : ''}>
                   <Av name={q.m.full_name} />
-                  <span className="mid"><b>{q.m.full_name}</b><span className="muted">{q.m.job_role}, {q.m.hotel_short}, {dubaiTime(q.m.starts_at)} to {dubaiTime(q.m.ends_at)}{q.m.report_note ? `. "${q.m.report_note}"` : ''}</span></span>
+                  <span className="mid"><b>{q.m.full_name}</b><span className="muted">{q.m.job_role}, {q.m.hotel_short}, {dubaiTime(q.m.starts_at)} to {dubaiTime(q.m.ends_at)}{q.m.report_note ? `. "${q.m.report_note}"` : ''}</span>
+                    {(q.m.asked_at || q.m.offered > 0) && <span className="asked">{askedLine(q.m)}</span>}</span>
                   <span className="tagline warn">{q.m.report === 'cannot_come' ? 'Cannot come' : q.m.report === 'late' ? `Late, ${q.m.report_minutes} min` : `${minutesText(q.m.minutes_late)} late`}</span>
                   <a className="btn quiet" href={`tel:${q.m.phone.replace(/\s/g, '')}`}>Call</a>
                   {plans && <button className="btn dark" aria-expanded={open === q.m.duty_id} onClick={() => setOpen(open === q.m.duty_id ? null : q.m.duty_id)}>{open === q.m.duty_id ? 'Close' : 'Replace'}</button>}
@@ -121,7 +136,7 @@ export default function TodayPage() {
             ) : (
               <li key={q.x.hotel_id}>
                 <span className="av coral">{q.x.missing}</span>
-                <span className="mid"><b>{q.x.missing} empty at {q.x.hotel_short}</b><span className="muted">{q.x.list.slice(0, 3).map((y) => `${y.missing} ${y.job_role.toLowerCase()}, ${y.work_date === today ? '' : 'tomorrow '}${dubaiTime(y.starts_at)}`).join('. ')}{q.x.list.length > 3 ? `. ${q.x.list.length - 3} more shifts` : ''}</span></span>
+                <span className="mid"><b>{q.x.missing} empty in {q.x.hotel_short}</b><span className="muted">{q.x.list.slice(0, 3).map((y) => `${y.missing} ${y.job_role.toLowerCase()}, ${y.work_date === today ? '' : 'tomorrow '}${dubaiTime(y.starts_at)}`).join('. ')}{q.x.list.length > 3 ? `. ${q.x.list.length - 3} more shifts` : ''}</span></span>
                 {plans && <Link className="btn dark" href={`/roster/auto?hotel=${q.x.hotel_id}&from=${today}&days=2`}>Fill</Link>}
               </li>
             )))}
@@ -130,6 +145,18 @@ export default function TodayPage() {
         </section>
 
         <div className="stack">
+          {auto && <DonePanel a={auto} owner={can(p, 'owner')} />}
+          {week && (week.drafts > 0 || week.sent === 0) && (
+            <section className="card slim">
+              <div><b>{week.drafts ? `Next week is ready: ${week.drafts.toLocaleString('en-US')} shifts` : 'Next week is not planned yet'}</b>
+                <span className="muted">{rangeText(week.week_start, addDays(week.week_start, 6))}{week.drafts ? `. ${week.empty ? `${week.empty} places still empty` : 'Every place is filled'}` : '. One press copies this week and fills the gaps'}</span></div>
+              {week.drafts ? <Link className="btn dark" href={`/roster?week=${week.week_start}`}>Check and send</Link>
+                : <button className="btn dark" disabled={busy} onClick={prepare}>{busy ? 'Working…' : 'Prepare it'}</button>}
+            </section>
+          )}
+          {auto && auto.papers > 0 && can(p, 'owner', 'hr') && (
+            <section className="card slim"><div><b>{auto.papers} new {auto.papers === 1 ? 'paper' : 'papers'} to confirm</b><span className="muted">Sent by staff as photos</span></div><Link className="btn quiet" href="/documents">Open</Link></section>
+          )}
           <section className="card">
             <h2>Next 7 days</h2>
             <ul className="week7">
@@ -187,5 +214,7 @@ export default function TodayPage() {
   );
 }
 
+const askedLine = (m: ControlMissing) => [m.asked_at && !m.report ? `Asked at ${dubaiTime(m.asked_at)}, no answer yet` : null,
+  m.offered > 0 ? `offered to ${m.offered} free ${m.offered === 1 ? 'person' : 'people'}` : null].filter(Boolean).join(', ').replace(/^o/, 'O');
 const greeting = (h: number) => (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening');
 const gap = (h: HotelToday) => Math.max(0, h.posts_needed - h.posts_filled);

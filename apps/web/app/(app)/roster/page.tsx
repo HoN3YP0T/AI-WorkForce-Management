@@ -3,12 +3,12 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  copyLastWeek, copyLastWeekAll, createDuty, fillSuggestions, isPlanningLimit, listEmployees, listHotels, listPosts, listShifts, openPosts, removeDuty,
+  copyLastWeek, createDuty, fillSuggestions, isPlanningLimit, listEmployees, listHotels, listPosts, listShifts, openPosts, removeDuty,
   sendRoster, updateDuty, weekRoster,
   type Duty, type Employee, type Hotel, type HotelPost, type OpenPost, type ShiftTemplate, type Suggestion,
 } from '@workforce/api';
 import { SHIFT_LABELS, WEEKDAY_SHORT, addDays, dubaiTime, dubaiToday, isoWeekday, rangeText, weekStart } from '@workforce/validation';
-import { HotelPick, MANY_HOTELS } from '@/components/hotel-pick';
+import { HotelPick } from '@/components/hotel-pick';
 import { RosterBoard } from '@/components/roster-board';
 import { can, useProfile } from '@/components/session';
 import { supabase } from '@/lib/supabase';
@@ -173,11 +173,6 @@ function RosterInner({ hotels }: { hotels: Hotel[] }) {
               const r = await copyLastWeek(supabase(), hotelId, week);
               setMsg({ ok: `Copied ${r.copied} duties as drafts.` + (r.skipped.length ? ` Skipped ${r.skipped.length}: ` + r.skipped.slice(0, 3).map((s) => `${s.name} (${s.reason})`).join('; ') : '') });
             })}>Copy last week</button>
-            {hotels.length <= MANY_HOTELS && <button className="btn plain" disabled={busy} title="Copy last week into this week for every hotel" onClick={() => run(async () => {
-              const r = await copyLastWeekAll(supabase(), week);
-              setMsg({ ok: `Copied ${r.copied} duties at ${r.hotels} ${r.hotels === 1 ? 'hotel' : 'hotels'} as drafts. Send each hotel's week when ready.`
-                + (r.skipped.length ? ` Skipped ${r.skipped.length}: ` + r.skipped.slice(0, 4).map((s) => `${s.name}, ${s.hotel} (${s.reason})`).join('; ') : '') });
-            })}>Copy all hotels</button>}
             <Link className="btn plain" href={`/roster/quick?hotel=${hotelId}`}>Staff a hotel</Link>
             <Link className="btn dark" href={`/roster/auto?hotel=${hotelId}`}>⚡ Fill empty places</Link>
             <button className="btn primary" disabled={busy || drafts === 0} onClick={() => run(async () => {
@@ -188,7 +183,7 @@ function RosterInner({ hotels }: { hotels: Hotel[] }) {
         )}
       </div>
 
-      <HotelPick hotels={hotels} value={hotelId} onChange={(id) => { setExtra([]); setHotelId(id); }} onAll={() => router.push(`/roster?week=${week}`)} />
+      <HotelPick hotels={hotels} value={hotelId} onChange={(id) => { setExtra([]); setHotelId(id); }} onAll={hotels.length > 1 ? () => router.push(`/roster?week=${week}`) : undefined} />
       {hotels.length === 0 && <p className="muted">No hotels yet. <Link href="/hotels">Add a hotel</Link> first.</p>}
 
       {missingTotal > 0 && (
@@ -396,7 +391,7 @@ function RosterInner({ hotels }: { hotels: Hotel[] }) {
   );
 }
 
-/** With many hotels the roster opens on all of them; choosing one opens its week. */
+/** The roster opens on every hotel together; choosing one opens its week. */
 function RosterChoice() {
   const params = useSearchParams();
   const [hotels, setHotels] = useState<Hotel[] | null>(null);
@@ -404,7 +399,7 @@ function RosterChoice() {
   useEffect(() => { listHotels(supabase(), { activeOnly: true }).then(setHotels).catch((e) => setError(e.message)); }, []);
   if (error) return <p className="error">{error}</p>;
   if (!hotels) return <p className="muted">Loading</p>;
-  if (hotels.length > MANY_HOTELS && !params.get('hotel')) return <RosterBoard hotels={hotels} week={weekStart(params.get('week') ?? dubaiToday())} />;
+  if (hotels.length > 1 && !params.get('hotel')) return <RosterBoard hotels={hotels} week={weekStart(params.get('week') ?? dubaiToday())} />;
   return <RosterInner hotels={hotels} />;
 }
 

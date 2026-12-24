@@ -124,7 +124,7 @@ do $$
 declare r record; v_in timestamptz; v_roll double precision;
 begin
   for r in
-    select du.*, h.lat, h.lng from public.duties du join big_team t on t.employee_id = du.employee_id join public.hotels h on h.id = du.hotel_id
+    select du.*, t.staff_no, h.lat, h.lng from public.duties du join big_team t on t.employee_id = du.employee_id join public.hotels h on h.id = du.hotel_id
     where du.status = 'sent' and du.starts_at < now() - interval '10 minutes'
   loop
     v_roll := random();
@@ -133,7 +133,7 @@ begin
                  else r.starts_at - make_interval(mins => (random() * 15)::int) end;
     insert into public.attendance_events (duty_id, employee_id, kind, punched_at, device_time, lat, lng, accuracy_m, distance_m, selfie_path, offline)
     values (r.id, r.employee_id, 'clock_in', v_in, v_in, r.lat + 0.0003, r.lng, 12, 33, r.employee_id || '/sample.jpg', random() < 0.05);
-    if r.ends_at < now() then
+    if r.ends_at < now() and not (r.work_date = public.dubai_today() - 1 and r.staff_no % 137 = 5) then   -- a few forgot to clock out
       insert into public.attendance_events (duty_id, employee_id, kind, punched_at, device_time, lat, lng, accuracy_m, distance_m, selfie_path, offline)
       values (r.id, r.employee_id, 'clock_out', r.ends_at + interval '4 minutes', r.ends_at + interval '4 minutes', r.lat, r.lng, 15, 21, r.employee_id || '/sample.jpg', false);
     end if;

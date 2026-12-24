@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import writeXlsxFile from 'write-excel-file/browser';
 import {
-  dueLine, issueText, lineStatus, monthName, payrollCalculate, payrollMarkPaid, payrollMonths, payrollSetTakeBack, payrollView, signOffAll,
+  dueLine, issueText, lineStatus, monthName, payrollCalculate, payrollFixAll, payrollMarkPaid, payrollMonths, payrollSetTakeBack, payrollView, signOffAll,
   type PayrollLine, type PayrollMonth, type PayrollView,
 } from '@workforce/api';
 import { addDays, dubaiToday, formatAed, formatDate } from '@workforce/validation';
@@ -57,11 +57,11 @@ export default function PayrollPage() {
   const paid = v.status === 'paid';
   const fixLines = v.lines.filter((l) => l.status === 'to_fix');
   // One button for everyone whose only problem has the same known answer.
-  const sameFix = fixLines.flatMap((l) => {
-    const fix = l.issues.length === 1 ? issueText(l.issues[0]!, l.name).fix : undefined;
-    return fix ? [{ line: l, amount: fix.amount_fils }] : [];
-  });
-  const grouped = sameFix.length > 3 ? new Set(sameFix.map((x) => x.line.id)) : new Set<string>();
+  // Two problems are fixed for everyone in one step: a forgotten clock-out, and too much taken back.
+  const kinds = (l: PayrollLine) => new Set(l.issues.map((i) => i.kind));
+  const clockOuts = can(p, 'owner') ? fixLines.filter((l) => kinds(l).has('open_attendance')) : [];
+  const tooMuch = fixLines.filter((l) => kinds(l).has('too_much_taken'));
+  const easy = new Set([...clockOuts, ...tooMuch].map((l) => l.id));
   // While the month runs, today's duties are still going on: a hotel is up to date when yesterday is signed off.
   const signTo = v.month_ended ? v.attendance.check_to : addDays(dubaiToday(), -1);
   const unsigned = v.attendance.hotels.filter((h) => !h.ok && (v.month_ended || !h.signed_to || h.signed_to < signTo));
@@ -152,41 +152,43 @@ export default function PayrollPage() {
       {error && <p className="error">{error}</p>}
       {ok && <p className="ok">{ok}</p>}
       {!paid && !v.can_mark_paid && v.to_fix === 0 && v.mark_paid_blocked_by && <p className="muted">{v.mark_paid_blocked_by}.</p>}
+      {!paid && easy.size > 0 && (
+        <div className="card notice">
+          <div>
+            <b className="warn">{easy.size} {easy.size === 1 ? 'salary has' : 'salaries have'} a problem that can be fixed in one step.</b>
+            <ul className="fixwhat">
+              {clockOuts.length > 0 && <li><b>{clockOuts.length} forgot to clock out:</b> use the planned end time. <span className="muted">{names(clockOuts)}</span></li>}
+              {tooMuch.length > 0 && <li><b>{tooMuch.length} would have too much taken back:</b> take less, the rest moves to next month. <span className="muted">{names(tooMuch)}</span></li>}
+            </ul>
+          </div>
+          <button className="btn dark" disabled={busy} onClick={() => act(() => payrollFixAll(supabase(), month), `Fixed for ${easy.size} ${easy.size === 1 ? 'person' : 'people'}. You can see each change in the change history.`)}>{busy ? 'Working…' : easy.size === 1 ? 'Fix it' : `Fix all ${easy.size}`}</button>
+        </div>
+      )}
+      {!paid && fixLines.filter((l) => !easy.has(l.id)).map((l) => <FixNotice key={l.id} line={l} busy={busy}
+        onFix={(amount) => act(() => payrollSetTakeBack(supabase(), l.id, amount, 'Kept within WPS 85%'),
+          `${l.name}: AED ${aed(amount)} taken back this month. The rest moves to next month.`)} />)}
+
       {!step1Ok && !paid && (
         <div className="card notice">
           <span>
-            <b className="warn">Not signed off yet: </b>
+            <b className="warn">Hours not signed off yet: </b>
             {unsigned.length > MANY_HOTELS ? `${unsigned.length} of ${v.attendance.hotels.length} hotels`
               : unsigned.map((h) => `${h.short_name}${h.signed_to ? ` (to ${formatDate(h.signed_to).replace(/ \d{4}$/, '')})` : ''}`).join(', ')}.
           </span>
           <span className="row">
             <Link className="btn quiet" href="/attendance">Open attendance</Link>
             {can(p, 'owner') && unsigned.length > 1 && (
-              <button className="btn dark" disabled={busy} onClick={() => {
-                if (!window.confirm(`Sign off attendance up to ${formatDate(signTo)} at every hotel that is ready? After this, those days can no longer be corrected.`)) return;
+              <button className="btn dark" disabled={busy || clockOuts.length > 0} title={clockOuts.length ? 'Fix the forgotten clock-outs first' : undefined} onClick={() => {
+                if (!window.confirm(`Sign off attendance up to ${formatDate(signTo)} for everyone? After this, those days can no longer be corrected.`)) return;
                 act(async () => {
                   const r = await signOffAll(supabase(), signTo);
                   if (r.left.length) throw new Error(`${r.done} signed off. Not ready: ${r.left.map((x) => `${x.hotel} (${x.reason})`).join('; ')}`);
-                }, 'Every hotel is signed off.');
-              }}>Sign off all {unsigned.length}</button>
+                }, 'Everyone is signed off.');
+              }}>Sign off everyone</button>
             )}
           </span>
         </div>
       )}
-
-      {!paid && grouped.size > 0 && (
-        <div className="card notice">
-          <span><b className="warn">{grouped.size} people would have too much taken back.</b> Take less this month so each keeps the lowest salary share WPS allows. The rest moves to next month.</span>
-          <button className="btn dark" disabled={busy} onClick={() => {
-            if (!window.confirm(`Change what is taken back for ${grouped.size} people?`)) return;
-            act(async () => { for (const x of sameFix) await payrollSetTakeBack(supabase(), x.line.id, x.amount, 'Kept within WPS 85%'); },
-              `Changed for ${grouped.size} people. The rest moves to next month.`);
-          }}>{busy ? 'Working…' : `Change all ${grouped.size}`}</button>
-        </div>
-      )}
-      {!paid && fixLines.filter((l) => !grouped.has(l.id)).map((l) => <FixNotice key={l.id} line={l} busy={busy}
-        onFix={(amount) => act(() => payrollSetTakeBack(supabase(), l.id, amount, 'Kept within WPS 85%'),
-          `${l.name}: AED ${aed(amount)} taken back this month. The rest moves to next month.`)} />)}
 
       {v.lines.length > PAGE && (
         <div className="row" style={{ marginBottom: 16 }}>
@@ -253,6 +255,8 @@ export default function PayrollPage() {
     </>
   );
 }
+
+const names = (l: PayrollLine[]) => `${l.slice(0, 4).map((x) => x.name).join(', ')}${l.length > 4 ? ` and ${l.length - 4} more` : ''}`;
 
 function Step({ n, done, on, title, sub }: { n: number; done: boolean; on: boolean; title: string; sub: string }) {
   return (

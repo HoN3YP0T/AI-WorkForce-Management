@@ -2,6 +2,8 @@
 import { useEffect, useState } from 'react';
 import { documentsPage, type DocumentsPage as Data } from '@workforce/api';
 import { DOC_LABELS, type DocType } from '@workforce/validation';
+import { NewPapers } from '@/components/new-papers';
+import { can, useProfile } from '@/components/session';
 import { Pager } from '@/components/pager';
 import { DateText, ExpiryBadge, Select } from '@/components/ui';
 import { Person } from '@/components/person';
@@ -10,6 +12,8 @@ import { supabase } from '@/lib/supabase';
 const PAGE = 50;
 
 export default function DocumentsPage() {
+  const p = useProfile();
+  const [turn, setTurn] = useState(0);
   const [data, setData] = useState<Data | null>(null);
   const [search, setSearch] = useState('');
   const [type, setType] = useState('');
@@ -21,15 +25,16 @@ export default function DocumentsPage() {
     const t = setTimeout(() => documentsPage(supabase(), { days: within, search, type }, page, PAGE)
       .then((d) => { if (!stale) { setData(d); setError(null); } }).catch((e) => { if (!stale) setError(e.message); }), 200);
     return () => { stale = true; clearTimeout(t); };
-  }, [within, search, type, page]);
+  }, [within, search, type, page, turn]);
   const change = (set: () => void) => { set(); setPage(0); };
   const rows = data?.rows;
 
   return (
     <>
       <div className="head">
-        <div><h1>Documents to renew</h1><p>Alerts go to HR, the owner and the staff member at 90, 60, 30 and 7 days.</p></div>
+        <div><h1>Documents to renew</h1><p>Staff are reminded at 90, 60, 30 and 7 days. They send a photo of the new paper, and you confirm it here.</p></div>
       </div>
+      {can(p, 'owner', 'hr') && <NewPapers onDone={() => setTurn((x) => x + 1)} />}
       <div className="stats">
         <div className={`stat ${data?.expired ? 'bad' : 'good'}`}><div className="label">Expired</div><div className="big">{data?.expired ?? '–'}</div><div className="sub">Cannot be given duties</div></div>
         <div className="stat sun"><div className="label">Within 30 days</div><div className="big">{data?.in_30 ?? '–'}</div><div className="sub">Renew now</div></div>

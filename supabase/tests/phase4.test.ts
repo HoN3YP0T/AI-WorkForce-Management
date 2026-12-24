@@ -190,6 +190,9 @@ describe('payroll steps', () => {
     expect(v.lines.find((l: any) => l.employee_id === emp.ramesh)).toMatchObject({ extra_fils: 1500, status: 'ready' });
     expect(v.can_mark_paid).toBe(false);
 
+    // One press brings everyone down to the most allowed; the rest moves to next month.
+    await expect(db.as(hr(), `select payroll_fix_all('2026-11-01')`)).rejects.toThrow(/Only the owner or the accountant/);
+    expect((await db.as(accountant(), `select payroll_fix_all('2026-11-01') as f`)).rows[0].f).toEqual({ clock_outs: 0, done: 1, moved_fils: 9500, left: 0 });
     const fix = (await db.as(accountant(), `select payroll_set_take_back($1, 25500, 'WPS 85%') as f`, [joseph.id])).rows[0].f;
     expect(fix).toMatchObject({ status: 'ready', taken_fils: 25500, carry_fils: 9500 });
     // Recalculating keeps the office's choice.

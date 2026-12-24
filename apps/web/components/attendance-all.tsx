@@ -1,10 +1,11 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  PROBLEM_LABELS, attendanceHotels, attendanceProblems, signOffAll,
+  PROBLEM_LABELS, attendanceHotels, attendanceProblems,
   type AttendanceHotel, type AttendanceProblem, type AttendanceProblemKind,
 } from '@workforce/api';
-import { addDays, dubaiTime, dubaiToday, formatDate, minutesText } from '@workforce/validation';
+import { dubaiTime, formatDate, minutesText } from '@workforce/validation';
+import { HoursCheck } from '@/components/hours-check';
 import { CorrectTime, type Fixing } from '@/components/correct-time';
 import { Pager } from '@/components/pager';
 import { can, useProfile } from '@/components/session';
@@ -15,7 +16,7 @@ const KINDS: AttendanceProblemKind[] = ['not_arrived', 'no_clock_out', 'absent',
 const PAGE = 25;
 const short = (d: string) => formatDate(d).replace(/ \d{4}$/, '');
 
-/** Attendance at every hotel on one day: the duties that need someone first, then a line per hotel. */
+/** Everyone on one day: the shifts that need someone first, then a line for each hotel. */
 export function AttendanceAll({ date, onHotel }: { date: string; onHotel: (id: string) => void }) {
   const p = useProfile();
   const fixer = can(p, 'owner', 'operations');
@@ -24,9 +25,7 @@ export function AttendanceAll({ date, onHotel }: { date: string; onHotel: (id: s
   const [kind, setKind] = useState<AttendanceProblemKind | null>(null);
   const [page, setPage] = useState(0);
   const [fixing, setFixing] = useState<Fixing | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ ok?: string; error?: string; left?: string[] }>({});
-  const yesterday = addDays(dubaiToday(), -1);
+  const [msg, setMsg] = useState<{ ok?: string; error?: string }>({});
 
   const load = useCallback(async () => {
     const db = supabase();
@@ -49,20 +48,9 @@ export function AttendanceAll({ date, onHotel }: { date: string; onHotel: (id: s
   const view = kind ?? KINDS.find((k) => count[k] > 0) ?? 'not_arrived';
   const list = problems.filter((x) => x.problem === view);
   const working = hotels.filter((h) => h.duties > 0);
-  const unsigned = hotels.filter((h) => !h.signed_to || h.signed_to < yesterday);
+  const due = sum('duties') - sum('start_later');
   const bad = (h: AttendanceHotel) => h.not_arrived + h.no_clock_out + h.absent;
   const lines = [...working].sort((a, b) => bad(b) - bad(a) || a.hotel_name.localeCompare(b.hotel_name));
-
-  const signAll = async () => {
-    if (!window.confirm(`Sign off attendance up to ${formatDate(yesterday)} at every hotel that is ready? After this, those days can no longer be corrected here.`)) return;
-    setBusy(true);
-    setMsg({});
-    try {
-      const r = await signOffAll(supabase(), yesterday);
-      setMsg({ ok: `Signed off ${r.done} ${r.done === 1 ? 'hotel' : 'hotels'} up to ${short(yesterday)}.`, left: r.left.map((x) => `${x.hotel}: ${x.reason}`) });
-      await load();
-    } catch (e) { setMsg({ error: (e as Error).message }); } finally { setBusy(false); }
-  };
 
   return (
     <>
@@ -70,21 +58,12 @@ export function AttendanceAll({ date, onHotel }: { date: string; onHotel: (id: s
         <div className="stat dark"><div className="label">Clocked in</div><div className="big">{sum('clocked_in').toLocaleString('en-US')} <small>of {sum('duties').toLocaleString('en-US')}</small></div><div className="sub">{count.late} late</div></div>
         <div className={`stat ${count.not_arrived ? 'bad' : 'good'}`}><div className="label">Not arrived</div><div className="big">{count.not_arrived}</div><div className="sub">{count.absent ? `${count.absent} absent` : 'After the start time'}</div></div>
         <div className="stat"><div className="label">Start later</div><div className="big">{sum('start_later')}</div><div className="sub">Duty not started yet</div></div>
-        <div className="stat violet">
-          <div className="label">Signed off up to yesterday</div>
-          <div className="big">{hotels.length - unsigned.length} <small>of {hotels.length}</small></div>
-          {fixer && unsigned.length > 0 && <button className="btn quiet" disabled={busy} onClick={signAll}>{busy ? 'Signing off…' : `Sign off ${unsigned.length} hotels`}</button>}
-        </div>
+        <div className="stat violet"><div className="label">Came on time</div><div className="big">{due ? `${Math.round(((sum('clocked_in') - count.late) / due) * 100)}%` : '–'}</div><div className="sub">Of everyone due so far</div></div>
       </div>
+      {can(p, 'owner', 'operations', 'accountant') && <HoursCheck onDone={() => load().catch(() => {})} />}
 
       {msg.error && <p className="error" role="alert">⚠ {msg.error}</p>}
       {msg.ok && <p className="ok" role="status">✓ {msg.ok}</p>}
-      {!!msg.left?.length && (
-        <div className="card" style={{ marginBottom: 20 }}>
-          <b className="warn">{msg.left.length} {msg.left.length === 1 ? 'hotel is' : 'hotels are'} not signed off:</b>
-          <ul>{msg.left.map((x) => <li key={x}>{x}</li>)}</ul>
-        </div>
-      )}
 
       <div className="pickrow" style={{ marginBottom: 16 }}>
         {KINDS.map((k) => <button key={k} className={k === view ? 'on' : ''} onClick={() => { setKind(k); setPage(0); }}>{PROBLEM_LABELS[k]} ({count[k]})</button>)}

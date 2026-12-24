@@ -11,6 +11,8 @@ export type ControlMissing = {
   starts_at: string; ends_at: string; started: boolean; minutes_late: number;
   report: ReportKind | null; report_minutes: number | null; report_note: string | null;
   cover: { duty_id: string; full_name: string; phone: string; starts_at: string; here: boolean } | null;
+  /** When the program or the office asked if they are coming, and how many free people got the shift offered. */
+  asked_at: string | null; offered: number;
 };
 export type ControlEmpty = {
   post_id: string; work_date: string; hotel_id: string; hotel_short: string; job_role: string; department: string; starts_at: string; ends_at: string; missing: number;

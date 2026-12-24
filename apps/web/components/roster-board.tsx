@@ -2,8 +2,8 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { copyLastWeekAll, rosterBoard, sendRosterAll, type Hotel, type RosterBoardRow } from '@workforce/api';
-import { WEEKDAY_SHORT, addDays, dubaiToday, isoWeekday, rangeText } from '@workforce/validation';
+import { copyLastWeekAll, prepareWeek, rosterBoard, sendRosterAll, type Hotel, type RosterBoardRow } from '@workforce/api';
+import { WEEKDAY_SHORT, addDays, dubaiToday, isoWeekday, rangeText, weekStart } from '@workforce/validation';
 import { HotelPick } from '@/components/hotel-pick';
 import { can, useProfile } from '@/components/session';
 import { supabase } from '@/lib/supabase';
@@ -43,6 +43,7 @@ export function RosterBoard({ hotels, week }: { hotels: Hotel[]; week: string })
   const empty = rows?.filter((r) => left(r) > 0) ?? [];
   const drafts = rows?.filter((r) => r.drafts > 0) ?? [];
   const draftCount = sum(drafts.map((r) => r.drafts));
+  const planned = !!rows && sum(rows.map((r) => r.drafts + r.sent + r.seen)) > 0;
   const emptyCount = sum(empty.map(left));
   const view: Show = show ?? (empty.length ? 'empty' : drafts.length ? 'drafts' : 'all');
   const list = [...(view === 'empty' ? empty : view === 'drafts' ? drafts : rows ?? [])].sort((a, b) => left(b) - left(a) || a.hotel_name.localeCompare(b.hotel_name));
@@ -53,10 +54,10 @@ export function RosterBoard({ hotels, week }: { hotels: Hotel[]; week: string })
     try { await fn(); await load(); } catch (e) { setMsg({ error: e instanceof Error ? e.message : String(e) }); } finally { setBusy(null); }
   };
   const sendAll = () => {
-    if (!window.confirm(`Send ${n(draftCount)} duties at ${drafts.length} hotels to staff?${emptyCount ? ` ${n(emptyCount)} places are still empty; you can fill them after.` : ''}`)) return;
+    if (!window.confirm(`Send ${n(draftCount)} shifts to staff, for ${drafts.length === 1 ? '1 hotel' : `${drafts.length} hotels`}?${emptyCount ? ` ${n(emptyCount)} places are still empty; you can fill them after.` : ''}`)) return;
     act('send', async () => {
       const r = await sendRosterAll(supabase(), week);
-      setMsg({ ok: `Sent ${n(r.duties)} duties at ${r.hotels} hotels to ${n(r.people)} staff. Each person gets one alert.` });
+      setMsg({ ok: `Sent ${n(r.duties)} shifts to ${n(r.people)} staff. Each person gets one alert.` });
     });
   };
 
@@ -73,15 +74,19 @@ export function RosterBoard({ hotels, week }: { hotels: Hotel[]; week: string })
         </div>
         {edit && (
           <div className="row">
+            {week >= weekStart(today) && <button className={planned ? 'btn plain' : 'btn dark'} disabled={!!busy} title="Copies last week, leaves out people on leave and fills the empty places" onClick={() => act('prepare', async () => {
+              const r = await prepareWeek(supabase(), week);
+              setMsg({ ok: `The week is ready: ${n(r.drafts)} shifts to send, ${n(r.filled)} of them filled for you. ${r.empty ? `${n(r.empty)} places are still empty.` : 'No place is empty.'} Check it, then send.` });
+            })}>{busy === 'prepare' ? 'Preparing…' : 'Prepare this week'}</button>}
             <button className="btn plain" disabled={!!busy} onClick={() => act('copy', async () => {
               const r = await copyLastWeekAll(supabase(), week);
               setMsg({
-                ok: r.copied ? `Copied ${n(r.copied)} duties at ${r.hotels} hotels as drafts. Check the empty places, then send.` : 'Nothing to copy: this week already has last week’s duties.',
+                ok: r.copied ? `Copied ${n(r.copied)} shifts as drafts. Check the empty places, then send.` : 'Nothing to copy: this week already has last week’s shifts.',
                 skipped: r.skipped.map((s) => `${s.name}, ${s.hotel}: ${s.reason}`),
               });
-            })}>{busy === 'copy' ? 'Copying…' : 'Copy last week, all hotels'}</button>
+            })}>{busy === 'copy' ? 'Copying…' : 'Copy last week'}</button>
             <Link className="btn plain" href="/roster/quick">Staff a hotel</Link>
-            <Link className="btn dark" href="/roster/auto">⚡ Fill all empty places</Link>
+            <Link className="btn plain" href="/roster/auto">Fill empty places</Link>
             <button className="btn primary" disabled={!!busy || draftCount === 0} onClick={sendAll}>
               {busy === 'send' ? 'Sending…' : draftCount ? `Send all (${n(draftCount)})` : 'All sent to staff'}
             </button>
