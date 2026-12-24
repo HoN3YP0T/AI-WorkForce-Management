@@ -1,15 +1,16 @@
 import {
-  askMissing, autoToday, controlRoom, countsLine, emptyByHotel, listNotifications, officeThreads, prepareWeek, remindUnseen, requestsCount, todayByHotel, trackDay,
-  type AutoToday, type ControlMissing, type ControlRoom, type HotelToday, type RequestCounts, type TrackDayRow,
+  askMissing, autoToday, controlRoom, countsLine, emptyByHotel, homeInsights, insightLine, listNotifications, officeThreads, prepareWeek, remindUnseen, requestsCount, todayByHotel, trackDay,
+  type AutoToday, type ControlMissing, type ControlRoom, type HomeInsights, type HotelToday, type RequestCounts, type TrackDayRow,
 } from '@workforce/api';
 import { Avatar, DarkTitle, DarkTop, IconButton, ListCard, ListRow, Loading, Message, SectionLabel, Shortcuts, SkyTop, SkylineChart, SmallButton, T, fontBig, fontHead, fontSemi, loadWithRetry, onDark, supabase, useAuth } from '@workforce/mobile';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, hues } from '@workforce/tokens';
 import { WEEKDAY_SHORT, addDays, dubaiDate, dubaiTime, dubaiToday, isoWeekday, longDay, minutesText, rangeText } from '@workforce/validation';
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { DoneCard } from '../../../components/done-card';
+import { Insights, TrendCard } from '../../../components/insights';
 import { ReplaceSheet, callPhone } from '../../../components/replace-sheet';
 
 type Data = { room: ControlRoom; hotels: HotelToday[]; unread: number; requests: RequestCounts | null; messages: number; shifts: TrackDayRow[] | null; auto: AutoToday | null };
@@ -36,6 +37,9 @@ export default function Today() {
   const [allPeople, setAllPeople] = useState(false);
   const [allHotels, setAllHotels] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [know, setKnow] = useState<HomeInsights | null>(null);
+  const page = useRef<ComponentRef<typeof ScrollView>>(null);
+  const bodyAt = useRef(0), goneAt = useRef(0);
 
   const load = useCallback(async () => {
     const db = supabase();
@@ -53,6 +57,9 @@ export default function Today() {
     }
   }, [office, seesShifts, plans]);
 
+  // These change slowly, and the rest of the screen does not wait for them.
+  const loadKnow = useCallback(() => homeInsights(supabase()).then(setKnow).catch(() => {}), []);
+
   // Load on first show as well as on focus: the first screen after opening the app (or after unlock) can miss its
   // focus event while the screens slide in, which left Today loading until you switched tabs and back.
   const lastLoad = useRef(0);
@@ -60,10 +67,12 @@ export default function Today() {
     if (Date.now() - lastLoad.current < 2000) return;
     lastLoad.current = Date.now();
     load();
-  }, [load]);
+    loadKnow();
+  }, [load, loadKnow]);
   useEffect(() => { loadOnce(); }, [loadOnce]);
   useFocusEffect(loadOnce);
   useEffect(() => { if (!focused) return; const h = setInterval(load, 45_000); return () => clearInterval(h); }, [load, focused]);
+  useEffect(() => { if (!focused) return; const h = setInterval(loadKnow, 5 * 60_000); return () => clearInterval(h); }, [loadKnow, focused]);
 
   if (!data) {
     return error ? <View style={{ flex: 1, backgroundColor: colors.background }}><DarkTop focused={focused}><DarkTitle title="Today" /></DarkTop><View style={{ padding: 20 }}><Message error={error} /><SmallButton label="Try again" onPress={load} /></View></View> : <Loading />;
@@ -104,11 +113,12 @@ export default function Today() {
 
   return (
     <>
-      <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={{ paddingBottom: 28 }}
-        refreshControl={<RefreshControl refreshing={refreshing} progressViewOffset={40} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}>
+      <ScrollView ref={page} style={{ backgroundColor: colors.background }} contentContainerStyle={{ paddingBottom: 28 }}
+        refreshControl={<RefreshControl refreshing={refreshing} progressViewOffset={40} onRefresh={async () => { setRefreshing(true); await Promise.all([load(), loadKnow()]); setRefreshing(false); }} />}>
         <SkyTop focused={focused}>
           <DarkTitle title={greeting(c.at)} sub={`${longDay(today)}, ${dubaiTime(c.at)}`}
             right={<IconButton dark icon="notifications-outline" label="Alerts" dot={data.unread > 0} onPress={() => router.push('/notifications')} />} />
+          {know ? <T style={{ fontFamily: fontSemi, color: '#FFFFFF', fontSize: 15.5, lineHeight: 21, marginTop: 10 }}>{insightLine(know)}</T> : null}
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', marginTop: 16, marginBottom: 6 }}>
             <View style={{ flex: 1 }}>
               <T style={{ fontFamily: fontBig, fontSize: 82, lineHeight: 82, letterSpacing: -3.5, color: '#FFFFFF' }}>{c.on_shift.toLocaleString('en-US')}</T>
@@ -116,17 +126,18 @@ export default function Today() {
             </View>
             <View style={{ gap: 5, alignItems: 'flex-end' }}>
               {([[`${c.needed ? Math.round((c.filled / c.needed) * 100) : 100}%`, 'filled', false], [String(c.start_later), 'start later', false], [String(gone.length), 'not there', gone.length > 0]] as const).map(([n, l, bad]) => (
-                <View key={l} style={[{ flexDirection: 'row', alignItems: 'baseline', gap: 6, paddingVertical: 3 }, bad ? { backgroundColor: colors.accentStrong, borderRadius: 11, paddingHorizontal: 10, marginRight: -10 } : null]}>
+                <Pressable key={l} disabled={!bad} accessibilityRole={bad ? 'button' : undefined} onPress={() => page.current?.scrollTo({ y: bodyAt.current + goneAt.current, animated: true })}
+                  style={[{ flexDirection: 'row', alignItems: 'baseline', gap: 6, paddingVertical: 3 }, bad ? { backgroundColor: colors.accentStrong, borderRadius: 11, paddingHorizontal: 10, marginRight: -10 } : null]}>
                   <T style={{ fontFamily: fontHead, fontSize: 18, color: '#FFFFFF' }}>{n}</T>
                   <T style={{ fontFamily: fontSemi, color: '#FFFFFF', fontSize: 14.5 }}>{l}</T>
-                </View>
+                </Pressable>
               ))}
             </View>
           </View>
           <SkylineChart hours={c.hours} nowHour={c.date === today ? Number(dubaiTime(c.at).slice(0, 2)) : null} />
         </SkyTop>
 
-        <View style={{ paddingHorizontal: 20, paddingTop: 20 }}>
+        <View style={{ paddingHorizontal: 20, paddingTop: 20 }} onLayout={(e) => { bodyAt.current = e.nativeEvent.layout.y; }}>
           <Shortcuts items={plans ? [
             { icon: 'flash', label: 'Fill all', main: true, onPress: () => router.push('/fill-all') },
             { icon: 'add-outline', label: 'Give duty', onPress: () => router.push('/give-duty') },
@@ -140,6 +151,9 @@ export default function Today() {
           <View style={{ height: 10 }} />
           <Message error={error} ok={ok} />
 
+          {know ? <Insights x={know} onDone={(text) => { setOk(text); load(); loadKnow(); }} /> : null}
+
+          <View onLayout={(e) => { goneAt.current = e.nativeEvent.layout.y; }} />
           <SectionLabel>{gone.length ? `${gone.length} not there${covered ? `, ${covered} replaced` : ''}` : 'Not there'}</SectionLabel>
           {plans && toAsk > 0 && (
             <View style={{ marginBottom: 10 }}><SmallButton kind="tint" icon="chatbubble-ellipses-outline" busy={busy === 'ask'} disabled={!!busy} label={toAsk === 1 ? 'Ask if they are coming' : `Ask all ${toAsk} if they are coming`} onPress={askAll} /></View>
@@ -188,6 +202,8 @@ export default function Today() {
 
           {data.auto && <DoneCard a={data.auto} onSettings={profile?.role === 'owner' ? () => router.push('/settings/automatic') : undefined} />}
 
+          {know ? <><SectionLabel>Last 2 weeks</SectionLabel><TrendCard x={know} /></> : null}
+
           <SectionLabel>Next 7 days</SectionLabel>
           <View style={[s.card, { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 12 }]}>
             {c.days.map((d) => {
@@ -231,7 +247,7 @@ export default function Today() {
               office && data.messages > 0 ? { icon: 'chatbubbles-outline' as const, label: 'New messages', note: 'From staff', value: String(data.messages), go: () => router.push('/messages') } : null,
               data.shifts ? { icon: 'navigate-outline' as const, label: 'Location on shift', warn: off + away > 0, value: String(live.length), go: () => router.push('/shifts'),
                 note: off || away ? [off ? `${off} with location off` : '', away ? `${away} away from the hotel` : ''].filter(Boolean).join(', ') : 'On for everyone' } : null,
-              c.blocked.length ? { icon: 'document-text-outline' as const, label: 'Papers run out before a duty', warn: true, value: String(c.blocked.length), note: c.blocked.slice(0, 2).map((b) => b.full_name).join(', '), go: () => router.push('/expiring') } : null,
+              c.blocked.length && !know?.papers ? { icon: 'document-text-outline' as const, label: 'Papers run out before a duty', warn: true, value: String(c.blocked.length), note: c.blocked.slice(0, 2).map((b) => b.full_name).join(', '), go: () => router.push('/expiring') } : null,
             ].filter((x) => x !== null).map((x, i) => <ListRow key={x.label} first={i === 0} icon={x.icon} label={x.label} note={x.note} value={x.value} tone={x.warn ? 'warn' : undefined} onPress={x.go} />)}
           </ListCard>
 

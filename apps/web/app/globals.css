@@ -492,9 +492,9 @@ table.rates td { vertical-align: middle; }
 .city .live { background: rgba(11,21,80,0.32); color: #fff; } .city .live::before { background: #7DFFB8; }
 .city .view { display: grid; grid-template-columns: minmax(300px, 0.62fr) 1fr; gap: 32px; align-items: end; margin-top: 10px; }
 .city .lead { align-self: center; padding-bottom: 18px; }
-.city .lead > b { display: block; font: 900 clamp(86px, 9.4vw, 148px)/0.9 var(--font-head); letter-spacing: -0.055em; margin-left: -0.04em; }
+.city .lead > b { display: block; font: 900 clamp(84px, 8.2vw, 126px)/0.9 var(--font-head); letter-spacing: -0.055em; margin-left: -0.04em; }
 .city .lead > span { display: block; font-weight: 700; font-size: 19px; margin-top: 12px; }
-.city dl { margin: 20px 0 0; display: flex; flex-wrap: wrap; gap: 6px 26px; align-items: center; }
+.city dl { margin: 16px 0 0; display: flex; flex-wrap: wrap; gap: 6px 26px; align-items: center; }
 .city dl div { display: flex; flex-direction: column-reverse; }
 .city dt { font-weight: 600; font-size: 15px; } .city dd { margin: 0; font: 800 26px/1.15 var(--font-head); font-variant-numeric: tabular-nums; }
 .city .alert { background: var(--accent-strong); border-radius: 18px; padding: 8px 18px 9px; }
@@ -609,3 +609,55 @@ tr.inside > td { background: var(--card2); padding: 18px 30px !important; } tr.i
 .autolist .card { margin: 0; } .inline[type="number"] { appearance: textfield; -moz-appearance: textfield; } .inline::-webkit-inner-spin-button { appearance: none; margin: 0; }
 td.num .btn { white-space: nowrap; }
 .fixwhat { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 6px; }
+
+/* ---------- Worth knowing: how today goes against usual, and what is easy to miss ---------- */
+:root { --late: #5C7FFF; }
+.city .head .line { color: #fff; font-weight: 600; font-size: 18px; margin-top: 8px; max-width: 640px; line-height: 1.4; }
+.city a.alert { display: flex; flex-direction: column-reverse; color: #fff; text-decoration: none; } .city a.alert:hover { filter: brightness(1.08); }
+.row.between { justify-content: space-between; }
+.insights { margin: 0 0 26px; } .insights h2 { margin: 0; }
+.insights .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+.ins { --ink: var(--link); --soft: var(--tint); position: relative; display: flex; flex-direction: column; background: var(--soft); border-radius: 24px; padding: 20px; min-height: 208px; min-width: 0; }
+.ins.call { --ink: var(--warning); --soft: var(--warning-soft); } .ins.care { --ink: var(--leave-fg); --soft: var(--leave-bg); }
+.ins.good { --ink: var(--good); --soft: var(--good-soft); } .ins.money { --ink: var(--violet); --soft: var(--violet-soft); }
+.ins h3 { margin: 0; font: 600 16px/1.35 var(--font-body); }
+.ins h3 b { display: block; font: 900 44px/1 var(--font-head); letter-spacing: -0.035em; color: var(--ink); margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+.ins p { margin: 6px 0 0; font-size: 15px; line-height: 1.4; color: var(--text); opacity: 0.82; }
+.ins .foot { margin-top: auto; padding-top: 14px; }
+.ins .btn { min-height: 42px; padding: 0 15px; font-size: 15px; background: var(--card); color: var(--ink); white-space: nowrap; }
+.ins .faces { position: absolute; top: 18px; right: 14px; display: flex; border: 0; padding: 5px; border-radius: 999px; background: none; cursor: pointer; } .ins .faces:hover { background: var(--card); }
+.ins .faces .av { width: 32px; height: 32px; font-size: 11px; box-shadow: 0 0 0 2px var(--soft); } .ins .faces .av + .av { margin-left: -6px; }
+.ins .faces .rest { background: var(--card); color: var(--text); }
+.ins .most { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 3px; }
+.ins .most li > * { display: grid; grid-template-columns: minmax(0, 1fr) 62px 26px; gap: 8px; align-items: center; font-size: 15px; text-decoration: none; color: var(--text); padding: 2px 0; }
+.ins .most a:hover span { text-decoration: underline; } .ins .most span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ins .most li i { display: block; height: 8px; border-radius: 4px; } .ins .most li i i { background: var(--accent); } .ins .most b { text-align: right; font-variant-numeric: tabular-nums; }
+.ins.trend { --soft: var(--card); grid-column: span 2; border: 1px solid var(--line); padding: 20px 22px 16px; }
+.ins.trend h3 { font: 800 21px/1.25 var(--font-head); letter-spacing: -0.015em; } .ins.trend > p { opacity: 1; color: var(--text2); }
+.trend .plot { position: relative; display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 6px; flex: 1; min-height: 96px; margin-top: 14px; border-bottom: 1.5px solid var(--line); }
+.trend .plot > a, .trend .plot > span:not(.usual) { display: block; border-radius: 8px 8px 0 0; outline-offset: 2px; } .trend .plot > .on { background: var(--quiet); }
+.trend .col { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; max-width: 26px; margin: 0 auto; }
+.trend .col i { display: block; min-height: 2px; } .trend .col i:first-child { border-radius: 4px 4px 0 0; }
+.trend i.late { background: var(--late); } .trend i.gone { background: var(--accent); }
+.trend .usual { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--text2); pointer-events: none; z-index: 1; }
+.trend .usual em { position: absolute; right: 0; bottom: 2px; font: 600 12px/1 var(--font-body); color: var(--text2); background: var(--card); padding: 2px 0 2px 5px; }
+.trend .days { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 6px; margin-top: 5px; font-size: 12px; text-align: center; color: var(--text2); } .trend .days .today { color: var(--text); font-weight: 700; }
+.ins.trend .read { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 8px; font-size: 14px; color: var(--text); font-variant-numeric: tabular-nums; }
+.trend .read span { display: inline-flex; align-items: center; gap: 6px; } .trend .read i { width: 11px; height: 11px; border-radius: 3px; }
+.ins.wait { background: var(--quiet); border-color: transparent; }
+.whobox { width: min(640px, calc(100vw - 32px)); padding: 0; max-height: min(720px, calc(100vh - 48px)); overflow: hidden; } .whobox[open] { display: flex; flex-direction: column; }
+.whobox .whohead { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 22px 26px 16px; } .whobox h2 { margin: 0; }
+.whobox ul { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; border-top: 1px solid var(--line); }
+.whobox li { display: flex; align-items: center; gap: 14px; padding: 10px 26px; border-top: 1px solid var(--line); } .whobox li:first-child { border-top: 0; }
+.whobox .mid { flex: 1; min-width: 0; } .whobox .mid > * { display: block; } .whobox .mid a { font-weight: 700; text-decoration: none; } .whobox .mid a:hover { text-decoration: underline; } .whobox .mid .muted { font-size: 15px; }
+.whobox .val { font-weight: 600; font-size: 15px; text-align: right; } .whobox li .btn { min-height: 40px; padding: 0 14px; } .whobox .btn.quiet { min-height: 40px; }
+.whobox > .row { margin: 0 !important; padding: 16px 26px; border-top: 1px solid var(--line); }
+@media (max-width: 1280px) { .insights .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 1700px) { [data-look="workspace"] .insights .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1020px) { .insights .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* On a phone the cards go sideways, so what needs someone stays near the top. */
+@media (max-width: 680px) {
+  .insights .grid, [data-look="workspace"] .insights .grid { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin: 12px -16px 0; padding: 0 16px 6px; scroll-padding: 0 16px; scrollbar-width: none; gap: 10px; }
+  .ins { flex: 0 0 252px; scroll-snap-align: start; } .ins.trend { flex-basis: min(340px, calc(100vw - 48px)); padding: 18px 16px 14px; } .trend .plot, .trend .days { gap: 3px; }
+  .city .head .line { font-size: 16px; } .whobox li { flex-wrap: wrap; padding: 10px 18px; } .whobox .whohead, .whobox > .row { padding-left: 18px; padding-right: 18px; }
+}

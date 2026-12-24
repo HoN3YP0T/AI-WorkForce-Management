@@ -11,7 +11,7 @@ type Who = 'all' | 'job' | 'hotel' | 'picked';
 
 /** Message a group of staff. It shows in their MyWorkforce, and here you see who has read it. */
 export default function MessageGroup() {
-  const { ids: idsParam } = useLocalSearchParams<{ ids?: string }>();
+  const { ids: idsParam, title: titleParam, body: bodyParam } = useLocalSearchParams<{ ids?: string; title?: string; body?: string }>();
   const pickedIds = useMemo(() => (idsParam ?? '').split(',').filter(Boolean), [idsParam]);
   const [who, setWho] = useState<Who>(pickedIds.length ? 'picked' : 'all');
   const [to, setTo] = useState<string[]>([]);
@@ -20,8 +20,9 @@ export default function MessageGroup() {
   const [jobIds, setJobIds] = useState<Set<string>>(new Set());
   const [hotelIds, setHotelIds] = useState<Set<string>>(new Set());
   const [find, setFind] = useState('');
-  const [title, setTitle] = useState('');
-  const [body, setBody] = useState('');
+  // Today can bring words that are already written.
+  const [title, setTitle] = useState(titleParam ?? '');
+  const [body, setBody] = useState(bodyParam ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);

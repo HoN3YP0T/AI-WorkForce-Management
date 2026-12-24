@@ -108,8 +108,9 @@ addEventListener('resize', fit);
 small.addEventListener('change', layout);
 
 const TRY: { title: string; text: string; go: () => void }[] = [
+  { title: 'See what is worth knowing today', text: 'Website, Today: attendance against the last 2 weeks, hotels that stay short, people who are often late or have no work. Each card has one button.', go: () => { tab = 'site'; layout(); show('site', '/overview'); } },
   { title: 'Pick staff and give them a duty', text: 'Website, Staff: tick people and press Give a duty. In the office app: People, then Select.', go: () => { tab = 'site'; layout(); show('site', '/staff'); } },
-  { title: 'Somebody did not come to work', text: 'Website, Today: see who is missing in all hotels and ask the best 5 free people in one press.', go: () => { tab = 'site'; layout(); show('site', '/overview'); } },
+  { title: 'Somebody did not come to work', text: 'Website, Today: scroll to the list of things that need someone, see who is missing in all hotels and ask the best 5 free people in one press.', go: () => { tab = 'site'; layout(); show('site', '/overview'); } },
   { title: 'Plan the week for all 40 hotels', text: 'Website, Roster: press Prepare this week, look at what is left empty, then send.', go: () => { tab = 'site'; layout(); show('site', '/roster'); } },
   { title: 'Pay 1,000 people', text: 'Website, Payroll: see every salary worked out from the clock-ins, and fix the ones with a problem in one press.', go: () => { tab = 'site'; layout(); show('site', '/payroll'); } },
   { title: 'Decide what the program does by itself', text: 'Website, Settings: ask missing staff, find a replacement, approve small requests, plan next week.', go: () => { tab = 'site'; layout(); show('site', '/settings/automatic'); } },

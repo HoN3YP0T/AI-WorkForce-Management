@@ -18,6 +18,8 @@ export const colors = {
   good: '#0B6B42',
   goodSoft: '#D8F3E6',
   /** Take care, not urgent. */
+  /** Came late, in charts. */
+  late: '#5C7FFF',
   sun: '#7A4F00',
   sunSoft: '#FFEFC9',
   violet: '#5B2DB3',

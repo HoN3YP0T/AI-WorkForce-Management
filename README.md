@@ -9,6 +9,7 @@ A staff management system for companies that supply staff to hotels and other si
 | Area | What it does |
 | --- | --- |
 | Today | A live control screen for every hotel: people at work hour by hour against what is needed, who is not there, empty places, the next 7 days |
+| Worth knowing | On Today: whether attendance is better or worse than the last 14 days, hotels that stay short, people late again and again, people without work, forgotten clock-outs, papers running out, and the month in money. Each has one button to act on it, and each role sees only its own part |
 | Replacements | When someone is late or cannot come, the best free person is one tap away and gets the rest of the shift |
 | Roster | Weekly roster per hotel, copy last week, quick staffing, suggested people for an empty place, open shifts, and every empty place for up to 14 days filled in one step |
 | Attendance | Clock in and out with location and selfie, also without internet; corrections and hotel sign-off |

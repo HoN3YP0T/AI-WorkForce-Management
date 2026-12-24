@@ -2,18 +2,20 @@
 import Link from 'next/link';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  askMissing, autoToday, controlRoom, countsLine, emptyByHotel, prepareWeek, remindUnseen, requestsCount, todayByHotel, todayTotals,
-  type AutoToday, type ControlMissing, type ControlRoom, type HotelToday, type RequestCounts, type TodayTotals,
+  askMissing, autoToday, controlRoom, countsLine, emptyByHotel, homeInsights, insightLine, prepareWeek, remindUnseen, requestsCount, todayByHotel, todayTotals,
+  type AutoToday, type ControlMissing, type ControlRoom, type HomeInsights, type HotelToday, type RequestCounts, type TodayTotals,
 } from '@workforce/api';
 import { DOC_LABELS, WEEKDAY_SHORT, dubaiDate, dubaiTime, dubaiToday, formatDate, isoWeekday, longDay, minutesText, rangeText, addDays, type DocType } from '@workforce/validation';
 import { DonePanel } from '@/components/done-panel';
 import { CityChart, CityKey, HourRead } from '@/components/city-chart';
+import { Insights } from '@/components/insights';
 import { Av } from '@/components/person';
 import { Replace } from '@/components/replace';
 import { can, useProfile } from '@/components/session';
 import { supabase } from '@/lib/supabase';
 
 const REFRESH_MS = 30_000;
+const INSIGHTS_MS = 5 * 60_000; // these change slowly
 const SHOW = 6;
 
 /** Today: the whole operation on one screen. What needs someone comes first, and is fixed right here. */
@@ -26,6 +28,7 @@ export default function TodayPage() {
   const [totals, setTotals] = useState<TodayTotals | null>(null);
   const [auto, setAuto] = useState<AutoToday | null>(null);
   const [counts, setCounts] = useState<RequestCounts | null>(null);
+  const [know, setKnow] = useState<HomeInsights | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [all, setAll] = useState(false);
   const [msg, setMsg] = useState<{ error?: string; ok?: string }>({});
@@ -47,6 +50,13 @@ export default function TodayPage() {
     document.addEventListener('visibilitychange', back);
     return () => { clearInterval(h); document.removeEventListener('visibilitychange', back); };
   }, [load]);
+
+  const loadKnow = useCallback(() => homeInsights(supabase()).then(setKnow).catch((e) => setMsg({ error: e instanceof Error ? e.message : String(e) })), []);
+  useEffect(() => {
+    loadKnow();
+    const h = setInterval(() => { if (!document.hidden) loadKnow(); }, INSIGHTS_MS);
+    return () => clearInterval(h);
+  }, [loadKnow]);
 
   const empty = useMemo(() => emptyByHotel(c?.empty ?? []), [c]);
   if (!c || !totals) return msg.error ? <p className="error">{msg.error}</p> : <p className="muted">Loading</p>;
@@ -90,7 +100,7 @@ export default function TodayPage() {
     <>
       <section className="city">
         <div className="head">
-          <div><h1>{greeting(nowHour)}</h1><p>{longDay(today)}, {dubaiTime(c.at)} <span className="live">Live</span></p></div>
+          <div><h1>{greeting(nowHour)}</h1><p>{longDay(today)}, {dubaiTime(c.at)} <span className="live">Live</span></p>{know && <p className="line">{insightLine(know)}</p>}</div>
           <div className="row">
             {plans && <Link className="btn plain" href="/roster/give">Give a duty</Link>}
             {plans && <Link className="btn primary" href="/roster/auto">Fill all empty places</Link>}
@@ -103,7 +113,7 @@ export default function TodayPage() {
               <div title={`${c.filled} of ${c.needed} places`}><dt>filled today</dt><dd>{pct}%</dd></div>
               <div><dt>start later</dt><dd>{c.start_later}</dd></div>
               <div><dt>came late</dt><dd>{c.late}</dd></div>
-              <div className={gone.length ? 'alert' : ''}><dt>not there</dt><dd>{gone.length}</dd></div>
+              {gone.length ? <a className="alert" href="#needs"><dt>not there</dt><dd>{gone.length}</dd></a> : <div><dt>not there</dt><dd>0</dd></div>}
             </dl>
           </div>
           <CityChart hours={c.hours} nowHour={now} at={hour} onAt={setHour} />
@@ -114,8 +124,10 @@ export default function TodayPage() {
       {msg.error && <p className="error" role="alert">{msg.error}</p>}
       {msg.ok && <p className="ok" role="status">✓ {msg.ok}</p>}
 
+      <Insights x={know} onDone={(m) => { setMsg(m); load(); loadKnow(); }} />
+
       <div className="split">
-        <section className="card queue">
+        <section className="card queue" id="needs">
           <div className="cardhead">
             <div><h2>{queue.length ? `${queue.length} ${queue.length === 1 ? 'thing needs' : 'things need'} someone` : 'Nothing needs you now'}</h2>
               <p className="muted">{gone.length} not there{covered.length > 0 ? ` and ${covered.length} replaced` : ''}, {emptyPlaces} empty places today and tomorrow</p></div>
@@ -184,7 +196,7 @@ export default function TodayPage() {
           {counts && counts.total > 0 && (
             <section className="card slim"><div><b>{counts.total} {counts.total === 1 ? 'request' : 'requests'} waiting</b><span className="muted">{countsLine(counts)}</span></div><Link className="btn quiet" href="/requests">Open</Link></section>
           )}
-          {c.blocked.length > 0 && (
+          {c.blocked.length > 0 && !know?.papers && (
             <section className="card slim">
               <div><b>{c.blocked.length} on the roster with papers running out</b>
                 <span className="muted">{c.blocked.slice(0, 2).map((b) => `${b.full_name}, ${DOC_LABELS[b.doc_type as DocType] ?? b.doc_type}, ${formatDate(b.expires_on)}`).join('. ')}</span></div>

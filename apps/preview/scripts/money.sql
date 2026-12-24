@@ -25,4 +25,25 @@ from old_work o join attendance_records a on a.duty_id = o.id;
 insert into attendance_signoffs (hotel_id, from_date, to_date, signed_by, signed_at) select id, date '2026-11-01', date '2026-11-30', (select id from profiles where role = 'owner' limit 1), '2026-12-01 09:00+04' from hotels h
 where id in (select hotel_id from old_work) and not exists (select 1 from attendance_signoffs s where s.hotel_id = h.id and s.to_date >= date '2026-11-30');
 drop table old_work;
+
+-- One more week before the large sample starts, so Today has two weeks to compare with. A few people are late again and again, as in any large team.
+select setseed(0.4211);
+create temp table week_before as
+select d.*, gen_random_uuid() new_id, x.late, x.gone, make_interval(mins => 6 + (random() * 40)::int) late_by from duties d
+cross join lateral (select random() < case when hashtext(d.employee_id::text) % 23 = 0 then 0.4 else 0.045 end as late, random() < 0.012 as gone, d.id) x
+where d.work_date between date '2026-12-14' and date '2026-12-20' and d.status in ('sent', 'seen') and d.employee_id is not null
+  and not exists (select 1 from duties o where o.employee_id = d.employee_id and o.work_date = d.work_date - 7);
+insert into duties (id, employee_id, hotel_id, post_id, work_date, starts_at, ends_at, break_minutes, department, shift_kind, status, sent_at, seen_at, created_at)
+select new_id, employee_id, hotel_id, post_id, work_date - 7, starts_at - interval '7 days', ends_at - interval '7 days', break_minutes, department, shift_kind, 'seen',
+  starts_at - interval '10 days', starts_at - interval '9 days', starts_at - interval '11 days' from week_before;
+insert into attendance_records (duty_id, employee_id, hotel_id, work_date, clock_in_at, clock_out_at, worked_minutes, break_minutes, overtime_minutes, night_overtime_minutes, state, late_minutes)
+select w.new_id, w.employee_id, w.hotel_id, w.work_date - 7, t.i, t.o, m.n, case when w.gone then null else w.break_minutes end, case when w.gone then null else greatest(0, m.n - 480) end, case when w.gone then null else 0 end,
+  case when w.gone then 'absent' when w.late then 'late' else 'on_time' end::attendance_state, case when w.late and not w.gone then (extract(epoch from w.late_by) / 60)::int else 0 end
+from week_before w
+cross join lateral (select case when w.gone then null when w.late then w.starts_at - interval '7 days' + w.late_by else w.starts_at - interval '7 days 6 minutes' end as i,
+  case when w.gone then null else w.ends_at - interval '7 days' + interval '4 minutes' end as o) t
+cross join lateral (select ((extract(epoch from t.o - t.i) / 60)::int - w.break_minutes) as n) m;
+insert into attendance_signoffs (hotel_id, from_date, to_date, signed_by, signed_at) select h.id, date '2026-12-01', date '2026-12-13', (select id from profiles where role = 'owner' limit 1), '2026-12-14 09:00+04' from hotels h
+where not exists (select 1 from attendance_signoffs s where s.hotel_id = h.id and s.to_date >= date '2026-12-01');
+drop table week_before;
 set session_replication_role = origin;

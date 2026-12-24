@@ -2,7 +2,7 @@ import { PROBLEM_LABELS, attendanceHotels, attendanceProblems, type AttendanceHo
 import { DarkTitle, DarkTop, IconButton, ListCard, ListRow, Message, SectionLabel, Segments, Sheet, SmallButton, T, fontHead, fontSemi, onDark, supabase, useAuth } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
 import { addDays, dubaiTime, dubaiToday, longDay, minutesText } from '@workforce/validation';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
 import { ClockForThem } from '../../components/clock-for-them';
@@ -17,7 +17,8 @@ export default function Attendance() {
   const { profile } = useAuth();
   const fixer = profile?.role === 'owner' || profile?.role === 'operations';
   const seesHours = !!profile && ['owner', 'operations', 'accountant'].includes(profile.role);
-  const [date, setDate] = useState(dubaiToday());
+  const params = useLocalSearchParams<{ date?: string }>();
+  const [date, setDate] = useState(params.date && params.date <= dubaiToday() ? params.date : dubaiToday());
   const [hotels, setHotels] = useState<AttendanceHotel[] | null>(null);
   const [problems, setProblems] = useState<AttendanceProblem[]>([]);
   const [kind, setKind] = useState<AttendanceProblemKind | null>(null);

@@ -22,8 +22,9 @@ function MessageInner() {
   const [hotels, setHotels] = useState<Hotel[]>([]);
   const [jobIds, setJobIds] = useState<Set<string>>(new Set());
   const [hotelIds, setHotelIds] = useState<Set<string>>(new Set());
-  const [title, setTitle] = useState('');
-  const [body, setBody] = useState('');
+  // Today can bring words that are already written.
+  const [title, setTitle] = useState((params.get('title') ?? '').slice(0, 80));
+  const [body, setBody] = useState((params.get('body') ?? '').slice(0, 1000));
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok?: string; error?: string }>({});
   const [past, setPast] = useState<MessageRead[]>([]);

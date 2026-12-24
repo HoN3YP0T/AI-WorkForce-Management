@@ -1,5 +1,6 @@
 'use client';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import writeXlsxFile from 'write-excel-file/browser';
 import {
   attendanceDay, attendanceRange, listCorrections, listHotels, listSignoffs, listSupervisorHotels,
@@ -46,12 +47,14 @@ function StateBadge({ row }: { row: Row }) {
   return <span className="badge good">On time</span>;
 }
 
-export default function AttendancePage() {
+function AttendanceInner() {
   const p = useProfile();
+  const params = useSearchParams();
   const fixer = can(p, 'owner', 'operations');
   const [hotels, setHotels] = useState<Hotel[]>([]);
   const [hotelId, setHotelId] = useState<string>('');
-  const [date, setDate] = useState(dubaiToday());
+  const day = params.get('date') ?? '';
+  const [date, setDate] = useState(/^\d{4}-\d{2}-\d{2}$/.test(day) && day <= dubaiToday() ? day : dubaiToday());
   const [rows, setRows] = useState<Row[] | null>(null);
   const [signoffs, setSignoffs] = useState<Signoff[]>([]);
   const [fixing, setFixing] = useState<Fixing | null>(null);
@@ -70,10 +73,10 @@ export default function AttendancePage() {
         h = h.filter((x) => mine.has(x.id));
       }
       setHotels(h);
-      const asked = new URLSearchParams(window.location.search).get('hotel');
+      const asked = params.get('hotel');
       setHotelId(h.some((x) => x.id === asked) ? asked! : h.length > 1 ? '' : h[0]?.id ?? ''); // several hotels: start on all of them
     })().catch((e) => setMsg({ error: e.message }));
-  }, [p]);
+  }, [p, params]);
 
   const load = useCallback(async () => {
     if (!hotelId) return;
@@ -267,4 +270,8 @@ export default function AttendancePage() {
         onDone={() => { setMsg({ ok: 'Corrected. The reason is kept in the change history.' }); load().catch(() => {}); }} />}
     </>
   );
+}
+
+export default function AttendancePage() {
+  return <Suspense fallback={<p className="muted">Loading</p>}><AttendanceInner /></Suspense>;
 }
