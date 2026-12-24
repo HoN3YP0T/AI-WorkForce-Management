@@ -14,7 +14,7 @@ const ALL: Role[] = ['owner', 'hr', 'operations', 'accountant', 'supervisor'];
 const OFFICE: Role[] = ['owner', 'hr', 'operations', 'accountant'];
 
 // Version 1 menu (Phases 1 to 4), in groups (the groups show in the Workspace look).
-// Billing and Reports are Version 2 and are not shown. Settings opens on "Look and dark mode" for roles that can't change pay rules.
+// Settings opens on "Look and dark mode" for roles that can't change pay rules.
 type Item = { href: string; label: string; icon: string; roles: Role[]; match?: string };
 const GROUPS: { name: string; items: Item[] }[] = [
   { name: 'Today', items: [
@@ -29,6 +29,7 @@ const GROUPS: { name: string; items: Item[] }[] = [
   ] },
   { name: 'Money', items: [
     { href: '/payroll', label: 'Payroll', icon: ICON.pay, roles: ['owner', 'accountant'] },
+    { href: '/invoices', label: 'Invoices', icon: ICON.invoice, roles: ['owner', 'accountant'] },
     { href: '/reports/hotel', label: 'Hotel report', icon: ICON.doc, roles: ALL, match: '/reports' },
   ] },
   { name: 'Setup', items: [

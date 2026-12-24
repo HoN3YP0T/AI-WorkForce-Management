@@ -366,3 +366,31 @@ table.list input[type="checkbox"] { width: 20px; height: 20px; accent-color: var
   table.ready td:nth-child(5) { grid-column: 3; grid-row: 1; }
   table.ready td[colspan] { grid-column: 1 / -1; grid-row: auto; }
 }
+
+/* ---------- Invoices ---------- */
+table.rates input, table.rates select { min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--input); color: var(--text); font: 500 16px var(--font-body); }
+table.rates td { vertical-align: middle; }
+.invoice { max-width: 940px; padding: 36px 40px; }
+.invoice header { display: flex; justify-content: space-between; gap: 32px; flex-wrap: wrap; margin-bottom: 28px; }
+.invoice header p, .invoice section p { margin: 6px 0 0; color: var(--text2); line-height: 1.5; }
+.invoice .from { font: 700 22px var(--font-head); }
+.invoice h2 { font-size: 28px; margin-bottom: 10px; }
+.invoice dl { display: grid; grid-template-columns: auto auto; gap: 4px 20px; margin: 0; }
+.invoice dt { color: var(--text2); }
+.invoice dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.invoice section { margin-bottom: 22px; }
+.invoice section b { display: block; font-size: 18px; margin-top: 4px; }
+.invoice table.list td:first-child, .invoice table.list th:first-child { padding-left: 0; }
+.invoice table.list td:last-child, .invoice table.list th:last-child { padding-right: 0; }
+.invoice .sums { margin: 18px 0 0 auto; border-collapse: collapse; min-width: 320px; }
+.invoice .sums td { padding: 7px 0; }
+.invoice .sums td:last-child { text-align: right; font-variant-numeric: tabular-nums; padding-left: 32px; }
+.invoice .sums .total td { font-weight: 700; font-size: 20px; border-top: 2px solid var(--line); padding-top: 12px; }
+.invoice footer { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--text2); }
+@media (max-width: 860px) { .invoice { padding: 22px 18px; } .invoice .sums { min-width: 0; width: 100%; } }
+@media print {
+  /* An invoice is always printed dark on white, also from dark mode. */
+  .invoice { --text: #10201C; --text2: #44544F; --line: #CBD5D1; --card: #fff; max-width: none; border: 0 !important; padding: 0; background: #fff; color: #10201C; }
+  .invoice .scroll { overflow: visible; }
+  .invoice tr, .invoice .sums, .invoice footer { break-inside: avoid; }
+}

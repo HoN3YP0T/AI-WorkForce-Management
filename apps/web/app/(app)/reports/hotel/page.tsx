@@ -1,26 +1,26 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
 import { hotelMonthCsv, hotelMonthReport, listHotels, type Hotel, type HotelMonthRow } from '@workforce/api';
-import { dubaiToday } from '@workforce/validation';
+import { monthParam, monthTitle, shiftMonth, thisMonth } from '@/lib/months';
 import { supabase } from '@/lib/supabase';
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const shiftMonth = (m: string, by: number) => {
-  const [y, mo] = m.split('-').map(Number);
-  const d = new Date(Date.UTC(y!, mo! - 1 + by, 1));
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-01`;
-};
 const h = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
 
 /** Hotel month report: who worked at a hotel, hours, overtime, late and missed. Excel (CSV) and print to PDF. */
 export default function HotelReportPage() {
+  return <Suspense><Report /></Suspense>;
+}
+
+function Report() {
+  const params = useSearchParams();
   const [hotels, setHotels] = useState<Hotel[]>([]);
   const [hotelId, setHotelId] = useState('');
-  const [month, setMonth] = useState(`${dubaiToday().slice(0, 7)}-01`);
+  const [month, setMonth] = useState(monthParam(params.get('month'), thisMonth()));
   const [rows, setRows] = useState<HotelMonthRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => { listHotels(supabase(), { activeOnly: true }).then((x) => { setHotels(x); setHotelId(x[0]?.id ?? ''); }).catch((e) => setError(e.message)); }, []);
+  useEffect(() => { listHotels(supabase(), { activeOnly: true }).then((x) => { setHotels(x); setHotelId((x.find((y) => y.id === params.get('hotel')) ?? x[0])?.id ?? ''); }).catch((e) => setError(e.message)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!hotelId) return;
     setRows(null);
@@ -29,7 +29,7 @@ export default function HotelReportPage() {
   }, [hotelId, month]);
 
   const hotel = hotels.find((x) => x.id === hotelId);
-  const monthName = `${MONTHS[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`;
+  const monthName = monthTitle(month);
   const t = (rows ?? []).reduce((a, r) => ({ du: a.du + r.duties, d: a.d + r.days_worked, m: a.m + r.worked_minutes, o: a.o + r.overtime_minutes, l: a.l + r.late_count, x: a.x + r.missed }), { du: 0, d: 0, m: 0, o: 0, l: 0, x: 0 });
   const download = () => {
     if (!rows || !hotel) return;

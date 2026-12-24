@@ -6,6 +6,7 @@ export const ICON = {
   staff: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 11a3 3 0 1 0 0-6M22 21a6 6 0 0 0-4-5.6',
   inbox: 'M4 4h16v12h-5l-3 3-3-3H4z',
   pay: 'M3 7h18v12H3zM3 7l3-3h12l3 3M16 13h2',
+  invoice: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
   hotel: 'M5 21V4h10v17M15 9h4v12M8 8h4M8 12h4M8 16h4M3 21h18',
   doc: 'M7 3h7l5 5v13H7zM14 3v5h5',
   set: 'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M14 4v4M8 10v4M16 16v4',
