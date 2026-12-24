@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getMyProfile, needsSecondStep, type Profile } from '@workforce/api';
 import type { Role } from '@workforce/validation';
+import { SkyPage } from '@/components/sky-page';
 import { supabase } from '@/lib/supabase';
 
 const Ctx = createContext<Profile | null>(null);
@@ -37,7 +38,7 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
 
   if (problem)
     return (
-      <div className="center">
+      <SkyPage>
         <div className="card narrow">
           <h2>Workforce Ops</h2>
           <p>{problem}</p>
@@ -45,7 +46,7 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
             Log out
           </button>
         </div>
-      </div>
+      </SkyPage>
     );
   if (!profile) return <div className="center muted">Loading</div>;
   return <Ctx.Provider value={profile}>{children}</Ctx.Provider>;

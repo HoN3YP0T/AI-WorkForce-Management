@@ -6,7 +6,8 @@ import {
   type ControlMissing, type ControlRoom, type HotelToday, type RequestCounts, type TodayTotals,
 } from '@workforce/api';
 import { DOC_LABELS, WEEKDAY_SHORT, dubaiTime, dubaiToday, formatDate, isoWeekday, longDay, minutesText, type DocType } from '@workforce/validation';
-import { CoverageChart } from '@/components/coverage-chart';
+import { CityChart, CityKey, HourRead } from '@/components/city-chart';
+import { Av } from '@/components/person';
 import { Replace } from '@/components/replace';
 import { can, useProfile } from '@/components/session';
 import { supabase } from '@/lib/supabase';
@@ -27,6 +28,7 @@ export default function TodayPage() {
   const [all, setAll] = useState(false);
   const [msg, setMsg] = useState<{ error?: string; ok?: string }>({});
   const [busy, setBusy] = useState(false);
+  const [hour, setHour] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     const db = supabase();
@@ -55,6 +57,7 @@ export default function TodayPage() {
   const next = c.days.find((d) => d.date > today && d.sent > 0);
   const unseen = next ? next.sent - next.confirmed : 0;
   const nowHour = Number(dubaiTime(new Date()).slice(0, 2));
+  const now = c.date === today ? nowHour : null;
   // Urgent things first: people who are not there, then empty places by start time.
   const queue: ({ kind: 'person'; m: ControlMissing } | { kind: 'empty'; x: (typeof empty)[number] })[] = [
     ...gone.map((m) => ({ kind: 'person' as const, m })), ...empty.map((x) => ({ kind: 'empty' as const, x }))];
@@ -70,42 +73,46 @@ export default function TodayPage() {
 
   return (
     <>
-      <div className="head">
-        <div><h1>Today</h1><p>{longDay(today)}, {dubaiTime(c.at)} <span className="live">Live</span></p></div>
-        <div className="row">
-          {plans && <Link className="btn plain" href="/roster/give">Give a duty</Link>}
-          {plans && <Link className="btn primary" href="/roster/auto">Fill all empty places</Link>}
+      <section className="city">
+        <div className="head">
+          <div><h1>{greeting(nowHour)}</h1><p>{longDay(today)}, {dubaiTime(c.at)} <span className="live">Live</span></p></div>
+          <div className="row">
+            {plans && <Link className="btn plain" href="/roster/give">Give a duty</Link>}
+            {plans && <Link className="btn primary" href="/roster/auto">Fill all empty places</Link>}
+          </div>
         </div>
-      </div>
+        <div className="view">
+          <div className="lead">
+            <b>{c.on_shift.toLocaleString('en-US')}</b><span>people at work now</span>
+            <dl>
+              <div title={`${c.filled} of ${c.needed} places`}><dt>filled today</dt><dd>{pct}%</dd></div>
+              <div><dt>start later</dt><dd>{c.start_later}</dd></div>
+              <div><dt>came late</dt><dd>{c.late}</dd></div>
+              <div className={gone.length ? 'alert' : ''}><dt>not there</dt><dd>{gone.length}</dd></div>
+            </dl>
+          </div>
+          <CityChart hours={c.hours} nowHour={now} at={hour} onAt={setHour} />
+        </div>
+        <HourRead hours={c.hours} nowHour={now} at={hour} />
+      </section>
+      <CityKey />
       {msg.error && <p className="error" role="alert">{msg.error}</p>}
       {msg.ok && <p className="ok" role="status">✓ {msg.ok}</p>}
-
-      <section className="control">
-        <div className="nums">
-          <div className="lead"><b>{c.on_shift.toLocaleString('en-US')}</b><span>people at work now</span></div>
-          <dl>
-            <div><dt>Places filled today</dt><dd>{pct}% <small>{c.filled} of {c.needed}</small></dd></div>
-            <div><dt>Start later</dt><dd>{c.start_later}</dd></div>
-            <div><dt>Came late</dt><dd>{c.late}</dd></div>
-            <div className={gone.length ? 'alert' : ''}><dt>Not there</dt><dd>{gone.length}{covered.length > 0 && <small> and {covered.length} replaced</small>}</dd></div>
-          </dl>
-        </div>
-        <CoverageChart hours={c.hours} nowHour={c.date === today ? nowHour : null} />
-      </section>
 
       <div className="split">
         <section className="card queue">
           <div className="cardhead">
             <div><h2>{queue.length ? `${queue.length} ${queue.length === 1 ? 'thing needs' : 'things need'} someone` : 'Nothing needs you now'}</h2>
-              <p className="muted">{gone.length} not there, {emptyPlaces} empty places today and tomorrow</p></div>
+              <p className="muted">{gone.length} not there{covered.length > 0 ? ` and ${covered.length} replaced` : ''}, {emptyPlaces} empty places today and tomorrow</p></div>
           </div>
           {queue.length === 0 && <p className="allgood">✓ Every place is filled and everyone due is in.</p>}
           <ul>
             {shown.map((q) => (q.kind === 'person' ? (
               <Fragment key={q.m.duty_id}>
                 <li className={open === q.m.duty_id ? 'open' : ''}>
-                  <span className="tagline warn">{q.m.report === 'cannot_come' ? 'Cannot come' : q.m.report === 'late' ? `Late, ${q.m.report_minutes} min` : `${minutesText(q.m.minutes_late)} late`}</span>
+                  <Av name={q.m.full_name} />
                   <span className="mid"><b>{q.m.full_name}</b><span className="muted">{q.m.job_role}, {q.m.hotel_short}, {dubaiTime(q.m.starts_at)} to {dubaiTime(q.m.ends_at)}{q.m.report_note ? `. "${q.m.report_note}"` : ''}</span></span>
+                  <span className="tagline warn">{q.m.report === 'cannot_come' ? 'Cannot come' : q.m.report === 'late' ? `Late, ${q.m.report_minutes} min` : `${minutesText(q.m.minutes_late)} late`}</span>
                   <a className="btn quiet" href={`tel:${q.m.phone.replace(/\s/g, '')}`}>Call</a>
                   {plans && <button className="btn dark" aria-expanded={open === q.m.duty_id} onClick={() => setOpen(open === q.m.duty_id ? null : q.m.duty_id)}>{open === q.m.duty_id ? 'Close' : 'Replace'}</button>}
                 </li>
@@ -113,8 +120,8 @@ export default function TodayPage() {
               </Fragment>
             ) : (
               <li key={q.x.hotel_id}>
-                <span className="tagline">{q.x.missing} empty</span>
-                <span className="mid"><b>{q.x.hotel_short}</b><span className="muted">{q.x.list.slice(0, 3).map((y) => `${y.missing} ${y.job_role.toLowerCase()}, ${y.work_date === today ? '' : 'tomorrow '}${dubaiTime(y.starts_at)}`).join('. ')}{q.x.list.length > 3 ? `. ${q.x.list.length - 3} more shifts` : ''}</span></span>
+                <span className="av coral">{q.x.missing}</span>
+                <span className="mid"><b>{q.x.missing} empty at {q.x.hotel_short}</b><span className="muted">{q.x.list.slice(0, 3).map((y) => `${y.missing} ${y.job_role.toLowerCase()}, ${y.work_date === today ? '' : 'tomorrow '}${dubaiTime(y.starts_at)}`).join('. ')}{q.x.list.length > 3 ? `. ${q.x.list.length - 3} more shifts` : ''}</span></span>
                 {plans && <Link className="btn dark" href={`/roster/auto?hotel=${q.x.hotel_id}&from=${today}&days=2`}>Fill</Link>}
               </li>
             )))}
@@ -180,4 +187,5 @@ export default function TodayPage() {
   );
 }
 
+const greeting = (h: number) => (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening');
 const gap = (h: HotelToday) => Math.max(0, h.posts_needed - h.posts_filled);

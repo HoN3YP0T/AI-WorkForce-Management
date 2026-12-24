@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { friendlyError } from '@workforce/api';
 import { emailSchema } from '@workforce/validation';
 import { Field, FormMessage, formObject } from '@/components/ui';
+import { SkyPage } from '@/components/sky-page';
 import { supabase } from '@/lib/supabase';
 
 type Mode = 'login' | 'create' | 'forgot';
@@ -50,7 +51,7 @@ function LoginForm() {
   }
 
   return (
-    <div className="center">
+    <SkyPage>
       <form className="card narrow" onSubmit={submit} style={{ display: 'grid', gap: 16 }}>
         <img src="/workforce-ops-icon.svg" alt="" aria-hidden="true" width={64} height={64} style={{ borderRadius: 18, marginBottom: 12 }} />
         <h1 style={{ fontSize: 32 }}>Workforce Ops</h1>
@@ -74,7 +75,7 @@ function LoginForm() {
           )}
         </div>
       </form>
-    </div>
+    </SkyPage>
   );
 }
 

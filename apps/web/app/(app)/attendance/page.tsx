@@ -153,9 +153,9 @@ export default function AttendancePage() {
       {hotelId && <>
       <div className="stats">
         <div className="stat dark"><div className="label">Clocked in</div><div className="big">{counts.in}</div><div className="sub">{counts.late} late</div></div>
-        <div className="stat"><div className="label">Not arrived</div><div className="big">{counts.missing}</div><div className="sub">After the start time</div></div>
+        <div className={`stat ${counts.missing ? 'bad' : 'good'}`}><div className="label">Not arrived</div><div className="big">{counts.missing}</div><div className="sub">After the start time</div></div>
         <div className="stat"><div className="label">Start later</div><div className="big">{counts.later}</div><div className="sub">Duty not started yet</div></div>
-        <div className="stat">
+        <div className="stat violet">
           <div className="label">Signed off by the hotel</div>
           <div className="big" style={{ fontSize: 28 }}>{lastSigned ? `Up to ${formatDate(lastSigned).replace(/ \d{4}$/, '')}` : 'Not yet'}</div>
           {(fixer || p.role === 'supervisor') && hotelId && (!lastSigned || lastSigned < yesterday) && (
@@ -229,7 +229,7 @@ export default function AttendancePage() {
 
       {open && (
         <>
-          <div className="back" style={{ background: 'rgba(16,32,28,0.3)' }} onClick={() => setOpen(null)} />
+          <div className="back" style={{ background: 'rgba(11,21,80,0.35)' }} onClick={() => setOpen(null)} />
           <div className="pop" style={{ left: '50%', top: '12%', transform: 'translateX(-50%)', width: 480, maxHeight: '76vh', overflowY: 'auto' }}>
             <h3>{open.full_name}: location during shift</h3>
             <p className="muted" style={{ marginTop: 0 }}>

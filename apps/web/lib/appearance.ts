@@ -7,14 +7,14 @@ export type Look = 'side' | 'top' | 'workspace';
 export type Theme = 'system' | 'light' | 'dark';
 
 export const LOOKS: { value: Look; label: string; note: string }[] = [
-  { value: 'side', label: 'Green side menu', note: 'Dark green menu on the left with icons.' },
+  { value: 'side', label: 'Side menu', note: 'Menu on the left with icons.' },
   { value: 'top', label: 'Floating top menu', note: 'A pill menu across the top, like the apps.' },
   { value: 'workspace', label: 'Workspace', note: 'Menu in groups, with a Needs you panel on the right.' },
 ];
 export const THEMES: { value: Theme; label: string; note: string }[] = [
   { value: 'system', label: 'Same as this device', note: 'Follows the light or dark setting of this computer or phone.' },
   { value: 'light', label: 'Light', note: 'Always light.' },
-  { value: 'dark', label: 'Dark', note: 'Always dark.' },
+  { value: 'dark', label: 'Dark', note: 'Always dark, with the city lit up at night.' },
 ];
 
 const LOOK_KEY = 'workforce.look';

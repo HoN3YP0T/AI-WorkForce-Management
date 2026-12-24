@@ -7,8 +7,8 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#EEF2F0' },
-    { media: '(prefers-color-scheme: dark)', color: '#08110F' },
+    { media: '(prefers-color-scheme: light)', color: '#1746FF' },
+    { media: '(prefers-color-scheme: dark)', color: '#0B1550' },
   ],
 };
 
@@ -22,7 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Hanken+Grotesk:wght@400;500;600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800;900&display=swap"
         />
       </head>
       <body>{children}</body>

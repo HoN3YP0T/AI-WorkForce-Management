@@ -85,7 +85,7 @@ export default function HotelPage() {
       <div className="stats">
         <div className="stat dark"><div className="label">Posts per day (most)</div><div className="big">{perDay}</div><div className="sub">Across {posts.length} post types</div></div>
         <div className="stat"><div className="label">Contact</div><div className="big" style={{ fontSize: 24 }}>{h.contact_name ?? '—'}</div><div className="sub">{h.contact_phone ?? ''}</div></div>
-        <div className="stat"><div className="label">Clock-in place</div><div className="big" style={{ fontSize: 24 }}>{h.lat.toFixed(4)}, {h.lng.toFixed(4)}</div><div className="sub">Staff must be within {h.clock_radius_m} m</div></div>
+        <div className="stat violet"><div className="label">Clock-in place</div><div className="big" style={{ fontSize: 24 }}>{h.lat.toFixed(4)}, {h.lng.toFixed(4)}</div><div className="sub">Staff must be within {h.clock_radius_m} m</div></div>
       </div>
 
       <div className="card">

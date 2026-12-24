@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { listHotels, staffPage, type Hotel } from '@workforce/api';
 import type { Role } from '@workforce/validation';
 import { ICON, Icon } from '@/components/icon';
-import { initials } from '@/components/person';
+import { Av } from '@/components/person';
 import { supabase } from '@/lib/supabase';
 
 type Hit = { key: string; href: string; title: string; sub: string; icon?: string; name?: string };
@@ -80,7 +80,7 @@ export function Find({ role }: { role: Role }) {
       <button className="findbtn" onClick={show} aria-label="Find a person, hotel or task">
         <Icon d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4" /><span>Find anything</span><kbd>Ctrl K</kbd>
       </button>
-      <dialog ref={box} className="find" aria-label="Find" onClose={() => setOpen(false)} onClick={(e) => { if (e.target === box.current) setOpen(false); }}>
+      <dialog ref={box} className="finder" aria-label="Find" onClose={() => setOpen(false)} onClick={(e) => { if (e.target === box.current) setOpen(false); }}>
         {open && (
           <div>
             <input autoFocus value={q} placeholder="Name, staff no, phone, hotel or task" aria-label="Find" role="combobox" aria-expanded="true" aria-controls="find-list" aria-activedescendant={all[on] ? `find-${on}` : undefined}
@@ -98,7 +98,7 @@ export function Find({ role }: { role: Role }) {
                     const i = all.indexOf(h);
                     return (
                       <button key={h.key} id={`find-${i}`} role="option" aria-selected={i === on} tabIndex={-1} className={i === on ? 'on' : ''} onMouseMove={() => i !== on && setAt(i)} onClick={() => go(h)}>
-                        <span className="av" aria-hidden="true">{h.name ? initials(h.name) : <Icon d={h.icon!} />}</span>
+                        {h.name ? <Av name={h.name} /> : <span className="av blue" aria-hidden="true"><Icon d={h.icon!} /></span>}
                         <span><b>{h.title}</b><span className="sub">{h.sub}</span></span>
                       </button>
                     );

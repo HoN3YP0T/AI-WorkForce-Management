@@ -16,7 +16,7 @@ export function CorrectTime({ fixing, onClose, onError, onDone }: {
   const { duty, field } = fixing;
   return (
     <>
-      <div className="back" style={{ background: 'rgba(16,32,28,0.3)' }} onClick={onClose} />
+      <div className="back" style={{ background: 'rgba(11,21,80,0.35)' }} onClick={onClose} />
       <form className="pop" style={{ left: '50%', top: '25%', transform: 'translateX(-50%)', width: 420 }} onSubmit={async (e) => {
         e.preventDefault();
         const fd = new FormData(e.currentTarget);

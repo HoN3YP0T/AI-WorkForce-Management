@@ -13,6 +13,7 @@ import {
 import { can, useProfile } from '@/components/session';
 import { DateText, ExpiryBadge, Field, FormMessage, Select, firstIssue, formObject } from '@/components/ui';
 import { StaffRequestSections } from '@/components/staff-requests';
+import { Av } from '@/components/person';
 import { StaffPaySection } from '@/components/staff-pay';
 import { supabase } from '@/lib/supabase';
 
@@ -57,8 +58,7 @@ export default function StaffRecordPage() {
           <div className="row" style={{ alignItems: 'center', gap: 14 }}>
             {photo
               ? <img src={photo} alt={`ID photo of ${e.full_name}`} style={{ width: 64, height: 64, borderRadius: 16, objectFit: 'cover' }} />
-              : <div aria-hidden="true" style={{ width: 64, height: 64, borderRadius: 16, background: 'var(--main)', color: 'var(--highlight)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 22 }}>
-                  {e.full_name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase()}</div>}
+              : <Av name={e.full_name} size={64} />}
             <h1>{e.full_name}</h1>
           </div>
           <p>{e.job_roles?.name}, ID {e.staff_no}, joined <DateText value={e.joined_on} />{e.status === 'left' && <> · <span className="warn">Left on <DateText value={e.left_on} /></span></>}</p>

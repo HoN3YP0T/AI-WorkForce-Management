@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { coverDuty, coverOptions, coverStart, type ControlMissing, type CoverOption } from '@workforce/api';
 import { dubaiTime } from '@workforce/validation';
 import { supabase } from '@/lib/supabase';
-import { initials } from '@/components/person';
+import { Av } from '@/components/person';
 
 
 /** The best free people for someone's shift. One tap gives them the duty and tells them. */
@@ -29,7 +29,7 @@ export function Replace({ m, onDone }: { m: ControlMissing; onDone: (text: strin
         <ul>
           {list.map((c, i) => (
             <li key={c.employee_id}>
-              <span className="av">{initials(c.full_name)}</span>
+              <Av name={c.full_name} />
               <span className="mid"><b>{c.full_name}{i === 0 && <span className="badge good">Best</span>}</b>
                 <span className="muted">{c.times_at_hotel ? `Knows ${m.hotel_short}, ${c.times_at_hotel} ${c.times_at_hotel === 1 ? 'shift' : 'shifts'}` : `First time at ${m.hotel_short}`}. {Math.round(c.week_minutes / 60)} h this week</span></span>
               <a className="btn quiet" href={`tel:${c.phone.replace(/\s/g, '')}`}>Call</a>

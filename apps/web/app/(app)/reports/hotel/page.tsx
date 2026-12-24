@@ -65,8 +65,8 @@ function Report() {
       <div className="stats4">
         <div className="stat dark"><div className="label">Hours worked</div><div className="big">{h(t.m)}</div><div className="sub">{`${t.d} of ${t.du} days worked`}</div></div>
         <div className="stat"><div className="label">Overtime</div><div className="big">{h(t.o)}</div></div>
-        <div className="stat"><div className="label">Times late</div><div className="big">{t.l}</div></div>
-        <div className="stat"><div className="label">Missed</div><div className={`big${t.x ? ' warn' : ''}`}>{t.x}</div></div>
+        <div className="stat sun"><div className="label">Times late</div><div className="big">{t.l}</div></div>
+        <div className={`stat ${t.x ? 'bad' : 'good'}`}><div className="label">Missed</div><div className="big">{t.x}</div></div>
       </div>
       <div className="card table-card scroll">
         <table className="list">

@@ -299,12 +299,13 @@ function RosterInner({ hotels }: { hotels: Hotel[] }) {
       </div>
 
       <div className="legend">
-        <span><i style={{ background: 'var(--quiet)' }} />Morning</span>
+        <span><i style={{ background: 'var(--leave-bg)' }} />Morning</span>
         <span><i style={{ background: 'var(--main)' }} />Evening</span>
-        <span><i style={{ background: 'var(--night)', border: '1px solid var(--line)' }} />Night</span>
+        <span><i style={{ background: '#0B1550', border: '1px solid var(--line)' }} />Night</span>
+        <span><i style={{ background: 'var(--violet-soft)' }} />On leave</span>
         <span><i style={{ background: 'var(--card)', border: '1.5px solid var(--disabled)' }} />Other hotel</span>
         <span><i style={{ background: 'var(--warning-soft)' }} />Empty post</span>
-        <span><i style={{ background: 'var(--quiet)', outline: '2px dashed var(--highlight)', outlineOffset: -3 }} />Not sent yet</span>
+        <span><i style={{ background: 'var(--quiet)', outline: '2px dashed var(--accent)', outlineOffset: -3 }} />Not sent yet</span>
       </div>
       {edit && <p className="muted" style={{ marginTop: 12 }}>Click a day to give a duty or change it. Drag a duty to another day or person to move it.</p>}
 
@@ -372,7 +373,7 @@ function RosterInner({ hotels }: { hotels: Hotel[] }) {
       )}
       {override && (
         <>
-          <div className="back" style={{ background: 'rgba(16,32,28,0.3)' }} />
+          <div className="back" style={{ background: 'rgba(11,21,80,0.35)' }} />
           <form className="pop" style={{ left: '50%', top: '30%', transform: 'translateX(-50%)', width: 420 }}
             onSubmit={async (e) => {
               e.preventDefault();

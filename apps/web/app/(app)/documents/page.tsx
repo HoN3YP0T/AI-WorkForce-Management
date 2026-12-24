@@ -31,8 +31,8 @@ export default function DocumentsPage() {
         <div><h1>Documents to renew</h1><p>Alerts go to HR, the owner and the staff member at 90, 60, 30 and 7 days.</p></div>
       </div>
       <div className="stats">
-        <div className="stat dark"><div className="label">Expired</div><div className="big">{data?.expired ?? '–'}</div><div className="sub">Cannot be given duties</div></div>
-        <div className="stat"><div className="label">Within 30 days</div><div className="big">{data?.in_30 ?? '–'}</div><div className="sub">Renew now</div></div>
+        <div className={`stat ${data?.expired ? 'bad' : 'good'}`}><div className="label">Expired</div><div className="big">{data?.expired ?? '–'}</div><div className="sub">Cannot be given duties</div></div>
+        <div className="stat sun"><div className="label">Within 30 days</div><div className="big">{data?.in_30 ?? '–'}</div><div className="sub">Renew now</div></div>
         {within > 30 && <div className="stat"><div className="label">31 to {within} days</div><div className="big">{data?.later ?? '–'}</div><div className="sub">Plan ahead</div></div>}
       </div>
       <div className="card">

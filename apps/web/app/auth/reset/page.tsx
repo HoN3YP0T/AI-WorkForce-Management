@@ -2,6 +2,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Field, FormMessage, formObject } from '@/components/ui';
+import { SkyPage } from '@/components/sky-page';
 import { supabase } from '@/lib/supabase';
 
 function ResetForm() {
@@ -35,7 +36,7 @@ function ResetForm() {
     router.replace('/staff');
   }
   return (
-    <div className="center">
+    <SkyPage>
       <form className="card narrow" onSubmit={submit} style={{ display: 'grid', gap: 16 }}>
         <h2>Set a new password</h2>
         <Field label="New password" name="password" type="password" autoComplete="new-password" required />
@@ -43,7 +44,7 @@ function ResetForm() {
         <FormMessage error={error} />
         <button className="btn dark" disabled={!ready}>Save password</button>
       </form>
-    </div>
+    </SkyPage>
   );
 }
 

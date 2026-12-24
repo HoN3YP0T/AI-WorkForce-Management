@@ -8,7 +8,7 @@ import {
 } from '@workforce/api';
 import { WEEKDAY_SHORT, addDays, dubaiToday, isoWeekday } from '@workforce/validation';
 import { can, useProfile } from '@/components/session';
-import { initials } from '@/components/person';
+import { Av } from '@/components/person';
 import { supabase } from '@/lib/supabase';
 
 const dayLabel = (d: string, today: string) =>
@@ -131,7 +131,7 @@ function QuickInner() {
           </div>
           <h2 style={{ marginTop: 18 }}>Which shift</h2>
           <div className="pickrow">
-            {hotelShifts.map((x) => <button key={x.id} className={x.id === shiftId ? 'on lime' : ''} aria-pressed={x.id === shiftId} onClick={() => { setShiftId(x.id); setPeople(null); }}>
+            {hotelShifts.map((x) => <button key={x.id} className={x.id === shiftId ? 'on soft' : ''} aria-pressed={x.id === shiftId} onClick={() => { setShiftId(x.id); setPeople(null); }}>
               {x.name} <span className="muted small">{x.start_time.slice(0, 5)}–{x.end_time.slice(0, 5)}</span></button>)}
           </div>
           <h2 style={{ marginTop: 18 }}>How many people</h2>
@@ -180,7 +180,7 @@ function QuickInner() {
                         <label key={x.employee_id} className={`pick${x.blocked ? ' blocked' : ''}`}>
                           <input type="checkbox" checked={on} disabled={x.blocked}
                             onChange={() => setPicked((s) => { const n = new Set(s); if (n.has(x.employee_id)) n.delete(x.employee_id); else n.add(x.employee_id); return n; })} />
-                          <span className="av">{initials(x.full_name)}</span>
+                          <Av name={x.full_name} />
                           <span style={{ flex: 1 }}><b>{x.full_name}</b>
                             <span className={warn ? 'warn small' : 'muted small'} style={{ display: 'block' }}>
                               {(!x.free_all_days && !x.problems.length ? 'Already works one of these days' : x.reason) + ` · ${Math.round(x.week_minutes / 60)} h this week`}</span></span>

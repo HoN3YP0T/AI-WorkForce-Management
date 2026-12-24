@@ -68,9 +68,9 @@ export function AttendanceAll({ date, onHotel }: { date: string; onHotel: (id: s
     <>
       <div className="stats">
         <div className="stat dark"><div className="label">Clocked in</div><div className="big">{sum('clocked_in').toLocaleString('en-US')} <small>of {sum('duties').toLocaleString('en-US')}</small></div><div className="sub">{count.late} late</div></div>
-        <div className="stat"><div className="label">Not arrived</div><div className="big">{count.not_arrived}</div><div className="sub">{count.absent ? `${count.absent} absent` : 'After the start time'}</div></div>
+        <div className={`stat ${count.not_arrived ? 'bad' : 'good'}`}><div className="label">Not arrived</div><div className="big">{count.not_arrived}</div><div className="sub">{count.absent ? `${count.absent} absent` : 'After the start time'}</div></div>
         <div className="stat"><div className="label">Start later</div><div className="big">{sum('start_later')}</div><div className="sub">Duty not started yet</div></div>
-        <div className="stat">
+        <div className="stat violet">
           <div className="label">Signed off up to yesterday</div>
           <div className="big">{hotels.length - unsigned.length} <small>of {hotels.length}</small></div>
           {fixer && unsigned.length > 0 && <button className="btn quiet" disabled={busy} onClick={signAll}>{busy ? 'Signing off…' : `Sign off ${unsigned.length} hotels`}</button>}

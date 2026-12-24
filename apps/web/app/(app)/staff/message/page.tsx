@@ -63,7 +63,7 @@ function MessageInner() {
         </div>
         {who === 'job' && (
           <div className="pickrow" style={{ marginTop: 12 }}>
-            {jobs.map((j) => <button key={j.id} className={jobIds.has(j.id) ? 'on lime' : ''} aria-pressed={jobIds.has(j.id)}
+            {jobs.map((j) => <button key={j.id} className={jobIds.has(j.id) ? 'on soft' : ''} aria-pressed={jobIds.has(j.id)}
               onClick={() => setJobIds((x) => { const n = new Set(x); if (n.has(j.id)) n.delete(j.id); else n.add(j.id); return n; })}>{j.name}</button>)}
           </div>
         )}

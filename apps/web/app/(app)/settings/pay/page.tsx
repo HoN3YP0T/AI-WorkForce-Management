@@ -79,7 +79,7 @@ export default function PayRulesPage() {
                       </form>
                     )}
                   </td>
-                  <td>{c ? formatDate(c.valid_from) : '—'}</td>
+                  <td style={{ whiteSpace: 'nowrap' }}>{c ? formatDate(c.valid_from) : '—'}</td>
                   {me.role === 'owner' && <td>{edit !== key && c && <button className="linklike" onClick={() => setEdit(key)}>Change</button>}</td>}
                 </tr>
               );

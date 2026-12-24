@@ -5,7 +5,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { fillPost, fillSuggestions, isPlanningLimit, listPosts, openPosts, type OpenPost, type Suggestion } from '@workforce/api';
 import { dubaiTime, dubaiToday, longDay, minutesText } from '@workforce/validation';
 import { can, useProfile } from '@/components/session';
-import { initials } from '@/components/person';
+import { Av } from '@/components/person';
 import { supabase } from '@/lib/supabase';
 
 
@@ -87,7 +87,7 @@ function FillInner() {
         return (
           <button key={s.employee_id} className={`sug${on ? ' on' : ''}${s.blocked ? ' blocked' : ''}`} disabled={s.blocked}
             aria-pressed={on} onClick={() => { setPick(s); setReason(''); }}>
-            <span className="av">{initials(s.full_name)}</span>
+            <Av name={s.full_name} />
             <span className="mid">
               <b>{s.full_name}</b>
               <span className={s.problems.length ? 'warn' : ''}>{s.problems.length ? '⚠ ' : ''}{s.reason}</span>

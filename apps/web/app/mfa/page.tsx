@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Field, FormMessage, formObject } from '@/components/ui';
+import { SkyPage } from '@/components/sky-page';
 import { supabase } from '@/lib/supabase';
 
 /** Two-step login for Owner, HR and Accountant: a 6-digit code from an authenticator app. */
@@ -38,7 +39,7 @@ export default function MfaPage() {
   }
 
   return (
-    <div className="center">
+    <SkyPage>
       <form className="card narrow" onSubmit={submit} style={{ display: 'grid', gap: 16 }}>
         <h2>Two-step login</h2>
         {qr ? (
@@ -57,6 +58,6 @@ export default function MfaPage() {
         <FormMessage error={error} />
         <button className="btn dark" disabled={!factorId}>Check code</button>
       </form>
-    </div>
+    </SkyPage>
   );
 }
