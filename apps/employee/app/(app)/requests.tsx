@@ -2,7 +2,6 @@ import { cancelMyRequest, describeMyRequest, myRequests, type MyRequest } from '
 import { strings } from '@workforce/i18n';
 import { Button, Card, Loading, Message, Screen, T, Title, supabase } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
-import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { StatusTag } from '../../lib/status';
@@ -37,7 +36,6 @@ export default function MyRequests() {
         </Card>
       ))}
       {list?.length === 0 && <T style={{ color: colors.textSecondary }}>{t.noRequests}</T>}
-      <Button label={t.back} kind="quiet" onPress={() => router.back()} />
     </Screen>
   );
 }

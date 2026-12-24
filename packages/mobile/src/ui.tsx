@@ -17,25 +17,6 @@ export function usePagePadding(extraTop = 24, extraBottom = 24) {
   return { paddingTop: Math.max(48, insets.top + extraTop), paddingBottom: insets.bottom + extraBottom };
 }
 
-export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
-  const pad = usePagePadding(32);
-  if (!scroll) return <View style={[s.screen, pad]}>{children}</View>;
-  return (
-    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={[s.screen, pad]} keyboardShouldPersistTaps="handled">
-      {children}
-    </ScrollView>
-  );
-}
-
-export function Title({ children, sub }: { children: ReactNode; sub?: ReactNode }) {
-  return (
-    <View style={{ marginBottom: space.xl }}>
-      {sub ? <T style={s.label2}>{sub}</T> : null}
-      <T style={s.title}>{children}</T>
-    </View>
-  );
-}
-
 export function T({ children, style }: { children: ReactNode; style?: TextStyle | TextStyle[] }) {
   return <Text style={[s.text, style as TextStyle]}>{children}</Text>;
 }
@@ -137,7 +118,6 @@ export function Loading() {
 
 const s = StyleSheet.create({
   screen: { padding: 20, paddingTop: 56, backgroundColor: colors.background, flexGrow: 1 },
-  title: { fontFamily: fontHead, fontSize: 30, color: colors.text, letterSpacing: -0.6, marginTop: 4 },
   label2: { fontSize: 12, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase', color: colors.textSecondary },
   text: { fontFamily: fontBody, fontSize: size.text, color: colors.text },
   card: { backgroundColor: colors.card, borderRadius: radius.card, padding: 18, marginBottom: space.l, borderWidth: 1, borderColor: colors.line },

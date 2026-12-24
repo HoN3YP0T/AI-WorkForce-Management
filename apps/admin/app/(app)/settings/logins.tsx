@@ -2,7 +2,6 @@ import { inviteStaff, listInvites, listProfiles, setProfileAccess, type Profile,
 import { Button, Card, Input, Message, Screen, T, Title, supabase, useAuth } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
 import { ROLES, ROLE_LABELS, inviteInputSchema, type Role } from '@workforce/validation';
-import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Chips } from '../../../lib/chips';
@@ -74,7 +73,6 @@ export default function Logins() {
           {invites.map((i) => <T key={i.id} style={{ color: colors.textSecondary }}>{`${i.full_name} (${i.email}), ${ROLE_LABELS[i.role]}`}</T>)}
         </Card>
       )}
-      <Button label="Back" kind="quiet" onPress={() => router.back()} />
     </Screen>
   );
 }

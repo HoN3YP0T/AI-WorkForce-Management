@@ -55,7 +55,6 @@ export default function HotelPage() {
       ))}
       {live.length === 0 && <T style={{ color: colors.textSecondary, marginBottom: 12 }}>No posts yet. Add the posts this hotel needs so they show on the roster.</T>}
       {canEdit && h.active && <Button label="Add post" onPress={() => router.push({ pathname: '/hotels/post', params: { hotel: h.id } })} />}
-      <Button label="Back" kind="quiet" onPress={() => router.back()} />
     </Screen>
   );
 }

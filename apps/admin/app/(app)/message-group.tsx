@@ -5,6 +5,7 @@ import { formatDate } from '@workforce/validation';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { HotelPicker } from '../../components/hotel-picker';
 
 type Who = 'all' | 'job' | 'hotel' | 'picked';
 
@@ -67,9 +68,7 @@ export default function MessageGroup() {
         </View>
       )}
       {who === 'hotel' && (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
-          {hotels.map((h) => chip(h.id === hotelId, h.short_name, () => setHotelId(h.id), h.id))}
-        </View>
+        <View style={{ marginTop: 12 }}><HotelPicker hotels={hotels} value={hotelId} onChange={setHotelId} /></View>
       )}
       <T style={{ fontFamily: fontSemi, color: colors.main, marginVertical: 14 }}>{`${to.length} ${to.length === 1 ? 'person' : 'people'} will get it`}</T>
       <Input label="Title" value={title} onChangeText={setTitle} maxLength={80} placeholder="for example Uniform check on Friday" />
@@ -92,7 +91,7 @@ export default function MessageGroup() {
           <SectionLabel style={{ marginTop: 18 }}>Sent before</SectionLabel>
           <ListCard>
             {past.slice(0, 10).map((m, i) => (
-              <View key={m.id} style={{ paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: colors.line }}>
+              <View key={m.id} style={{ paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: colors.line }}>
                 <T style={{ fontFamily: fontSemi }}>{m.title}</T>
                 <T style={{ color: colors.textSecondary, fontSize: 13 }}>{`${formatDate(m.created_at.slice(0, 10))} · ${m.staff_count} staff`}</T>
               </View>

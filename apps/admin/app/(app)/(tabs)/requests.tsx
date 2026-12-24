@@ -1,8 +1,8 @@
 import { decideRequest, decideShiftClaim, describeRequest, officeThreads, requestsWaiting, shiftClaimsWaiting, type ShiftClaim, type WaitingRequest } from '@workforce/api';
-import { Loading, Message, T, fontHead, supabase, useAuth } from '@workforce/mobile';
+import { DarkTitle, DarkTop, IconButton, Loading, Message, SmallButton, T, fontHead, fontSemi, supabase, useAuth } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
 import { dubaiTime, longDay } from '@workforce/validation';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
@@ -16,6 +16,7 @@ type Pending = { approve: boolean; timer: ReturnType<typeof setTimeout>; run: ()
  */
 export default function Requests() {
   const { profile } = useAuth();
+  const focused = useIsFocused();
   const isOwner = profile?.role === 'owner';
   const plans = profile?.role === 'owner' || profile?.role === 'operations';
   const [claims, setClaims] = useState<ShiftClaim[]>([]);
@@ -98,36 +99,32 @@ export default function Requests() {
   };
 
   return (
-    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={s.page} keyboardShouldPersistTaps="handled"
+    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={{ paddingBottom: 32 }} keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); setDone({}); await load(); setRefreshing(false); }} />}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 14 }}>
-        <T style={s.title}>Requests</T>
-        <T style={{ color: colors.textSecondary, fontSize: 18 }}>{`${left} waiting`}</T>
-      </View>
-      <Pressable accessibilityRole="button" onPress={() => router.push('/messages')} style={s.messages}>
-        <T style={{ fontSize: 18, fontWeight: '600', flex: 1 }}>{'💬 Messages from staff'}</T>
-        <T style={{ fontSize: 17, fontWeight: '700', color: unread ? colors.warning : colors.textSecondary }}>{unread ? `${unread} new ›` : '›'}</T>
-      </Pressable>
-      <Message error={error} />
-      {ready.length > 1 && (
-        <Pressable accessibilityRole="button" onPress={() => ready.forEach((r) => decide(r, true))} style={s.all}>
-          <View style={{ flex: 1 }}>
-            <T style={{ fontSize: 17, fontWeight: '700', color: '#fff' }}>{`Approve all ${ready.length} with no problems`}</T>
-            <T style={{ color: colors.heroText, marginTop: 2 }}>Each one can still be undone for a few seconds.</T>
+      <DarkTop focused={focused} style={{ marginBottom: 18 }}>
+        <DarkTitle title="Requests" sub={`${left} waiting`} right={<IconButton dark icon="chatbubbles-outline" label={`Messages from staff${unread ? `, ${unread} new` : ''}`} dot={unread > 0} onPress={() => router.push('/messages')} />} />
+        {ready.length > 1 && (
+          <View style={s.all}>
+            <View style={{ flex: 1 }}>
+              <T style={{ fontFamily: fontSemi, fontSize: 16, color: '#fff' }}>{`${ready.length} have no problems`}</T>
+              <T style={{ color: colors.heroText, fontSize: 14, marginTop: 2 }}>You can undo each one for a few seconds.</T>
+            </View>
+            <SmallButton kind="lime" icon="checkmark-done" label="Approve all" onPress={() => ready.forEach((r) => decide(r, true))} />
           </View>
-          <T style={{ fontSize: 22, color: colors.highlight }}>✓</T>
-        </Pressable>
-      )}
+        )}
+      </DarkTop>
+      <View style={{ paddingHorizontal: 20 }}>
+      <Message error={error} />
       {claims.length > 0 && <T style={s.section}>{`Shift requests · ${claims.filter((c) => !claimDone[c.id]).length}`}</T>}
       {claims.map((c) => (
         <View key={c.id} style={s.card}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-            <T style={{ fontSize: 20, fontWeight: '700', flex: 1 }}>{c.full_name}</T>
+            <T style={{ fontFamily: fontSemi, fontSize: 17, flex: 1 }}>{c.full_name}</T>
             <T style={{ fontFamily: fontHead, fontSize: 18 }}>{`${dubaiTime(c.starts_at)}–${dubaiTime(c.ends_at)}`}</T>
           </View>
-          <T style={{ fontSize: 17, marginTop: 6 }}>{`Asks for ${c.hotel_name}, ${c.department}, ${longDay(c.work_date)}`}</T>
+          <T style={{ fontSize: 15.5, marginTop: 5 }}>{`Asks for ${c.hotel_name}, ${c.department}, ${longDay(c.work_date)}`}</T>
           {c.note ? <T style={{ color: colors.textSecondary, marginTop: 4 }}>{`"${c.note}"`}</T> : null}
-          <T style={{ fontSize: 17, marginTop: 8, fontWeight: '600', color: c.problem ? colors.warning : colors.main }}>
+          <T style={{ fontFamily: fontSemi, fontSize: 15, marginTop: 6, color: c.problem ? colors.warning : colors.main }}>
             {c.problem ? `⚠ ${c.problem}` : c.still_missing > 0 ? `✓ Fits. ${c.still_missing} ${c.still_missing === 1 ? 'place' : 'places'} still empty` : '⚠ This shift is already full'}
           </T>
           {claimDone[c.id] ? (
@@ -135,11 +132,11 @@ export default function Requests() {
           ) : plans ? (
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
               <Pressable accessibilityRole="button" disabled={claimBusy === c.id} onPress={() => decideClaim(c, false)} style={[s.btn, { backgroundColor: colors.background }]}>
-                <T style={{ fontSize: 18, fontWeight: '700' }}>Decline</T>
+                <T style={{ fontFamily: fontSemi, fontSize: 16 }}>Decline</T>
               </Pressable>
               <Pressable accessibilityRole="button" disabled={claimBusy === c.id || c.blocked || c.still_missing === 0} onPress={() => decideClaim(c, true)}
                 style={[s.btn, { backgroundColor: c.blocked || c.still_missing === 0 ? colors.disabled : colors.main }]}>
-                <T style={{ fontSize: 18, fontWeight: '700', color: c.blocked || c.still_missing === 0 ? colors.textSecondary : '#fff' }}>Give the shift</T>
+                <T style={{ fontFamily: fontSemi, fontSize: 16, color: c.blocked || c.still_missing === 0 ? colors.textSecondary : '#fff' }}>Give the shift</T>
               </Pressable>
             </View>
           ) : <T style={{ color: colors.textSecondary, marginTop: 10 }}>The owner or operations decides this one.</T>}
@@ -156,14 +153,14 @@ export default function Requests() {
         return (
           <View key={key} style={s.card}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-              <T style={{ fontSize: 20, fontWeight: '700', flex: 1 }}>{c.name}</T>
-              <T style={{ fontFamily: fontHead, fontSize: 22 }}>{c.ask}</T>
+              <T style={{ fontFamily: fontSemi, fontSize: 17, flex: 1 }}>{c.name}</T>
+              <T style={{ fontFamily: fontHead, fontSize: 18 }}>{c.ask}</T>
             </View>
-            <T style={{ fontSize: 17, marginTop: 6 }}>{c.fact}</T>
-            <T style={{ fontSize: 17, marginTop: 8, fontWeight: '600', color: c.warn ? colors.warning : colors.main }}>{(c.warn ? '⚠ ' : '✓ ') + c.check}</T>
+            <T style={{ fontSize: 15.5, marginTop: 5 }}>{c.fact}</T>
+            <T style={{ fontFamily: fontSemi, fontSize: 15, marginTop: 6, color: c.warn ? colors.warning : colors.main }}>{(c.warn ? '⚠ ' : '✓ ') + c.check}</T>
             {state ? (
               <View style={s.doneRow}>
-                <T style={{ fontSize: 18, fontWeight: '700', flex: 1 }}>{(state === 'Approved' ? '✓ ' : '✕ ') + state}</T>
+                <T style={{ fontFamily: fontSemi, fontSize: 16, flex: 1 }}>{(state === 'Approved' ? '✓ ' : '✕ ') + state}</T>
                 {pending[key] && timers.current[key] ? (
                   <Pressable accessibilityRole="button" onPress={() => undo(key)} style={s.undo}><T style={{ fontWeight: '700', fontSize: 17 }}>Undo</T></Pressable>
                 ) : null}
@@ -179,11 +176,11 @@ export default function Requests() {
                 {c.needsOverride && !isOwner && <T style={{ color: colors.textSecondary, marginTop: 8 }}>Only the owner can approve this, with a reason.</T>}
                 <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
                   <Pressable accessibilityRole="button" onPress={() => decide(r, false)} style={[s.btn, { backgroundColor: colors.background }]}>
-                    <T style={{ fontSize: 18, fontWeight: '700' }}>Decline</T>
+                    <T style={{ fontFamily: fontSemi, fontSize: 16 }}>Decline</T>
                   </Pressable>
                   <Pressable accessibilityRole="button" accessibilityState={{ disabled: !canApprove }} disabled={!canApprove} onPress={() => decide(r, true)}
                     style={[s.btn, { backgroundColor: canApprove ? colors.main : colors.disabled }]}>
-                    <T style={{ fontSize: 18, fontWeight: '700', color: canApprove ? '#fff' : colors.textSecondary }}>Approve</T>
+                    <T style={{ fontFamily: fontSemi, fontSize: 16, color: canApprove ? '#fff' : colors.textSecondary }}>Approve</T>
                   </Pressable>
                 </View>
               </>
@@ -193,19 +190,17 @@ export default function Requests() {
         );
       })}
       {rows?.length === 0 && claims.length === 0 && <T style={{ color: colors.textSecondary }}>Nothing is waiting for you.</T>}
+      </View>
     </ScrollView>
   );
 }
 
 const s = StyleSheet.create({
-  page: { padding: 20, paddingTop: 52, paddingBottom: 32, backgroundColor: colors.background, flexGrow: 1 },
-  title: { fontFamily: fontHead, fontSize: 38 },
-  card: { backgroundColor: colors.card, borderRadius: 24, padding: 20, marginBottom: 14 },
-  btn: { flex: 1, minHeight: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  card: { backgroundColor: colors.card, borderRadius: 22, borderWidth: 1, borderColor: colors.line, padding: 16, marginBottom: 10 },
+  btn: { flex: 1, minHeight: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   doneRow: { flexDirection: 'row', alignItems: 'center', marginTop: 12, backgroundColor: colors.highlight, borderRadius: 18, paddingHorizontal: 16, minHeight: 56 },
   undo: { minHeight: 48, paddingHorizontal: 16, justifyContent: 'center' },
   reason: { minHeight: 52, backgroundColor: colors.background, borderRadius: 16, paddingHorizontal: 16, fontSize: 17, color: colors.text, marginTop: 10 },
-  all: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.main, borderRadius: 20, padding: 18, marginBottom: 14 },
+  all: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(255,255,255,0.10)', borderRadius: 20, padding: 14, paddingLeft: 16, marginTop: 14 },
   section: { fontSize: 13, fontWeight: '700', color: colors.textSecondary, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 10, marginTop: 6 },
-  messages: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 20, paddingHorizontal: 18, minHeight: 60, marginBottom: 14 },
 });

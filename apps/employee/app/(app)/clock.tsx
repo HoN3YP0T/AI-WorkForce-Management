@@ -81,7 +81,6 @@ export default function Clock() {
         <Card><T style={{ fontSize: 18 }}>{'📶 ' + t.whyOff}</T></Card>
         <Card><T style={{ fontSize: 18 }}>{'🤳 ' + t.whySelfie}</T></Card>
         <Button label={t.whyOk} onPress={async () => { await AsyncStorage.setItem(WHY_KEY, '1'); locate(); }} />
-        <Button label="Back" kind="quiet" onPress={() => router.back()} />
       </Screen>
     );
   }
@@ -94,7 +93,6 @@ export default function Clock() {
         {head}
         <Message error={error ?? (fix ? t.tooFar(fix.distance >= 1000 ? `${(fix.distance / 1000).toFixed(1)} km` : `${Math.round(fix.distance)} m`, duty.hotel_name, duty.clock_radius_m) : null)} />
         <Button label={t.tryAgain} onPress={locate} />
-        <Button label="Back" kind="quiet" onPress={() => router.back()} />
       </Screen>
     );
   }
@@ -106,7 +104,6 @@ export default function Clock() {
           {head}
           <Card><T style={{ fontSize: 18 }}>{t.needCamera}</T></Card>
           <Button label={t.allow} onPress={askCam} />
-          <Button label="Back" kind="quiet" onPress={() => router.back()} />
         </Screen>
       );
     }

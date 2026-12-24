@@ -78,7 +78,6 @@ export default function Swap() {
           try { await askSwap(supabase(), duty, to, note.trim() || undefined); setSent(true); } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
           setBusy(false);
         }} />
-      <Button label={t.back} kind="quiet" onPress={() => router.back()} />
     </Screen>
   );
 }

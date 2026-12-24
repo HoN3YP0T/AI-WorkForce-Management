@@ -478,3 +478,8 @@ tr.inside > td { background: var(--card2); padding: 18px 30px !important; } tr.i
 .fillpeople { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 2px 20px; }
 .fillpeople label { display: flex; gap: 12px; align-items: center; padding: 8px 0; cursor: pointer; } .fillpeople b, .fillpeople .muted { display: block; } .fillpeople .muted { font-size: 14px; }
 @media (max-width: 860px) { .fillhero { flex-direction: column; align-items: stretch; padding: 22px 20px; gap: 18px; } .fillhero em { font-size: 38px; } .fillhero b { font-size: 22px; } .fillpeople { grid-template-columns: 1fr; } tr.inside > td { padding: 14px 18px !important; } .card.slim { flex-wrap: wrap; } }
+@media (max-width: 860px) {
+  .replace li { flex-wrap: nowrap; } .replace li .av { display: none; } .replace li .mid { flex: 1; } .replace li .btn { padding: 0 14px; }
+  .fillplan th:nth-child(4), .fillplan td:nth-child(4) { display: none; } .fillplan td, .fillplan th { padding-left: 8px !important; padding-right: 8px !important; }
+  .fillplan .btn { min-height: 40px; padding: 0 12px; white-space: nowrap; }
+}

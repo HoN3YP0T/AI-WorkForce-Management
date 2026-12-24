@@ -6,7 +6,7 @@ import { colors } from '@workforce/tokens';
 import { formatAed } from '@workforce/validation';
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 const t = strings('en');
 

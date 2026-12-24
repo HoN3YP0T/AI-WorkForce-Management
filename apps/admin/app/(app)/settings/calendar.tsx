@@ -2,7 +2,6 @@ import { addHoliday, addRamadan, deleteHoliday, deleteRamadan, listHolidays, lis
 import { Button, Card, Input, Message, Screen, T, Title, supabase, useAuth } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
 import { formatDate } from '@workforce/validation';
-import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
 
@@ -63,7 +62,6 @@ export default function CalendarSettings() {
       <Input label="Last day (YYYY-MM-DD)" value={rTo} onChangeText={setRTo} />
       <Input label="Working hours a day" value={rHours} onChangeText={setRHours} keyboardType="decimal-pad" />
       <Button label="Add Ramadan dates" kind="plain" onPress={() => run(() => addRamadan(supabase(), rFrom.trim(), rTo.trim(), Number(rHours)), 'Ramadan dates added.', () => { setRFrom(''); setRTo(''); })} />
-      <Button label="Back" kind="quiet" onPress={() => router.back()} />
     </Screen>
   );
 }

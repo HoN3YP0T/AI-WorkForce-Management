@@ -1,8 +1,8 @@
 import { dutyClock, fillSuggestions, getDuty, type DutyClock, isPlanningLimit, removeDuty, updateDuty, type Duty, type Suggestion } from '@workforce/api';
-import { Button, Input, Loading, Message, SectionLabel, T, fontHead, fontSemi, supabase, useAuth, usePagePadding } from '@workforce/mobile';
+import { Button, DarkTitle, DarkTop, Input, Loading, Message, SectionLabel, T, fontHead, fontSemi, supabase, useAuth, usePagePadding } from '@workforce/mobile';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors } from '@workforce/tokens';
-import { addDays, dubaiDate, dubaiMoment, dubaiTime, longDay } from '@workforce/validation';
+import { addDays, dubaiMoment, dubaiTime, longDay } from '@workforce/validation';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -99,19 +99,15 @@ export default function DutyEdit() {
   );
 
   return (
-    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={[s.page, pad]} keyboardShouldPersistTaps="handled">
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={s.back}>
-          <Ionicons name="chevron-back" size={20} color={colors.text} />
-        </Pressable>
-        <T style={{ fontFamily: fontHead, fontSize: 24 }}>Change duty</T>
-      </View>
-      <View style={s.hero}>
+    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={[s.page, { paddingBottom: pad.paddingBottom }]} keyboardShouldPersistTaps="handled">
+      <DarkTop style={{ marginHorizontal: -20, marginBottom: 18 }}>
+        <DarkTitle title="Change duty" onBack={() => router.back()} />
+        <View style={{ height: 12 }} />
         <T style={{ color: colors.heroText }}>{`${duty.hotels?.name ?? ''} · ${longDay(duty.work_date)}`}</T>
         <T style={{ color: colors.highlight, fontFamily: fontHead, fontSize: 34, marginVertical: 4 }}>{`${dubaiTime(duty.starts_at)} – ${dubaiTime(duty.ends_at)}`}</T>
         <T style={{ color: '#fff', fontFamily: fontSemi }}>{`${name}${duty.department ? ` · ${duty.department}` : ''}`}</T>
         <T style={{ color: colors.heroText, fontSize: 13, marginTop: 2 }}>{duty.status === 'draft' ? 'Not sent yet' : duty.status === 'seen' ? 'Confirmed by staff' : 'Sent, not confirmed yet'}</T>
-      </View>
+      </DarkTop>
 
       {done ? (
         <View style={{ gap: 12 }}>

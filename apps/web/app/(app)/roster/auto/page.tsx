@@ -106,7 +106,7 @@ function AutoInner() {
             </section>
           )}
           <section className="card table-card">
-            <div className="scroll"><table className="list tight">
+            <div className="scroll"><table className="list tight fillplan">
               <thead><tr><th style={{ width: 52 }}><input type="checkbox" aria-label="All hotels" checked={off.size === 0} onChange={(e) => toggle(plan.items, e.target.checked)} /></th><th>Hotel</th><th>Places filled</th><th>Nobody free</th><th /></tr></thead>
               <tbody>
                 {groups.map((g) => {

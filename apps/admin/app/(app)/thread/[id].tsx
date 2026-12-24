@@ -2,7 +2,7 @@ import { markThreadRead, officeThreads, replyMessage, threadMessages, type ChatM
 import { Button, Input, Loading, Message, Screen, T, Title, supabase } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
 import { dubaiDate, dubaiTime, formatDate } from '@workforce/validation';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 
@@ -46,7 +46,6 @@ export default function ThreadScreen() {
         try { await replyMessage(supabase(), id, body); setBody(''); await load(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
         setBusy(false);
       }} />
-      <Button label="Back" kind="quiet" onPress={() => router.back()} />
     </Screen>
   );
 }

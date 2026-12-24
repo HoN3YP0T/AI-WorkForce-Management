@@ -4,7 +4,7 @@ import {
 } from '@workforce/api';
 import { Button, Card, Loading, Message, Screen, T, Title, supabase, useAuth } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
-import { dubaiToday, formatAed, formatDate } from '@workforce/validation';
+import { dubaiToday, formatAed } from '@workforce/validation';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
@@ -70,8 +70,8 @@ export default function Payroll() {
       {!paid && v.attendance.unsigned > 0 && (
         <Card>
           <T style={{ color: colors.warning, fontWeight: '700' }}>Attendance not signed off yet</T>
-          <T>{v.attendance.hotels.filter((h) => !h.ok).map((h) => `${h.short_name}${h.signed_to ? ` (to ${formatDate(h.signed_to)})` : ''}`).join(', ')}</T>
-          <T style={{ color: colors.textSecondary, marginTop: 4 }}>Sign it off on the website, Attendance.</T>
+          <T style={{ marginTop: 2 }}>{`${v.attendance.unsigned} ${v.attendance.unsigned === 1 ? 'hotel' : 'hotels'} to sign off before salaries are final.`}</T>
+          <Button label="Open attendance" kind="quiet" onPress={() => router.push('/attendance')} />
         </Card>
       )}
       {!paid && v.lines.filter((l) => l.status === 'to_fix').flatMap((l) => l.issues.map((i, k) => {
@@ -109,7 +109,6 @@ export default function Payroll() {
         ))}
         {v.lines.length === 0 && <T style={{ color: colors.textSecondary, paddingVertical: 12 }}>{`No staff employed in ${v.month_name}.`}</T>}
       </Card>
-      <Button label="Back" kind="quiet" onPress={() => router.back()} />
     </Screen>
   );
 }

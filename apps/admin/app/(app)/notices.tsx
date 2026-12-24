@@ -2,7 +2,6 @@ import { listNotices, postNotice, removeNotice, type Notice } from '@workforce/a
 import { Button, Card, Input, Message, Screen, T, Title, supabase, useAuth } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
 import { formatDate } from '@workforce/validation';
-import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 
@@ -46,7 +45,6 @@ export default function Notices() {
           } }])} />
         </Card>
       ))}
-      <Button label="Back" kind="quiet" onPress={() => router.back()} />
     </Screen>
   );
 }

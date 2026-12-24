@@ -1,5 +1,5 @@
 import { shiftCheck, type ShiftGroup, type ShiftMissing } from '@workforce/api';
-import { Button, Loading, Message, Screen, T, Title, fontHead, fontSemi, supabase, useAuth } from '@workforce/mobile';
+import { Loading, Message, Screen, SmallButton, T, Title, fontHead, fontSemi, supabase, useAuth } from '@workforce/mobile';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors } from '@workforce/tokens';
 import { dubaiTime, minutesText } from '@workforce/validation';
@@ -31,7 +31,7 @@ export default function ShiftCheck() {
       <Screen scroll={false}>
         <Title sub={rows?.length ? `${inNow} of ${total} in across ${rows.length} running ${rows.length === 1 ? 'shift' : 'shifts'}` : 'Shifts running now'}>Shift check</Title>
         <Message error={error} ok={ok} />
-        {rows?.map((g) => {
+        {[...(rows ?? [])].sort((a, b) => b.missing.length - a.missing.length).map((g) => {
           const full = g.clocked_in === g.expected;
           return (
             <View key={g.hotel_id + g.starts_at} style={{ backgroundColor: colors.card, borderRadius: 22, borderWidth: 1, borderColor: colors.line, padding: 16, marginBottom: 12 }}>
@@ -40,8 +40,8 @@ export default function ShiftCheck() {
                   <Ionicons name={full ? 'checkmark-circle' : 'alert-circle'} size={24} color={full ? colors.main : colors.warning} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <T style={{ fontFamily: fontSemi, fontSize: 16 }}>{`${g.hotel_short} · ${dubaiTime(g.starts_at)} to ${dubaiTime(g.ends_at)}`}</T>
-                  <T style={{ color: full ? colors.textSecondary : colors.warning, fontSize: 13 }}>{full ? 'Everyone is in' : `${g.missing.length} not in yet`}</T>
+                  <T style={{ fontFamily: fontSemi, fontSize: 16 }}>{g.hotel_short}</T>
+                  <T style={{ color: full ? colors.textSecondary : colors.warning, fontSize: 13 }}>{`${dubaiTime(g.starts_at)} to ${dubaiTime(g.ends_at)}. ${full ? 'Everyone is in' : `${g.missing.length} not in yet`}`}</T>
                 </View>
                 <T style={{ fontFamily: fontHead, fontSize: 24, color: full ? colors.main : colors.warning }}>{`${g.clocked_in}/${g.expected}`}</T>
               </View>
@@ -52,24 +52,22 @@ export default function ShiftCheck() {
           );
         })}
         {rows?.length === 0 && <T style={{ color: colors.textSecondary, marginBottom: 12 }}>No shift is running right now.</T>}
-        <Button label="Back" kind="quiet" onPress={() => router.back()} />
       </Screen>
     </ScrollView>
   );
 }
 
 function Missing({ m, startsAt, canFix, open, onOpen, onDone }: { m: ShiftMissing; startsAt: string; canFix: boolean; open: boolean; onOpen: () => void; onDone: (msg: string) => void }) {
-  const first = m.full_name.split(' ')[0];
   return (
     <View style={{ borderTopWidth: 1, borderTopColor: colors.quiet, marginTop: 12, paddingTop: 12 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         <T style={{ fontFamily: fontSemi }}>{m.full_name}</T>
         <T style={{ color: colors.warning, fontFamily: fontSemi, fontSize: 13 }}>{`${minutesText(m.minutes_late)} late`}</T>
       </View>
-      <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
-        {m.phone ? <View style={{ flex: 1 }}><Button label={`Call ${first}`} kind="plain" onPress={() => Linking.openURL(`tel:${m.phone.replace(/\s/g, '')}`)} /></View> : null}
-        {canFix && <View style={{ flex: 1 }}><Button label="Clock in" kind={open ? 'quiet' : 'plain'} onPress={onOpen} /></View>}
-        {canFix && <View style={{ flex: 1 }}><Button label="Replace" kind="plain" onPress={() => router.push({ pathname: '/duty-edit', params: { id: m.duty_id, mode: 'swap' } })} /></View>}
+      <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+        {m.phone ? <SmallButton kind="quiet" icon="call-outline" label="Call" onPress={() => Linking.openURL(`tel:${m.phone.replace(/\s/g, '')}`)} /> : null}
+        {canFix && <View style={{ flex: 1 }}><SmallButton kind="quiet" label="Clock in" onPress={onOpen} /></View>}
+        {canFix && <View style={{ flex: 1 }}><SmallButton label="Replace" onPress={() => router.push({ pathname: '/duty-edit', params: { id: m.duty_id, mode: 'swap' } })} /></View>}
       </View>
       {open && <ClockForThem dutyId={m.duty_id} name={m.full_name} field="clock_in_at" dutyStartsAt={startsAt} onDone={onDone} onCancel={onOpen} />}
     </View>

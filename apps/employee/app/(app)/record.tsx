@@ -1,8 +1,7 @@
 import { myRecord, type Commendation, type RecordItem } from '@workforce/api';
-import { Button, Card, Loading, Message, Screen, T, Title, supabase, useAuth } from '@workforce/mobile';
+import { Card, Loading, Message, Screen, T, Title, supabase, useAuth } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
 import { formatAed, formatDate } from '@workforce/validation';
-import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 /** My record: thank-you notes, warnings and fines, so nothing is a surprise. */
@@ -48,7 +47,6 @@ export default function RecordPage() {
           <T style={{ color: colors.textSecondary, marginBottom: 12 }}>If something here is wrong, message the office or the owner from Help.</T>
         </>
       )}
-      <Button label="Back" kind="quiet" onPress={() => router.back()} />
     </Screen>
   );
 }

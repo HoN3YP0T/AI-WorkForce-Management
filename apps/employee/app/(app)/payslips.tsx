@@ -1,6 +1,6 @@
 import { payslipsFor, type PayslipRow } from '@workforce/api';
 import { strings } from '@workforce/i18n';
-import { Button, Card, Loading, Message, Screen, T, Title, supabase } from '@workforce/mobile';
+import { Card, Loading, Message, Screen, T, Title, supabase } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
 import { formatAed } from '@workforce/validation';
 import { router } from 'expo-router';
@@ -33,7 +33,6 @@ export default function Payslips() {
         </Pressable>
       ))}
       {list?.length === 0 && <T style={{ color: colors.textSecondary }}>{t.noPayslips}</T>}
-      <Button label={t.back} kind="quiet" onPress={() => router.back()} />
     </Screen>
   );
 }

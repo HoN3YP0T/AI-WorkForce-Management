@@ -2,7 +2,7 @@ import { addPayTerms, getEmployee, listPayTerms, type Employee, type PayTerms } 
 import { Button, Card, Input, Loading, Message, Row, Screen, T, Title, supabase } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
 import { aedToFils, dubaiToday, formatAed, formatDate } from '@workforce/validation';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 
 /** Change salary from a date. The old salary stays for the months before it. Owner, HR, accountant. */
@@ -47,7 +47,6 @@ export default function Salary() {
           await load();
         } catch (x) { setError(x instanceof Error ? x.message : String(x)); } finally { setBusy(false); }
       }} />
-      <Button label="Back" kind="quiet" onPress={() => router.back()} />
     </Screen>
   );
 }

@@ -2,7 +2,6 @@ import { listShifts, saveShift, type ShiftTemplate } from '@workforce/api';
 import { Button, Card, Input, Message, Screen, T, Title, supabase } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
 import { SHIFT_KINDS, SHIFT_LABELS, shiftInputSchema, type ShiftKind } from '@workforce/validation';
-import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Chips } from '../../../lib/chips';
@@ -57,7 +56,6 @@ export default function Shifts() {
         catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
       }} />
       {edit && <Button label="New shift instead" kind="quiet" onPress={() => pick(null)} />}
-      <Button label="Back" kind="quiet" onPress={() => router.back()} />
     </Screen>
   );
 }

@@ -1,6 +1,6 @@
 import { listNotifications, markNotificationsRead, type Notification } from '@workforce/api';
 import { strings } from '@workforce/i18n';
-import { Button, Card, Loading, Message, Screen, T, Title, supabase } from '@workforce/mobile';
+import { Card, Loading, Message, Screen, T, Title, supabase } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
 import { dubaiDate, dubaiTime, formatDate } from '@workforce/validation';
 import { router } from 'expo-router';
@@ -37,7 +37,6 @@ export default function Notifications() {
         );
       })}
       {rows?.length === 0 && <T style={{ color: colors.textSecondary }}>{t.noNews}</T>}
-      <Button label="Back" kind="quiet" onPress={() => router.back()} />
     </Screen>
   );
 }

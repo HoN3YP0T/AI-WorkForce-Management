@@ -67,7 +67,6 @@ export default function Fix() {
       <Message error={error} ok={sent ? t.managerWillAnswer : null} />
       <Button label={sent ? t.requestSent : t.sendRequest} kind={sent ? 'highlight' : 'main'} busy={busy} disabled={!sent && reason.trim().length < 5}
         onPress={() => (sent ? router.back() : send())} />
-      <Button label={t.back} kind="quiet" onPress={() => router.back()} />
     </Screen>
   );
 }

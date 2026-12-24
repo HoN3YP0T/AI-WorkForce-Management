@@ -2,13 +2,14 @@ import {
   autoPick, listHotels, listShifts, quickAssign, quickStaffJobs, quickStaffPeople,
   type Hotel, type QuickAssignResult, type QuickJob, type QuickPerson, type ShiftTemplate,
 } from '@workforce/api';
-import { Button, Loading, Message, SectionLabel, T, fontHead, fontSemi, supabase, usePagePadding } from '@workforce/mobile';
+import { Button, DarkTitle, DarkTop, Loading, Message, SectionLabel, T, fontHead, fontSemi, supabase, usePagePadding } from '@workforce/mobile';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors } from '@workforce/tokens';
 import { WEEKDAY_SHORT, addDays, dubaiToday, isoWeekday } from '@workforce/validation';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { HotelPicker } from '../../components/hotel-picker';
 
 const initials = (n: string) => n.split(/\s+/).map((x) => x[0]).slice(0, 2).join('').toUpperCase();
 const dayLabel = (d: string, today: string) =>
@@ -123,15 +124,7 @@ export default function StaffHotel() {
   if (!hotels) return error ? <View style={[s.page, pad]}><Message error={error} /></View> : <Loading />;
 
   const header = (title: string, sub: string, back: () => void) => (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={back} style={s.back}>
-        <Ionicons name="chevron-back" size={20} color={colors.text} />
-      </Pressable>
-      <View style={{ flex: 1 }}>
-        <T style={s.small}>{sub}</T>
-        <T style={{ fontFamily: fontHead, fontSize: 24 }}>{title}</T>
-      </View>
-    </View>
+    <DarkTop style={{ marginHorizontal: -20, marginBottom: 14 }}><DarkTitle title={title} sub={sub} onBack={back} /></DarkTop>
   );
 
   /* ---------- Step 3: done ---------- */
@@ -177,7 +170,7 @@ export default function StaffHotel() {
     const pickedCount = picked.size;
     return (
       <View style={{ flex: 1, backgroundColor: colors.background }}>
-        <ScrollView contentContainerStyle={[s.page, { paddingTop: pad.paddingTop, paddingBottom: 24 }]}>
+        <ScrollView contentContainerStyle={[s.page, { paddingBottom: 24 }]}>
           {header('Pick people', `${hotel?.short_name} · ${daysText} · ${shift?.name}`, () => setStep(1))}
           <View style={s.tip}>
             <Ionicons name="sparkles-outline" size={18} color={colors.main} />
@@ -238,18 +231,10 @@ export default function StaffHotel() {
   /* ---------- Step 1: hotel, days, shift, how many ---------- */
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <ScrollView contentContainerStyle={[s.page, { paddingTop: pad.paddingTop, paddingBottom: 24 }]}>
-        {header('Staff a hotel', 'Quick staffing', () => router.back())}
+      <ScrollView contentContainerStyle={[s.page, { paddingBottom: 24 }]}>
+        {header('Staff a hotel', 'Set how many of each job, then pick people', () => router.back())}
         <SectionLabel>Hotel</SectionLabel>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-          {hotels.map((h) => (
-            <Pressable key={h.id} accessibilityRole="button" accessibilityState={{ selected: h.id === hotelId }} onPress={() => setHotelId(h.id)}
-              style={[s.chip, h.id === hotelId && { backgroundColor: colors.main, borderColor: colors.main }]}>
-              <Ionicons name="business-outline" size={16} color={h.id === hotelId ? colors.highlight : colors.main} />
-              <T style={{ fontFamily: fontSemi, color: h.id === hotelId ? '#fff' : colors.text }}>{h.short_name}</T>
-            </Pressable>
-          ))}
-        </ScrollView>
+        <HotelPicker hotels={hotels} value={hotelId} onChange={setHotelId} />
 
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 }}>
           <SectionLabel>Which days</SectionLabel>
@@ -324,7 +309,6 @@ export default function StaffHotel() {
 
 const s = StyleSheet.create({
   page: { paddingHorizontal: 20 },
-  small: { fontFamily: fontSemi, fontSize: 12, color: colors.textSecondary, textTransform: 'uppercase', letterSpacing: 0.6 },
   back: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 14, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
   list: { backgroundColor: colors.card, borderRadius: 22, paddingHorizontal: 16 },

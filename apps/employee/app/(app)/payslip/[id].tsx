@@ -1,9 +1,9 @@
 import { carryText, getPayslip, payLines, type Payslip } from '@workforce/api';
 import { strings } from '@workforce/i18n';
-import { Button, Card, Loading, Message, Row, Screen, T, Title, supabase } from '@workforce/mobile';
+import { Card, Loading, Message, Row, Screen, T, Title, supabase } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
 import { formatAed, formatDate } from '@workforce/validation';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 const t = strings('en');
@@ -31,7 +31,6 @@ export default function PayslipScreen() {
           {carry && <T style={{ color: colors.textSecondary, marginTop: 6 }}>{carry}</T>}
         </Card>
       )}
-      <Button label={t.back} kind="quiet" onPress={() => router.back()} />
     </Screen>
   );
 }

@@ -2,7 +2,6 @@ import { STATE_LABELS, monthName, myAttendance, type MyAttendance } from '@workf
 import { Button, Card, Loading, Message, Screen, T, Title, supabase } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
 import { dubaiTime, formatDate, minutesText } from '@workforce/validation';
-import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { firstOfMonth, lastOfMonth, shiftMonth } from '../../lib/month';
@@ -50,7 +49,6 @@ export default function Hours() {
           <T style={{ color: colors.textSecondary, marginBottom: 12 }}>Something wrong? Ask to fix a time from the duty, or message the office.</T>
         </>
       )}
-      <Button label="Back" kind="quiet" onPress={() => router.back()} />
     </Screen>
   );
 }

@@ -3,7 +3,6 @@ import { strings } from '@workforce/i18n';
 import { Button, Card, Loading, Message, Screen, T, Title, supabase, useAuth } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
 import { DOC_LABELS, daysBetween, dubaiToday, formatDate } from '@workforce/validation';
-import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, RefreshControl, ScrollView, View } from 'react-native';
 
@@ -58,7 +57,6 @@ export default function MyDocuments() {
           );
         })}
         {docs?.length === 0 && <T style={{ color: colors.textSecondary }}>No documents yet. HR will add them.</T>}
-        <Button label={t.back} kind="quiet" onPress={() => router.back()} />
       </Screen>
     </ScrollView>
   );

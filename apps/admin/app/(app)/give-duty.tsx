@@ -1,14 +1,16 @@
-import { busyOn, createDuty, isPlanningLimit, listEmployees, listHotels, listJobRoles, listShifts, type Employee, type Hotel, type JobRole, type ShiftTemplate } from '@workforce/api';
-import { Button, Input, Loading, Message, Screen, SectionLabel, T, Title, fontSemi, supabase, useAuth } from '@workforce/mobile';
+import { createDuty, fillSuggestions, isPlanningLimit, listHotels, listJobRoles, listShifts, staffPage, type Hotel, type JobRole, type ShiftTemplate } from '@workforce/api';
+import { Avatar, Button, Input, Loading, Message, Screen, SearchBox, SectionLabel, T, Tick, Title, fontSemi, supabase, useAuth } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
-import { WEEKDAY_SHORT, addDays, dubaiToday, isoWeekday } from '@workforce/validation';
-import { router } from 'expo-router';
+import { WEEKDAY_SHORT, addDays, dubaiMoment, dubaiToday, isoWeekday } from '@workforce/validation';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { HotelPicker } from '../../components/hotel-picker';
 
 const hhmm = (t: string) => t.slice(0, 5);
 
-/** Give a duty from scratch: job, person (free ones first), day, hotel and shift. */
+type Person = { id: string; full_name: string; note: string; warn?: boolean; blocked?: boolean };
+
+/** Give one duty: say where and when, then pick from the best free people or search for anyone. */
 export default function GiveDuty() {
   const { profile } = useAuth();
   const isOwner = profile?.role === 'owner';
@@ -16,15 +18,15 @@ export default function GiveDuty() {
   const today = dubaiToday();
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i));
   const [jobs, setJobs] = useState<JobRole[] | null>(null);
-  const [staff, setStaff] = useState<Employee[]>([]);
+  const [people, setPeople] = useState<Person[] | null>(null);
+  const [search, setSearch] = useState('');
   const [hotels, setHotels] = useState<Hotel[]>([]);
   const [shifts, setShifts] = useState<ShiftTemplate[]>([]);
   const [jobId, setJobId] = useState('');
-  const [person, setPerson] = useState<Employee | null>(null);
+  const [person, setPerson] = useState<Person | null>(null);
   const [date, setDate] = useState(today);
   const [hotelId, setHotelId] = useState('');
   const [shiftId, setShiftId] = useState('');
-  const [busyIds, setBusyIds] = useState<Set<string>>(new Set());
   const [limit, setLimit] = useState<string | null>(null);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
@@ -33,22 +35,33 @@ export default function GiveDuty() {
 
   useEffect(() => {
     const db = supabase();
-    Promise.all([listJobRoles(db), listEmployees(db, { status: 'active' }), listHotels(db, { activeOnly: true }), listShifts(db)])
-      .then(([j, e, h, s]) => { setJobs(j); setStaff(e); setHotels(h); setShifts(s.filter((x) => x.active)); })
+    Promise.all([listJobRoles(db), listHotels(db, { activeOnly: true }), listShifts(db)])
+      .then(([j, h, s]) => { setJobs(j); setHotels(h); setShifts(s.filter((x) => x.active)); })
       .catch((x) => setError(x instanceof Error ? x.message : String(x)));
   }, []);
 
+  const shiftList = shifts.filter((x) => !x.hotel_id || x.hotel_id === hotelId);
+  const shift = shiftList.find((x) => x.id === shiftId) ?? null;
+  // The best free people for this job, hotel and time; or anyone by name when searching.
   useEffect(() => {
-    busyOn(supabase(), date).then(setBusyIds).catch(() => {});
-  }, [date, ok]);
+    if (!jobId || !shift || !hotelId) return setPeople(null);
+    let stale = false;
+    const h = setTimeout(async () => {
+      try {
+        const start = hhmm(shift.start_time), end = hhmm(shift.end_time);
+        const found: Person[] = search.trim()
+          ? (await staffPage(supabase(), { search, jobId }, 0, 12)).rows.map((x) => ({ id: x.id, full_name: x.full_name, note: `ID ${x.staff_no}` }))
+          : (await fillSuggestions(supabase(), { hotelId, startsAt: dubaiMoment(date, start), endsAt: dubaiMoment(end <= start ? addDays(date, 1) : date, end), breakMinutes: shift.break_minutes, jobRoleId: jobId, outdoor: false }))
+            .slice(0, 12).map((x) => ({ id: x.employee_id, full_name: x.full_name, note: `${x.reason}, ${Math.round(x.week_minutes / 60)} h this week`, warn: x.problems.length > 0, blocked: x.blocked }));
+        if (!stale) setPeople(found);
+      } catch (x) { if (!stale) setError(x instanceof Error ? x.message : String(x)); }
+    }, search ? 250 : 0);
+    return () => { stale = true; clearTimeout(h); };
+  }, [jobId, shift, hotelId, date, search, ok]);
 
   if (!plans) return <Screen><Message error="Only the owner or operations can give duties." /></Screen>;
   if (!jobs) return error ? <Screen><Message error={error} /></Screen> : <Loading />;
 
-  const people = staff.filter((x) => x.job_role_id === jobId)
-    .sort((a, b) => Number(busyIds.has(a.id)) - Number(busyIds.has(b.id)) || a.full_name.localeCompare(b.full_name));
-  const shiftList = shifts.filter((x) => !x.hotel_id || x.hotel_id === hotelId);
-  const shift = shiftList.find((x) => x.id === shiftId) ?? null;
   const ready = !!person && !!hotelId && !!shift;
   const first = person?.full_name.split(' ')[0] ?? '';
 
@@ -60,7 +73,7 @@ export default function GiveDuty() {
     try {
       await createDuty(supabase(), {
         employee_id: person.id, hotel_id: hotelId, date, start_time: hhmm(shift.start_time), end_time: hhmm(shift.end_time),
-        break_minutes: shift.break_minutes, shift_kind: shift.kind, department: person.job_roles?.name ?? undefined, is_outdoor: false,
+        break_minutes: shift.break_minutes, shift_kind: shift.kind, department: jobs?.find((j) => j.id === jobId)?.name, is_outdoor: false,
         override_reason: limit ? reason.trim() : undefined,
       }, { send: true });
       setOk(`Sent to ${person.full_name}: ${hotels.find((h) => h.id === hotelId)?.name ?? ''}, ${dayText(date)}, ${hhmm(shift.start_time)} to ${hhmm(shift.end_time)}.`);
@@ -77,7 +90,7 @@ export default function GiveDuty() {
 
   return (
     <Screen>
-      <Title sub="Job, person, day, hotel and shift">Give a duty</Title>
+      <Title sub="Say where and when, then pick the best person">Give a duty</Title>
       <Message ok={ok} />
 
       <SectionLabel>Job</SectionLabel>
@@ -85,36 +98,13 @@ export default function GiveDuty() {
         {jobs.map((j) => <Chip key={j.id} label={j.name} on={j.id === jobId} onPress={() => { setJobId(j.id); setPerson(null); setOk(null); }} />)}
       </View>
 
-      {jobId ? (
-        <>
-          <SectionLabel>{`Person, free on ${dayText(date)} first`}</SectionLabel>
-          {people.map((x) => {
-            const has = busyIds.has(x.id);
-            const on = person?.id === x.id;
-            return (
-              <Pressable key={x.id} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { setPerson(x); setLimit(null); setError(null); setOk(null); }}
-                style={[s.row, on && { borderColor: colors.main }]}>
-                <View style={{ flex: 1 }}>
-                  <T style={{ fontFamily: fontSemi }}>{x.full_name}</T>
-                  <T style={{ fontSize: 13, color: colors.textSecondary }}>{`ID ${x.staff_no}`}</T>
-                </View>
-                <T style={{ fontSize: 13, fontFamily: fontSemi, color: has ? colors.warning : colors.main }}>{has ? 'Has a duty' : 'Free'}</T>
-              </Pressable>
-            );
-          })}
-          {people.length === 0 && <T style={{ color: colors.textSecondary }}>Nobody has this job yet.</T>}
-        </>
-      ) : null}
-
       <SectionLabel>Day</SectionLabel>
       <View style={s.wrap}>
         {days.map((d) => <Chip key={d} label={d === today ? 'Today' : dayText(d)} on={d === date} onPress={() => { setDate(d); setLimit(null); }} />)}
       </View>
 
       <SectionLabel>Hotel</SectionLabel>
-      <View style={s.wrap}>
-        {hotels.map((h) => <Chip key={h.id} label={h.short_name || h.name} on={h.id === hotelId} onPress={() => { setHotelId(h.id); setShiftId(''); setLimit(null); }} />)}
-      </View>
+      <HotelPicker hotels={hotels} value={hotelId} onChange={(id) => { setHotelId(id); setShiftId(''); setPerson(null); setLimit(null); }} />
 
       {hotelId ? (
         <>
@@ -126,6 +116,28 @@ export default function GiveDuty() {
         </>
       ) : null}
 
+      {people ? (
+        <>
+          <SectionLabel>{search ? 'People found' : 'Best free people'}</SectionLabel>
+          <View style={{ flexDirection: 'row', marginBottom: 10 }}><SearchBox value={search} onChange={setSearch} placeholder="Or search anyone with this job" /></View>
+          {people.map((x) => {
+            const on = person?.id === x.id;
+            return (
+              <Pressable key={x.id} disabled={x.blocked} accessibilityRole="button" accessibilityState={{ selected: on, disabled: x.blocked }} onPress={() => { setPerson(x); setLimit(null); setError(null); setOk(null); }}
+                style={[s.row, on && { borderColor: colors.main }, x.blocked && { opacity: 0.5 }]}>
+                <Avatar name={x.full_name} size={40} light={!on} />
+                <View style={{ flex: 1 }}>
+                  <T style={{ fontFamily: fontSemi }}>{x.full_name}</T>
+                  <T style={{ fontSize: 13.5, color: x.warn ? colors.warning : colors.textSecondary }}>{x.note}</T>
+                </View>
+                {on ? <Tick on /> : null}
+              </Pressable>
+            );
+          })}
+          {people.length === 0 && <T style={{ color: colors.textSecondary }}>Nobody found.</T>}
+        </>
+      ) : null}
+
       {limit && isOwner ? (
         <View style={{ marginTop: 12 }}>
           <T style={{ color: colors.warning, marginBottom: 8 }}>{`⚠ ${limit}`}</T>
@@ -134,8 +146,7 @@ export default function GiveDuty() {
       ) : null}
       <Message error={error} />
       <View style={{ marginTop: 12 }}>
-        <Button label={ready ? (limit && isOwner ? `Send to ${first} anyway` : `Send duty to ${first}`) : 'Pick person, hotel and shift'} disabled={!ready} busy={busy} onPress={send} />
-        <Button label="Back" kind="plain" onPress={() => router.back()} />
+        <Button label={ready ? (limit && isOwner ? `Send to ${first} anyway` : `Send duty to ${first}`) : 'Pick job, hotel, shift and person'} disabled={!ready} busy={busy} onPress={send} />
       </View>
     </Screen>
   );

@@ -3,7 +3,6 @@ import { Button, Card, Input, Message, Screen, T, Title, supabase, useAuth } fro
 import { colors } from '@workforce/tokens';
 import { formatDate } from '@workforce/validation';
 import * as DocumentPicker from 'expo-document-picker';
-import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, View } from 'react-native';
 
@@ -70,7 +69,6 @@ export default function Letters() {
           ))}
         </Card>
       )}
-      <Button label="Back" kind="quiet" onPress={() => router.back()} />
     </Screen>
   );
 }

@@ -6,7 +6,8 @@ import { dubaiToday } from '@workforce/validation';
 import * as IntentLauncher from 'expo-intent-launcher';
 import * as FileSystem from 'expo-file-system/legacy';
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, ScrollView, Share, View } from 'react-native';
+import { Platform, Pressable, Share, View } from 'react-native';
+import { HotelPicker } from '../../components/hotel-picker';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const shiftMonth = (m: string, by: number) => {
@@ -61,15 +62,7 @@ export default function HotelReport() {
   return (
     <Screen>
       <Title sub="For the hotel's invoice">Hotel month report</Title>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ marginBottom: 12 }}>
-        {hotels.map((x) => (
-          <Pressable key={x.id} accessibilityRole="button" accessibilityState={{ selected: x.id === hotelId }} onPress={() => setHotelId(x.id)}
-            style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 14, justifyContent: 'center', borderWidth: 1,
-              borderColor: x.id === hotelId ? colors.main : colors.line, backgroundColor: x.id === hotelId ? colors.main : colors.card }}>
-            <T style={{ fontFamily: fontSemi, color: x.id === hotelId ? '#fff' : colors.text }}>{x.short_name}</T>
-          </Pressable>
-        ))}
-      </ScrollView>
+      <HotelPicker hotels={hotels} value={hotelId} onChange={setHotelId} />
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Month before" onPress={() => setMonth(shiftMonth(month, -1))} style={arrow}>
           <Ionicons name="chevron-back" size={20} color={colors.text} />
@@ -87,7 +80,7 @@ export default function HotelReport() {
       {!rows ? <Loading /> : (
         <ListCard>
           {rows.map((r, i) => (
-            <View key={r.employee_id} style={{ paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: colors.line }}>
+            <View key={r.employee_id} style={{ paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: colors.line }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                 <T style={{ fontFamily: fontSemi, flex: 1 }}>{r.full_name}</T>
                 <T style={{ fontFamily: fontSemi, color: colors.main }}>{`${h(r.worked_minutes)} h`}</T>
@@ -97,7 +90,7 @@ export default function HotelReport() {
               </T>
             </View>
           ))}
-          {rows.length === 0 && <T style={{ color: colors.textSecondary, paddingVertical: 14 }}>No duties at this hotel in this month.</T>}
+          {rows.length === 0 && <T style={{ color: colors.textSecondary, padding: 16 }}>No duties at this hotel in this month.</T>}
         </ListCard>
       )}
       <Message error={error} />

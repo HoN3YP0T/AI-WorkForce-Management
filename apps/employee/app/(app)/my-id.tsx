@@ -2,7 +2,6 @@ import { idCheckUrl, idPhotoLink, myCard, myIdCode, type MyCard } from '@workfor
 import { Avatar, Button, Loading, Message, QrCode, Screen, T, Title, fontHead, fontSemi, supabase } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
 import { WEEKDAY_SHORT, dubaiToday, isoWeekday } from '@workforce/validation';
-import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Image, Modal, Pressable, View } from 'react-native';
 
@@ -90,7 +89,6 @@ export default function MyId() {
           <Button label="Full screen code" kind="plain" onPress={() => setBig(true)} />
         </>
       ) : <T style={{ color: colors.textSecondary }}>Your staff ID is not ready. Message the office.</T>}
-      <Button label="Back" kind="quiet" onPress={() => router.back()} />
       <Modal visible={big} animationType="fade" onRequestClose={() => setBig(false)}>
         <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => setBig(false)}
           style={{ flex: 1, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', gap: 18 }}>

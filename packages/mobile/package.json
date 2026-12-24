@@ -21,6 +21,7 @@
     "@react-native-async-storage/async-storage": "*",
     "@supabase/supabase-js": "*",
     "expo-local-authentication": "*",
+    "expo-router": "*",
     "expo-secure-store": "*",
     "react": "*",
     "react-native": "*",

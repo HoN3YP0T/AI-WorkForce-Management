@@ -1,6 +1,6 @@
 import { helpContacts } from '@workforce/api';
 import { strings } from '@workforce/i18n';
-import { Button, Card, Screen, T, Title, supabase } from '@workforce/mobile';
+import { Card, Screen, T, Title, supabase } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -29,7 +29,6 @@ export default function Help() {
           <T style={{ fontSize: 22, fontWeight: '700', color: '#fff' }}>{`📞 ${t.emergencyCall}, ${phone}`}</T>
         </Card>
       </Pressable>
-      <Button label={t.back} kind="quiet" onPress={() => router.back()} />
     </Screen>
   );
 }

@@ -58,7 +58,6 @@ export default function DutyDetail() {
         <Button label={t.fixTime} kind="plain" onPress={() => router.push({ pathname: '/fix', params: { duty: d.id } })} />
       )}
       <Button label="Open the hotel in maps" kind="plain" onPress={() => Linking.openURL(`geo:${d.hotel_lat},${d.hotel_lng}?q=${d.hotel_lat},${d.hotel_lng}(${encodeURIComponent(d.hotel_name)})`)} />
-      <Button label="Back" kind="quiet" onPress={() => router.back()} />
     </Screen>
   );
 }

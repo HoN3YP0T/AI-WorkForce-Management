@@ -44,7 +44,6 @@ export default function Owe() {
         </>
       )}
       <Button label={t.askForAdvance} kind="plain" onPress={() => router.push('/advance')} />
-      <Button label={t.back} kind="quiet" onPress={() => router.back()} />
     </Screen>
   );
 }

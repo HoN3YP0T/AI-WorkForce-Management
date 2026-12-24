@@ -35,7 +35,6 @@ export default function HousingPage() {
         </>
       ) : <T style={{ color: colors.textSecondary, marginBottom: 12 }}>The office has not added your housing yet. Message them if you need it.</T>}
       <Button label="Message the office" kind="plain" onPress={() => router.push('/help')} />
-      <Button label="Back" kind="quiet" onPress={() => router.back()} />
     </Screen>
   );
 }

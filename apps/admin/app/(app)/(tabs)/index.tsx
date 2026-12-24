@@ -1,69 +1,50 @@
-import { countsLine, listExpiring, listNotifications, notArrived, officeThreads, openPosts, requestsCount, todayByHotel, trackDay, type ExpiryRow, type HotelToday, type NotArrived, type OpenPost, type RequestCounts, type TrackDayRow } from '@workforce/api';
-import { strings } from '@workforce/i18n';
-import { Loading, Message, Pill, RoundButton, SectionLabel, T, fontHead, fontSemi, loadWithRetry, supabase, useAuth, usePagePadding, type IconName } from '@workforce/mobile';
+import {
+  controlRoom, countsLine, emptyByHotel, listNotifications, officeThreads, remindUnseen, requestsCount, todayByHotel, trackDay,
+  type ControlMissing, type ControlRoom, type HotelToday, type RequestCounts, type TrackDayRow,
+} from '@workforce/api';
+import { CoverageBars, DarkTitle, DarkTop, IconButton, ListCard, ListRow, Loading, Message, SectionLabel, Shortcuts, SmallButton, T, fontHead, fontSemi, loadWithRetry, onDark, supabase, useAuth } from '@workforce/mobile';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors } from '@workforce/tokens';
-import { WEEKDAY_SHORT, dubaiTime, dubaiToday, formatDate, isoWeekday } from '@workforce/validation';
-import { router, useFocusEffect } from 'expo-router';
+import { WEEKDAY_SHORT, dubaiTime, dubaiToday, isoWeekday, longDay, minutesText } from '@workforce/validation';
+import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ReplaceSheet, callPhone } from '../../../components/replace-sheet';
 
-const t = strings('en');
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+type Data = { room: ControlRoom; hotels: HotelToday[]; unread: number; requests: RequestCounts | null; messages: number; shifts: TrackDayRow[] | null };
+const short = (h: HotelToday) => Math.max(0, h.posts_needed - h.posts_filled);
 
-type Data = { hotels: HotelToday[]; late: NotArrived[]; empty: OpenPost[]; docs: ExpiryRow[] | null; unread: number; requests: RequestCounts | null; messages: number; shifts: TrackDayRow[] | null };
-
-function Line({ n, warn, title, sub, onPress, icon, first }: { n: number; warn?: boolean; title: string; sub: string; onPress: () => void; icon: IconName; first?: boolean }) {
-  const hot = warn && n > 0;
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={[s.line, first ? { borderTopWidth: 0 } : null]}>
-      <View style={[s.lineIcon, { backgroundColor: hot ? colors.warningSoft : colors.tint }]}>
-        <Ionicons name={icon} size={19} color={hot ? colors.warning : colors.main} />
-      </View>
-      <View style={{ flex: 1 }}>
-        <T style={{ fontFamily: fontSemi, fontSize: 15 }}>{title}</T>
-        <T style={{ color: colors.textSecondary, fontSize: 13, marginTop: 2 }}>{sub}</T>
-      </View>
-      <T style={[s.lineN, hot ? { color: colors.warning } : {}]}>{String(n)}</T>
-      <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
-    </Pressable>
-  );
-}
-
-/** Today (design: admin-1-today). */
+/** Today: the whole operation in the hand. What needs someone comes first and is fixed from here. */
 export default function Today() {
   const { profile } = useAuth();
-  const pad = usePagePadding();
-  const seesDocs = !!profile && ['owner', 'hr', 'operations'].includes(profile.role);
+  const focused = useIsFocused();
   const office = !!profile && profile.role !== 'supervisor';
   const plans = !!profile && ['owner', 'operations'].includes(profile.role);
   // Location during shifts: owner, HR, operations and supervisors (not the accountant).
   const seesShifts = !!profile && ['owner', 'hr', 'operations', 'supervisor'].includes(profile.role);
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [ok, setOk] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const [now, setNow] = useState(new Date());
+  const [replacing, setReplacing] = useState<ControlMissing | null>(null);
+  const [allPeople, setAllPeople] = useState(false);
+  const [allHotels, setAllHotels] = useState(false);
+  const [reminding, setReminding] = useState(false);
 
   const load = useCallback(async () => {
     const db = supabase();
-    const today = dubaiToday();
     try {
-      const [hotels, late, empty, docs, notes, requests, threads, shifts] = await loadWithRetry(() => Promise.all([
-        todayByHotel(db), notArrived(db), openPosts(db, today, today),
-        seesDocs ? listExpiring(db, 30) : Promise.resolve(null), listNotifications(db, 30),
+      const [room, hotels, notes, requests, threads, shifts] = await loadWithRetry(() => Promise.all([
+        controlRoom(db), todayByHotel(db), listNotifications(db, 30),
         office ? requestsCount(db) : Promise.resolve(null), office ? officeThreads(db, 80) : Promise.resolve([]),
         seesShifts ? trackDay(db).catch(() => null) : Promise.resolve(null),
       ]));
-      setData({
-        hotels, late, empty: empty.filter((x) => x.missing > 0), docs, unread: notes.filter((n) => !n.read_at).length,
-        requests, messages: threads.reduce((a, x) => a + x.unread, 0), shifts,
-      });
-      setNow(new Date());
+      setData({ room, hotels, unread: notes.filter((n) => !n.read_at).length, requests, messages: threads.reduce((a, x) => a + x.unread, 0), shifts });
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
-  }, [seesDocs, office, seesShifts]);
+  }, [office, seesShifts]);
 
   // Load on first show as well as on focus: the first screen after opening the app (or after unlock) can miss its
   // focus event while the screens slide in, which left Today loading until you switched tabs and back.
@@ -75,108 +56,179 @@ export default function Today() {
   }, [load]);
   useEffect(() => { loadOnce(); }, [loadOnce]);
   useFocusEffect(loadOnce);
-  useEffect(() => { const h = setInterval(load, 60_000); return () => clearInterval(h); }, [load]);
+  useEffect(() => { if (!focused) return; const h = setInterval(load, 45_000); return () => clearInterval(h); }, [load, focused]);
 
-  if (!data && !error) return <Loading />;
-  const hotels = data?.hotels ?? [];
-  const sum = (k: keyof HotelToday) => hotels.reduce((a, h) => a + (h[k] as number), 0);
+  if (!data) {
+    return error ? <View style={{ flex: 1, backgroundColor: colors.background }}><DarkTop focused={focused}><DarkTitle title="Today" /></DarkTop><View style={{ padding: 20 }}><Message error={error} /><SmallButton label="Try again" onPress={load} /></View></View> : <Loading />;
+  }
+  const c = data.room;
   const today = dubaiToday();
-  const emptyCount = (data?.empty ?? []).reduce((a, x) => a + x.missing, 0);
-  const emptyHotels = [...new Set((data?.empty ?? []).map((x) => x.hotel_short))].join(', ');
-  const firstDoc = data?.docs?.[0];
+  const gone = c.missing.filter((m) => !m.cover);
+  const covered = c.missing.length - gone.length;
+  const empty = emptyByHotel(c.empty);
+  const places = empty.reduce((a, x) => a + x.missing, 0);
+  const next = c.days.find((d) => d.date > today && d.sent > 0);
+  const unseen = next ? next.sent - next.confirmed : 0;
+  const people = allPeople ? gone : gone.slice(0, 4);
+  const hotels = [...data.hotels].sort((a, b) => short(b) - short(a) || a.hotel_short.localeCompare(b.hotel_short));
+  const tiles = allHotels ? hotels : hotels.slice(0, 9);
+  const live = (data.shifts ?? []).filter((x) => x.live);
+  const off = live.filter((x) => x.off_now).length;
+  const away = live.filter((x) => !x.off_now && x.last_distance_m != null && x.last_distance_m > x.clock_radius_m).length;
+
+  const remind = async () => {
+    if (!next) return;
+    setReminding(true);
+    try { const n = await remindUnseen(supabase(), next.date); setOk(n ? `Asked ${n} ${n === 1 ? 'person' : 'people'} to confirm.` : 'Everyone was already asked in the last 2 hours.'); }
+    catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    setReminding(false);
+  };
 
   return (
-    <ScrollView style={{ backgroundColor: colors.background }}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}>
-      <View style={[s.top, { paddingTop: pad.paddingTop }]}>
-        <View style={{ flex: 1 }}>
-          <T style={s.label}>{`${WEEKDAY_SHORT[isoWeekday(today) - 1]} ${Number(today.slice(8))} ${MONTHS[Number(today.slice(5, 7)) - 1]} · ${dubaiTime(now)}`}</T>
-          <T style={s.h1}>{t.today}</T>
-        </View>
-        <RoundButton label={t.notifications} dot={!!data?.unread} onPress={() => router.push('/notifications')} />
-      </View>
-      <View style={s.head}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <T style={{ color: colors.heroText, fontSize: 14 }}>Staff right now</T>
-          <Pill tone="lime" icon="radio-button-on" text="Live" />
-        </View>
-        <View style={{ flexDirection: 'row', marginTop: 12 }}>
-          {[[sum('clocked_in'), 'clocked in', colors.highlight], [sum('start_later'), 'start later', '#FFFFFF'], [sum('not_arrived'), 'not arrived', '#FFB49C']].map(([n, l, c], i) => (
-            <View key={String(l)} style={[{ flex: 1, paddingLeft: i ? 14 : 0 }, i ? { borderLeftWidth: 1, borderLeftColor: 'rgba(255,255,255,0.16)' } : null]}>
-              <T style={{ fontFamily: fontHead, fontSize: 38, color: String(c), letterSpacing: -1 }}>{String(n)}</T>
-              <T style={{ color: colors.heroText, fontSize: 13 }}>{String(l)}</T>
+    <>
+      <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={{ paddingBottom: 28 }}
+        refreshControl={<RefreshControl refreshing={refreshing} progressViewOffset={40} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}>
+        <DarkTop focused={focused}>
+          <DarkTitle title="Today" sub={`${longDay(today)}, ${dubaiTime(c.at)}`}
+            right={<IconButton dark icon="notifications-outline" label="Alerts" dot={data.unread > 0} onPress={() => router.push('/notifications')} />} />
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', marginTop: 14, marginBottom: 14 }}>
+            <View style={{ flex: 1 }}>
+              <T style={{ fontFamily: fontHead, fontSize: 60, lineHeight: 64, letterSpacing: -2, color: colors.highlight }}>{c.on_shift.toLocaleString('en-US')}</T>
+              <T style={{ color: colors.heroText, fontSize: 15 }}>people at work now</T>
+            </View>
+            <View style={{ gap: 6 }}>
+              {([[`${c.needed ? Math.round((c.filled / c.needed) * 100) : 100}%`, 'filled today', '#FFFFFF'], [String(c.start_later), 'start later', '#FFFFFF'], [String(gone.length), covered ? `not there, ${covered} replaced` : 'not there', gone.length ? onDark.warn : '#FFFFFF']] as const).map(([n, l, col]) => (
+                <View key={l} style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'flex-end', gap: 7 }}>
+                  <T style={{ fontFamily: fontHead, fontSize: 18, color: col }}>{n}</T>
+                  <T style={{ color: colors.heroText, fontSize: 14, minWidth: 78 }}>{l}</T>
+                </View>
+              ))}
+            </View>
+          </View>
+          <CoverageBars hours={c.hours} nowHour={c.date === today ? Number(dubaiTime(c.at).slice(0, 2)) : null} />
+        </DarkTop>
+
+        <View style={{ paddingHorizontal: 20, paddingTop: 20 }}>
+          <Shortcuts items={plans ? [
+            { icon: 'flash', label: 'Fill all', main: true, onPress: () => router.push('/fill-all') },
+            { icon: 'add-outline', label: 'Give duty', onPress: () => router.push('/give-duty') },
+            { icon: 'time-outline', label: 'Attendance', onPress: () => router.push('/attendance') },
+            { icon: 'chatbubble-ellipses-outline', label: 'Message', onPress: () => router.push('/message-group') },
+          ] : [
+            { icon: 'time-outline', label: 'Attendance', main: true, onPress: () => router.push('/attendance') },
+            { icon: 'pulse-outline', label: 'Shift check', onPress: () => router.push('/shift-check') },
+            { icon: 'document-text-outline', label: 'Hotel report', onPress: () => router.push('/hotel-report') },
+          ]} />
+          <View style={{ height: 10 }} />
+          <Message error={error} ok={ok} />
+
+          <SectionLabel>{gone.length ? `Not there · ${gone.length}` : 'Not there'}</SectionLabel>
+          {gone.length === 0 && (
+            <View style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+              <Ionicons name="checkmark-circle" size={26} color={colors.main} /><T style={{ fontFamily: fontSemi }}>Everyone due is in</T>
+            </View>
+          )}
+          {people.map((m) => (
+            <View key={m.duty_id} style={s.card}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                <T style={{ fontFamily: fontSemi, fontSize: 17, flex: 1 }}>{m.full_name}</T>
+                <View style={s.tag}><T style={{ fontFamily: fontSemi, fontSize: 13, color: colors.warning }}>{m.report === 'cannot_come' ? 'Cannot come' : m.report === 'late' ? `Says ${m.report_minutes} min late` : `${minutesText(m.minutes_late)} late`}</T></View>
+              </View>
+              <T style={{ color: colors.textSecondary, fontSize: 14.5, marginTop: 3 }}>{`${m.job_role}, ${m.hotel_short}, ${m.starts_at.slice(0, 10) === c.at.slice(0, 10) ? '' : 'tomorrow '}${dubaiTime(m.starts_at)} to ${dubaiTime(m.ends_at)}`}</T>
+              {m.report_note ? <T style={{ fontSize: 14.5, marginTop: 3 }}>{`"${m.report_note}"`}</T> : null}
+              <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+                <View style={{ flex: 1 }}><SmallButton kind="quiet" icon="call-outline" label="Call" onPress={() => callPhone(m.phone)} /></View>
+                {plans && <View style={{ flex: 1.4 }}><SmallButton icon="swap-horizontal" label="Replace" onPress={() => { setOk(null); setReplacing(m); }} /></View>}
+              </View>
             </View>
           ))}
-        </View>
-      </View>
-      <View style={{ paddingHorizontal: 20, paddingBottom: 24 }}>
-        <Message error={error} />
-        {plans && (
-          <Pressable accessibilityRole="button" onPress={() => router.push('/give-duty')} style={s.give}>
-            <Ionicons name="add-circle" size={24} color={colors.main} />
-            <T style={{ fontFamily: fontSemi, fontSize: 17, color: colors.main, flex: 1 }}>Give a duty</T>
-            <Ionicons name="chevron-forward" size={18} color={colors.main} />
-          </Pressable>
-        )}
-        <SectionLabel>Needs you</SectionLabel>
-        <View style={s.card}>
-          <Line first icon="grid-outline" n={emptyCount} warn title="Empty posts today" sub={emptyHotels || 'Every post is filled'} onPress={() => router.push('/roster')} />
-          <Line icon="people-circle-outline" n={data?.late.length ?? 0} warn title="Shift check"
-            sub={(data?.late.length ?? 0) > 0 ? `${data?.late.length} not in yet. Call, clock in or replace` : 'Everyone on shift is in'} onPress={() => router.push('/shift-check')} />
-          {data?.shifts && (() => {
-            const live = data.shifts.filter((x) => x.live);
-            const off = live.filter((x) => x.off_now).length;
-            const away = live.filter((x) => !x.off_now && x.last_distance_m != null && x.last_distance_m > x.clock_radius_m).length;
-            const sub = off || away ? [off ? `${off} with location off now` : '', away ? `${away} away from the hotel` : ''].filter(Boolean).join(', ') : 'Location on for everyone';
-            return <Line icon="navigate-outline" n={live.length} warn={off + away > 0} title="On shift now" sub={sub} onPress={() => router.push('/shifts')} />;
-          })()}
-          {data?.requests && (
-            <Line icon="checkmark-done-outline" n={data.requests.total} title="Requests waiting" sub={countsLine(data.requests)} onPress={() => router.push('/requests')} />
-          )}
-          {office && data && data.messages > 0 && (
-            <Line icon="chatbubbles-outline" n={data.messages} title="New messages" sub="From staff" onPress={() => router.push('/messages')} />
-          )}
-          {data?.docs && (
-            <Line icon="document-text-outline" n={data.docs.length} title="Documents expire soon" sub={firstDoc ? `First one on ${formatDate(firstDoc.expires_on).replace(/ \d{4}$/, '')}` : 'None in the next 30 days'} onPress={() => router.push('/expiring')} />
-          )}
-        </View>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-          <SectionLabel>Hotels now</SectionLabel>
-          <T style={{ fontFamily: fontSemi, fontSize: 13, marginBottom: 8 }}>{`${sum('posts_filled')} of ${sum('posts_needed')} posts filled`}</T>
-        </View>
-        <View style={[s.card, { paddingVertical: 16 }]}>
-          {hotels.map((h) => {
-            const short = h.posts_needed - h.posts_filled;
-            const pct = h.posts_needed ? h.posts_filled / h.posts_needed : 1;
-            return (
-              <View key={h.hotel_id} style={{ marginTop: 12 }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <T style={{ fontFamily: fontSemi, fontSize: 15 }}>{h.hotel_name}</T>
-                  <T style={{ fontSize: 14, color: short > 0 ? colors.warning : colors.textSecondary, fontFamily: short > 0 ? fontSemi : undefined }}>
-                    {`${short > 0 ? `${short} short` : 'Full'}, ${h.posts_filled}/${h.posts_needed}`}
-                  </T>
-                </View>
-                <View style={s.bar}><View style={[s.fill, { width: `${Math.round(pct * 100)}%`, backgroundColor: short > 0 ? colors.warning : colors.main }]} /></View>
+          {gone.length > 4 && <More label={allPeople ? 'Show fewer' : `Show all ${gone.length}`} onPress={() => setAllPeople(!allPeople)} />}
+
+          {places > 0 && (
+            <Pressable accessibilityRole="button" disabled={!plans} onPress={() => router.push({ pathname: '/fill-all', params: { days: '2' } })} style={s.lime}>
+              <View style={{ flex: 1 }}>
+                <T style={{ fontFamily: fontHead, fontSize: 19, color: colors.main }}>{`${places} empty ${places === 1 ? 'place' : 'places'}`}</T>
+                <T style={{ color: colors.main, fontSize: 14.5, marginTop: 3 }}>{`Today and tomorrow, ${empty.length} ${empty.length === 1 ? 'hotel' : 'hotels'}. Most at ${[...empty].sort((a, b) => b.missing - a.missing).slice(0, 2).map((x) => x.hotel_short).join(' and ')}.`}</T>
               </View>
-            );
-          })}
+              {plans && <View style={s.go}><T style={{ fontFamily: fontSemi, color: '#FFFFFF' }}>Fill all</T></View>}
+            </Pressable>
+          )}
+
+          <SectionLabel>Next 7 days</SectionLabel>
+          <View style={[s.card, { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 12 }]}>
+            {c.days.map((d) => {
+              const missing = d.needed - d.filled;
+              const full = d.needed ? d.filled / d.needed : 1;
+              return (
+                <Pressable key={d.date} accessibilityRole="button" accessibilityLabel={`${longDay(d.date)}, ${missing > 0 ? `${missing} empty` : 'full'}${d.drafts ? `, ${d.drafts} not sent` : ''}`}
+                  onPress={() => router.push({ pathname: '/roster', params: { date: d.date } })} style={{ alignItems: 'center', flex: 1 }}>
+                  <T style={{ fontSize: 13, color: colors.textSecondary }}>{d.date === today ? 'Today' : WEEKDAY_SHORT[isoWeekday(d.date) - 1]!}</T>
+                  <View style={s.tube}><View style={{ height: `${Math.round(full * 100)}%`, backgroundColor: d.drafts ? onDark.teal : colors.main, borderRadius: 9 }} /></View>
+                  <T style={{ fontFamily: fontSemi, fontSize: 14, color: missing > 0 ? colors.warning : colors.text }}>{missing > 0 ? String(missing) : 'Full'}</T>
+                </Pressable>
+              );
+            })}
+          </View>
+          <View style={s.keys}>
+            <Dot color={colors.main} text="Sent" /><Dot color={onDark.teal} text="Has drafts to send" /><T style={{ fontSize: 13, color: colors.textSecondary }}>Number: empty places</T>
+          </View>
+
+          {next && unseen > 0 && plans && (
+            <View style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+              <View style={{ flex: 1 }}>
+                <T style={{ fontFamily: fontSemi, fontSize: 16 }}>{`${unseen} have not confirmed ${longDay(next.date).split(' ')[0]}`}</T>
+                <T style={{ color: colors.textSecondary, fontSize: 14, marginTop: 2 }}>{`${next.confirmed} of ${next.sent} have`}</T>
+              </View>
+              <SmallButton label="Remind" busy={reminding} onPress={remind} />
+            </View>
+          )}
+          <ListCard>
+            {[
+              data.requests ? { icon: 'checkmark-done-outline' as const, label: 'Requests waiting', note: countsLine(data.requests), value: String(data.requests.total), go: () => router.push('/requests') } : null,
+              office && data.messages > 0 ? { icon: 'chatbubbles-outline' as const, label: 'New messages', note: 'From staff', value: String(data.messages), go: () => router.push('/messages') } : null,
+              data.shifts ? { icon: 'navigate-outline' as const, label: 'Location on shift', warn: off + away > 0, value: String(live.length), go: () => router.push('/shifts'),
+                note: off || away ? [off ? `${off} with location off` : '', away ? `${away} away from the hotel` : ''].filter(Boolean).join(', ') : 'On for everyone' } : null,
+              c.blocked.length ? { icon: 'document-text-outline' as const, label: 'Papers run out before a duty', warn: true, value: String(c.blocked.length), note: c.blocked.slice(0, 2).map((b) => b.full_name).join(', '), go: () => router.push('/expiring') } : null,
+            ].filter((x) => x !== null).map((x, i) => <ListRow key={x.label} first={i === 0} icon={x.icon} label={x.label} note={x.note} value={x.value} tone={x.warn ? 'warn' : undefined} onPress={x.go} />)}
+          </ListCard>
+
+          <SectionLabel>{`Hotels now · ${hotels.length}`}</SectionLabel>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {tiles.map((h) => {
+              const g = short(h);
+              return (
+                <Pressable key={h.hotel_id} accessibilityRole="button" onPress={() => router.push({ pathname: '/roster', params: { hotel: h.hotel_id, date: today } })}
+                  style={[s.tile, { backgroundColor: g >= 3 ? colors.warningSoft : g ? '#FBEBD0' : colors.card, borderColor: g ? 'transparent' : colors.line }]}>
+                  <T style={{ fontFamily: fontSemi, fontSize: 13.5 }}>{h.hotel_short}</T>
+                  <T style={{ fontFamily: fontHead, fontSize: 17, color: g >= 3 ? colors.warning : g ? '#8A5A12' : colors.main }}>{g ? `${g} short` : 'Full'}</T>
+                  <T style={{ fontSize: 12.5, color: colors.textSecondary }}>{`${h.clocked_in} in${h.not_arrived ? `, ${h.not_arrived} missing` : ''}`}</T>
+                </Pressable>
+              );
+            })}
+          </View>
+          {hotels.length > 9 && <View style={{ marginTop: 10 }}><More label={allHotels ? 'Show fewer' : `Show all ${hotels.length} hotels`} onPress={() => setAllHotels(!allHotels)} /></View>}
           {hotels.length === 0 && <T style={{ color: colors.textSecondary }}>No hotels yet.</T>}
         </View>
-      </View>
-    </ScrollView>
+      </ScrollView>
+      <ReplaceSheet m={replacing} onClose={() => setReplacing(null)} onDone={(text) => { setReplacing(null); setOk(text); load(); }} />
+    </>
   );
 }
 
+function More({ label, onPress }: { label: string; onPress: () => void }) {
+  return <Pressable accessibilityRole="button" onPress={onPress} style={s.more}><T style={{ fontFamily: fontSemi, color: colors.main }}>{label}</T></Pressable>;
+}
+function Dot({ color, text }: { color: string; text: string }) {
+  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: color }} /><T style={{ fontSize: 13, color: colors.textSecondary }}>{text}</T></View>;
+}
+
 const s = StyleSheet.create({
-  top: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 20, marginBottom: 16, gap: 12 },
-  label: { fontSize: 12, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase', color: colors.textSecondary },
-  h1: { fontFamily: fontHead, fontSize: 30, color: colors.text, letterSpacing: -0.6, marginTop: 4 },
-  head: { backgroundColor: colors.main, borderRadius: 28, marginHorizontal: 20, padding: 20, marginBottom: 6 },
-  card: { backgroundColor: colors.card, borderRadius: 24, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 16, marginBottom: 12, overflow: 'hidden' },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, minHeight: 64, borderTopWidth: 1, borderTopColor: colors.quiet },
-  lineIcon: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  lineN: { fontFamily: fontHead, fontSize: 22, minWidth: 28, textAlign: 'right' },
-  bar: { height: 8, borderRadius: 4, backgroundColor: colors.quiet, marginTop: 8, overflow: 'hidden' },
-  give: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.highlight, borderRadius: 20, paddingHorizontal: 18, paddingVertical: 16, marginTop: 10 },
-  fill: { height: 8, borderRadius: 4, backgroundColor: colors.main },
+  card: { backgroundColor: colors.card, borderRadius: 22, borderWidth: 1, borderColor: colors.line, padding: 16, marginBottom: 10 },
+  tag: { backgroundColor: colors.warningSoft, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5 },
+  lime: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.highlight, borderRadius: 24, padding: 18, marginTop: 4, marginBottom: 10 },
+  go: { minHeight: 46, paddingHorizontal: 18, borderRadius: 16, backgroundColor: colors.main, alignItems: 'center', justifyContent: 'center' },
+  tube: { width: 18, height: 64, borderRadius: 9, backgroundColor: colors.warningSoft, justifyContent: 'flex-end', overflow: 'hidden', marginVertical: 7 },
+  keys: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 4, marginBottom: 14, paddingHorizontal: 4 },
+  tile: { width: '31.6%', flexGrow: 1, borderRadius: 18, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 11, gap: 1 },
+  more: { minHeight: 46, borderRadius: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
 });

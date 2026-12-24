@@ -1,8 +1,7 @@
 import { myGratuity, type Gratuity } from '@workforce/api';
-import { Button, Card, Loading, Message, Row, Screen, T, Title, supabase } from '@workforce/mobile';
+import { Card, Loading, Message, Row, Screen, T, Title, supabase } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
 import { formatAed, formatDate } from '@workforce/validation';
-import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 /** End-of-service gratuity: years worked and an estimate of what has been earned so far. */
@@ -33,7 +32,6 @@ export default function GratuityPage() {
           </T>
         </>
       )}
-      <Button label="Back" kind="quiet" onPress={() => router.back()} />
     </Screen>
   );
 }

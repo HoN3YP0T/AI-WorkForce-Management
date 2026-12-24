@@ -62,7 +62,6 @@ export default function DutyCalendar() {
         ))}
         {picked.length === 0 && <T style={{ color: colors.textSecondary }}>Day off.</T>}
       </Card>
-      <Button label="Back" kind="quiet" onPress={() => router.back()} />
     </Screen>
   );
 }

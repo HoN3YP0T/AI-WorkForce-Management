@@ -101,7 +101,6 @@ export default function Advance() {
       <Message error={error} />
       <Button label={sent ? t.requestSent : t.signAndSend} kind={sent ? 'highlight' : 'main'} busy={busy} disabled={blocked || (!sent && !hasSignature(strokes))}
         onPress={() => (sent ? router.back() : send())} />
-      <Button label={t.back} kind="quiet" onPress={() => router.back()} />
     </Screen>
   );
 }

@@ -1,6 +1,6 @@
 import { listNotifications, markNotificationsRead, type Notification } from '@workforce/api';
 import { strings } from '@workforce/i18n';
-import { Button, Card, Loading, Message, Screen, T, Title, supabase } from '@workforce/mobile';
+import { Card, Loading, Message, Screen, T, Title, supabase } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
 import { dubaiDate, dubaiTime, formatDate } from '@workforce/validation';
 import { router } from 'expo-router';
@@ -25,7 +25,7 @@ export default function Notifications() {
       <Title>{t.notifications}</Title>
       <Message error={error} />
       {rows?.map((n) => {
-        const target = n.kind === 'no_show' ? '/late' : n.kind === 'empty_post' ? '/roster' : n.kind === 'document_expiry' ? '/expiring' : null;
+        const target = n.kind === 'no_show' || n.kind === 'duty_report' ? '/'  : n.kind === 'empty_post' ? '/roster' : n.kind === 'document_expiry' ? '/expiring' : null;
         return (
           <Pressable key={n.id} disabled={!target} onPress={() => target && router.push(target)}>
             <Card style={!n.read_at ? { borderWidth: 2, borderColor: colors.main } : undefined}>
@@ -37,7 +37,6 @@ export default function Notifications() {
         );
       })}
       {rows?.length === 0 && <T style={{ color: colors.textSecondary }}>{t.noNews}</T>}
-      <Button label="Back" kind="quiet" onPress={() => router.back()} />
     </Screen>
   );
 }

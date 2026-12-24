@@ -2,7 +2,6 @@ import { LETTER_LABELS, askLetter, documentLink, myLetters, type LetterKind, typ
 import { Button, Card, Input, Message, Screen, T, Title, supabase } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
 import { formatDate } from '@workforce/validation';
-import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
@@ -55,7 +54,6 @@ export default function Letters() {
           }} /> : null}
         </Card>
       ))}
-      <Button label="Back" kind="quiet" onPress={() => router.back()} />
     </Screen>
   );
 }

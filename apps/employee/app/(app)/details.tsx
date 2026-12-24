@@ -2,7 +2,6 @@ import { getEmployee, type Employee } from '@workforce/api';
 import { strings } from '@workforce/i18n';
 import { Button, Card, Loading, Row, Screen, T, Title, canUseBiometrics, biometricOn, setBiometricOn, supabase, useAuth } from '@workforce/mobile';
 import { formatDate } from '@workforce/validation';
-import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 const t = strings('en');
@@ -38,7 +37,6 @@ export default function MyDetails() {
           onPress={async () => { await setBiometricOn(!bio); setBio(!bio); }}
         />
       )}
-      <Button label={t.back} kind="quiet" onPress={() => router.back()} />
     </Screen>
   );
 }

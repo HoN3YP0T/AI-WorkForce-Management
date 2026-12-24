@@ -1,5 +1,5 @@
 import { officeThreads, type Thread } from '@workforce/api';
-import { Button, Card, Loading, Message, Screen, T, Title, supabase } from '@workforce/mobile';
+import { Card, Loading, Message, Screen, T, Title, supabase } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
 import { dubaiDate, dubaiTime, dubaiToday, formatDate } from '@workforce/validation';
 import { router, useFocusEffect } from 'expo-router';
@@ -30,7 +30,6 @@ export default function Messages() {
         </Pressable>
       ))}
       {rows?.length === 0 && <T style={{ color: colors.textSecondary }}>No messages yet.</T>}
-      <Button label="Back" kind="quiet" onPress={() => router.back()} />
     </Screen>
   );
 }

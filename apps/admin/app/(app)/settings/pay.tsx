@@ -2,7 +2,6 @@ import { PAY_RULE_LABELS, listPayRules, payRuleText, setPayRule, type PayRule } 
 import { Button, Card, Input, Message, Screen, T, Title, supabase, useAuth } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
 import { dubaiToday, formatDate } from '@workforce/validation';
-import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable } from 'react-native';
 
@@ -69,7 +68,6 @@ export default function PayRules() {
           </Card>
         );
       })}
-      <Button label="Back" kind="quiet" onPress={() => router.back()} />
     </Screen>
   );
 }

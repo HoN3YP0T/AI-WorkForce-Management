@@ -46,7 +46,6 @@ export default function Balance() {
         <T style={{ color: colors.textSecondary, marginTop: 6 }}>Working on a public holiday is paid extra.</T>
       </Card>
       <Button label="Ask for leave" onPress={() => router.push('/leave')} />
-      <Button label="Back" kind="quiet" onPress={() => router.back()} />
     </Screen>
   );
 }
