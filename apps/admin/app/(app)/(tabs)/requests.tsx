@@ -109,7 +109,7 @@ export default function Requests() {
               <T style={{ fontFamily: fontSemi, fontSize: 16, color: '#fff' }}>{`${ready.length} have no problems`}</T>
               <T style={{ color: colors.heroText, fontSize: 14, marginTop: 2 }}>You can undo each one for a few seconds.</T>
             </View>
-            <SmallButton kind="lime" icon="checkmark-done" label="Approve all" onPress={() => ready.forEach((r) => decide(r, true))} />
+            <SmallButton kind="light" icon="checkmark-done" label="Approve all" onPress={() => ready.forEach((r) => decide(r, true))} />
           </View>
         )}
       </DarkTop>
@@ -131,7 +131,7 @@ export default function Requests() {
             <View style={s.doneRow}><T style={{ fontSize: 17, fontWeight: '700', flex: 1 }}>{claimDone[c.id]}</T></View>
           ) : plans ? (
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
-              <Pressable accessibilityRole="button" disabled={claimBusy === c.id} onPress={() => decideClaim(c, false)} style={[s.btn, { backgroundColor: colors.background }]}>
+              <Pressable accessibilityRole="button" disabled={claimBusy === c.id} onPress={() => decideClaim(c, false)} style={[s.btn, { backgroundColor: colors.quiet }]}>
                 <T style={{ fontFamily: fontSemi, fontSize: 16 }}>Decline</T>
               </Pressable>
               <Pressable accessibilityRole="button" disabled={claimBusy === c.id || c.blocked || c.still_missing === 0} onPress={() => decideClaim(c, true)}
@@ -175,7 +175,7 @@ export default function Requests() {
                 )}
                 {c.needsOverride && !isOwner && <T style={{ color: colors.textSecondary, marginTop: 8 }}>Only the owner can approve this, with a reason.</T>}
                 <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
-                  <Pressable accessibilityRole="button" onPress={() => decide(r, false)} style={[s.btn, { backgroundColor: colors.background }]}>
+                  <Pressable accessibilityRole="button" onPress={() => decide(r, false)} style={[s.btn, { backgroundColor: colors.quiet }]}>
                     <T style={{ fontFamily: fontSemi, fontSize: 16 }}>Decline</T>
                   </Pressable>
                   <Pressable accessibilityRole="button" accessibilityState={{ disabled: !canApprove }} disabled={!canApprove} onPress={() => decide(r, true)}
@@ -198,9 +198,9 @@ export default function Requests() {
 const s = StyleSheet.create({
   card: { backgroundColor: colors.card, borderRadius: 22, borderWidth: 1, borderColor: colors.line, padding: 16, marginBottom: 10 },
   btn: { flex: 1, minHeight: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  doneRow: { flexDirection: 'row', alignItems: 'center', marginTop: 12, backgroundColor: colors.highlight, borderRadius: 18, paddingHorizontal: 16, minHeight: 56 },
+  doneRow: { flexDirection: 'row', alignItems: 'center', marginTop: 12, backgroundColor: colors.goodSoft, borderRadius: 18, paddingHorizontal: 16, minHeight: 56 },
   undo: { minHeight: 48, paddingHorizontal: 16, justifyContent: 'center' },
-  reason: { minHeight: 52, backgroundColor: colors.background, borderRadius: 16, paddingHorizontal: 16, fontSize: 17, color: colors.text, marginTop: 10 },
+  reason: { minHeight: 52, backgroundColor: colors.quiet, borderRadius: 16, paddingHorizontal: 16, fontSize: 17, color: colors.text, marginTop: 10 },
   all: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(255,255,255,0.10)', borderRadius: 20, padding: 14, paddingLeft: 16, marginTop: 14 },
   section: { fontSize: 13, fontWeight: '700', color: colors.textSecondary, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 10, marginTop: 6 },
 });

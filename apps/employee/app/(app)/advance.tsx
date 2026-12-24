@@ -1,6 +1,6 @@
 import { advanceConsentText, advanceQuote, askAdvance, uploadRequestFile, type AdvanceQuote } from '@workforce/api';
 import { strings } from '@workforce/i18n';
-import { Button, Card, Loading, Message, Screen, T, Title, fontHead, supabase, useAuth } from '@workforce/mobile';
+import { Button, Card, Loading, Message, Screen, T, Title, fontHead, supabase, useAuth, onDark } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
 import { formatAed } from '@workforce/validation';
 import { router } from 'expo-router';
@@ -82,7 +82,7 @@ export default function Advance() {
       {q && (
         <Card dark>
           <View style={s.line}><T style={s.dim}>{t.youWillOwe}</T><T style={s.val}>{`AED ${formatAed(q.total_fils)}`}</T></View>
-          <View style={s.line}><T style={s.dim}>{t.takenEachMonth}</T><T style={[s.val, blocked ? { color: '#FFB49C' } : {}]}>{`AED ${formatAed(q.monthly_fils)}`}</T></View>
+          <View style={s.line}><T style={s.dim}>{t.takenEachMonth}</T><T style={[s.val, blocked ? { color: onDark.warn } : {}]}>{`AED ${formatAed(q.monthly_fils)}`}</T></View>
           <View style={[s.line, { borderBottomWidth: 0 }]}><T style={s.dim}>{t.yourPayEachMonth}</T><T style={s.val}>{`AED ${formatAed(q.pay_after_fils)}`}</T></View>
         </Card>
       )}
@@ -99,17 +99,17 @@ export default function Advance() {
         </>
       )}
       <Message error={error} />
-      <Button label={sent ? t.requestSent : t.signAndSend} kind={sent ? 'highlight' : 'main'} busy={busy} disabled={blocked || (!sent && !hasSignature(strokes))}
+      <Button label={sent ? t.requestSent : t.signAndSend} kind={sent ? 'done' : 'main'} busy={busy} disabled={blocked || (!sent && !hasSignature(strokes))}
         onPress={() => (sent ? router.back() : send())} />
     </Screen>
   );
 }
 
 const s = StyleSheet.create({
-  step: { width: 56, height: 56, borderRadius: 18, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
+  step: { width: 56, height: 56, borderRadius: 18, backgroundColor: colors.quiet, alignItems: 'center', justifyContent: 'center' },
   stepText: { fontSize: 28, fontWeight: '700' },
-  month: { flex: 1, minHeight: 52, borderRadius: 16, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
+  month: { flex: 1, minHeight: 52, borderRadius: 16, backgroundColor: colors.quiet, alignItems: 'center', justifyContent: 'center' },
   line: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.15)' },
-  dim: { color: '#C9D8D4', fontSize: 17 },
+  dim: { color: colors.heroText, fontSize: 17 },
   val: { color: '#fff', fontSize: 21, fontWeight: '700' },
 });

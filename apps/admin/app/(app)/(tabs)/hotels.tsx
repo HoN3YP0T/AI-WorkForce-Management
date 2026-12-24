@@ -19,7 +19,7 @@ export default function Hotels() {
       <Title sub="Hotels and restaurants">Clients</Title>
       {canEdit && (
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <View style={{ flex: 1 }}><Button label="Add hotel" kind="highlight" onPress={() => router.push('/hotels/edit')} /></View>
+          <View style={{ flex: 1 }}><Button label="Add hotel" onPress={() => router.push('/hotels/edit')} /></View>
           <View style={{ flex: 1 }}><Button label="Shift times" kind="plain" onPress={() => router.push('/hotels/shifts')} /></View>
         </View>
       )}

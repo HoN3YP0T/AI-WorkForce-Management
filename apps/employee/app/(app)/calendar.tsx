@@ -43,14 +43,14 @@ export default function DutyCalendar() {
               return (
                 <Pressable key={i} disabled={!c} onPress={() => c && setDay(c)} accessibilityRole="button"
                   style={{ flex: 1, aspectRatio: 1, margin: 2, borderRadius: 12, alignItems: 'center', justifyContent: 'center',
-                    backgroundColor: on ? colors.main : has ? colors.highlight : 'transparent', borderWidth: c === today ? 2 : 0, borderColor: colors.main }}>
+                    backgroundColor: on ? colors.main : has ? colors.tint : 'transparent', borderWidth: c === today ? 2 : 0, borderColor: colors.main }}>
                   {c ? <T style={{ fontWeight: '600', color: on ? '#FFFFFF' : colors.text }}>{String(Number(c.slice(8)))}</T> : null}
                 </Pressable>
               );
             })}
           </View>
         ))}
-        <T style={{ color: colors.textSecondary, marginTop: 8 }}>Green: a duty. Empty: day off.</T>
+        <T style={{ color: colors.textSecondary, marginTop: 8 }}>Blue: a duty. Empty: day off.</T>
       </Card>
       <Card>
         <T style={{ fontWeight: '700', fontSize: 18 }}>{formatDate(day)}</T>

@@ -2,6 +2,7 @@ import { getEmployee, type Employee } from '@workforce/api';
 import { strings } from '@workforce/i18n';
 import { Button, Card, Loading, Row, Screen, T, Title, canUseBiometrics, biometricOn, setBiometricOn, supabase, useAuth } from '@workforce/mobile';
 import { formatDate } from '@workforce/validation';
+import { colors } from '@workforce/tokens';
 import { useEffect, useState } from 'react';
 
 const t = strings('en');
@@ -29,7 +30,7 @@ export default function MyDetails() {
         <Row label={t.phone} value={e.phone} />
         <Row label={t.email} value={e.email ?? ''} />
       </Card>
-      <T style={{ color: '#4A5B56', marginBottom: 8 }}>Something wrong? Tell HR to change it.</T>
+      <T style={{ color: colors.textSecondary, marginBottom: 8 }}>Something wrong? Tell HR to change it.</T>
       {bioAvailable && (
         <Button
           label={bio ? 'Fingerprint unlock: on. Turn off' : 'Turn on fingerprint unlock'}

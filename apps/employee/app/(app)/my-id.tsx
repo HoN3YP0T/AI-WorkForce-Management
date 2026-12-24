@@ -70,7 +70,7 @@ export default function MyId() {
             <View style={{ flex: 1 }}>
               <T style={{ color: colors.highlight, fontFamily: fontSemi, fontSize: 11, letterSpacing: 2 }}>STAFF ID</T>
               <T style={{ color: '#FFFFFF', fontFamily: fontHead, fontSize: 19, marginTop: 4 }}>{name}</T>
-              <T style={{ color: '#CFE3DE', fontSize: 13, marginTop: 2 }}>{`${card.job_roles?.name ?? ''} · No. ${card.staff_no}`}</T>
+              <T style={{ color: colors.heroText, fontSize: 13, marginTop: 2 }}>{`${card.job_roles?.name ?? ''} · No. ${card.staff_no}`}</T>
             </View>
           </View>
           <View style={{ backgroundColor: colors.card, borderRadius: 22, borderWidth: 1, borderColor: colors.line, marginTop: 12, padding: 18, alignItems: 'center', gap: 12 }}>
@@ -78,7 +78,7 @@ export default function MyId() {
             <Pressable accessibilityRole="button" accessibilityLabel="Show the code full screen" onPress={() => setBig(true)}>
               {url ? <QrCode value={url} size={200} /> : <View style={{ width: 200, height: 200 }} />}
             </Pressable>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.highlight, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 14 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.tint, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 14 }}>
               <Animated.View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.main, opacity: pulse }} />
               <T style={{ fontFamily: fontSemi, fontSize: 13, color: colors.main }}>{live}</T>
             </View>

@@ -25,16 +25,16 @@ export default function Track() {
     <Screen>
       <Title sub={`${d.hotel_name}, duty ${dubaiTime(d.starts_at)} to ${dubaiTime(d.ends_at)}`}>{d.full_name}</Title>
       <Card dark>
-        <T style={{ color: '#C9D8D4' }}>{d.live ? 'Last location' : 'Shift finished'}</T>
+        <T style={{ color: colors.heroText }}>{d.live ? 'Last location' : 'Shift finished'}</T>
         <T style={{ color: '#fff', fontSize: 22, fontWeight: '700', marginTop: 4 }}>
           {d.last ? placeLine(d.last.distance_m, d.clock_radius_m) : 'No location yet'}
         </T>
         {d.last && (
-          <T style={{ color: '#C9D8D4', marginTop: 2 }}>
+          <T style={{ color: colors.heroText, marginTop: 2 }}>
             {`At ${dubaiTime(d.last.at)}${d.last.battery_pct != null ? `, battery ${d.last.battery_pct}%` : ''}`}
           </T>
         )}
-        {d.last && <Button label="Open on map" kind="highlight" onPress={() => Linking.openURL(mapLink(d.last!.lat, d.last!.lng))} />}
+        {d.last && <Button kind="plain" label="Open on map" onPress={() => Linking.openURL(mapLink(d.last!.lat, d.last!.lng))} />}
       </Card>
       <Card>
         <Row label="Clock in" value={d.clock_in_at ? dubaiTime(d.clock_in_at) : '—'} />

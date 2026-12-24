@@ -13,7 +13,7 @@ const config: ExpoConfig = {
   android: {
     package: 'app.workforce.staff',
     versionCode: 22,
-    adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png', backgroundColor: '#0B3B36' },
+    adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png', backgroundColor: '#0B1550' },
     // Location at clock in and out, and from clock-in to clock-out through a foreground service with a notification
     // ("Shift tracking on"). The service needs only the "while using the app" permission, so the
     // "Allow all the time" background permission stays blocked. Camera for the selfie.

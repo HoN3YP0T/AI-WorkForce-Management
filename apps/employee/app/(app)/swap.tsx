@@ -69,7 +69,7 @@ export default function Swap() {
         </>
       )}
       <Message error={error} ok={sent ? t.swapNote : null} />
-      <Button label={sent ? t.requestSent : t.sendRequest} kind={sent ? 'highlight' : 'main'} busy={busy} disabled={!duty || !to}
+      <Button label={sent ? t.requestSent : t.sendRequest} kind={sent ? 'done' : 'main'} busy={busy} disabled={!duty || !to}
         onPress={async () => {
           if (sent) { router.back(); return; }
           if (!duty || !to) return;

@@ -1,5 +1,5 @@
 import { dutyClock, fillSuggestions, getDuty, type DutyClock, isPlanningLimit, removeDuty, updateDuty, type Duty, type Suggestion } from '@workforce/api';
-import { Button, DarkTitle, DarkTop, Input, Loading, Message, SectionLabel, T, fontHead, fontSemi, supabase, useAuth, usePagePadding } from '@workforce/mobile';
+import { Avatar, Button, DarkTitle, DarkTop, Input, Loading, Message, SectionLabel, T, fontHead, fontSemi, supabase, useAuth, usePagePadding } from '@workforce/mobile';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors } from '@workforce/tokens';
 import { addDays, dubaiMoment, dubaiTime, longDay } from '@workforce/validation';
@@ -9,7 +9,6 @@ import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { ClockForThem } from '../../components/clock-for-them';
 
 type Mode = null | 'swap' | 'time' | 'clock';
-const initials = (n: string) => n.split(/\s+/).map((x) => x[0]).slice(0, 2).join('').toUpperCase();
 const validTime = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
 
 /** One duty: give it to someone else, change its time, or cancel it. Staff are told each time. */
@@ -142,7 +141,7 @@ export default function DutyEdit() {
                 return (
                   <Pressable key={x.employee_id} disabled={x.blocked} accessibilityRole="button" accessibilityState={{ selected: on, disabled: x.blocked }}
                     onPress={() => { setPick(x); setReason(''); }} style={[s.sug, on && { borderColor: colors.main }, x.blocked && { opacity: 0.55 }]}>
-                    <View style={s.av}><T style={{ fontFamily: fontSemi, color: colors.main }}>{initials(x.full_name)}</T></View>
+                    <Avatar name={x.full_name} size={42} />
                     <View style={{ flex: 1 }}>
                       <T style={{ fontFamily: fontSemi }}>{x.full_name}</T>
                       <T style={{ fontSize: 12, color: x.problems.length ? colors.warning : colors.textSecondary }}>{x.reason}</T>
@@ -200,5 +199,4 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 18, padding: 14, borderWidth: 2, borderColor: 'transparent' },
   icon: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   sug: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 18, padding: 12, marginBottom: 8, borderWidth: 2, borderColor: 'transparent' },
-  av: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.quiet, alignItems: 'center', justifyContent: 'center' },
 });

@@ -9,16 +9,15 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@expo-google-fonts/hanken-grotesk": "^0.4.3",
-    "@expo-google-fonts/sora": "^0.4.2",
+    "@expo-google-fonts/figtree": "^0.4.1",
     "@expo/vector-icons": "^15.1.1",
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "@supabase/supabase-js": "^2.121.0",
     "@workforce/api": "workspace:*",
     "@workforce/i18n": "workspace:*",
     "@workforce/mobile": "workspace:*",
     "@workforce/tokens": "workspace:*",
     "@workforce/validation": "workspace:*",
-    "@react-native-async-storage/async-storage": "2.2.0",
-    "@supabase/supabase-js": "^2.121.0",
     "expo": "~58.1.4",
     "expo-constants": "~58.0.16",
     "expo-document-picker": "~58.0.5",
@@ -34,7 +33,8 @@
     "react": "19.3.0",
     "react-native": "0.88.2",
     "react-native-safe-area-context": "~5.11.1",
-    "react-native-screens": "~4.31.0"
+    "react-native-screens": "~4.31.0",
+    "react-native-svg": "15.16.0"
   },
   "devDependencies": {
     "@types/react": "~19.3.0",

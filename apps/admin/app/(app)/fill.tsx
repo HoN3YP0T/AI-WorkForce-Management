@@ -59,7 +59,7 @@ export default function Fill() {
             <Pressable key={x.employee_id} disabled={x.blocked} accessibilityRole="button" accessibilityState={{ selected: on, disabled: x.blocked }}
               onPress={() => { setPick(x); setReason(''); }}
               style={[s.sug, on && { borderColor: colors.main }, x.blocked && { backgroundColor: colors.quiet }]}>
-              <Avatar name={x.full_name} size={44} light={!on} />
+              <Avatar name={x.full_name} size={44} />
               <View style={{ flex: 1 }}>
                 <T style={{ fontFamily: fontSemi, fontSize: 16 }}>{x.full_name}</T>
                 <T style={{ color: x.problems.length ? colors.warning : colors.textSecondary }}>{(x.problems.length ? '⚠ ' : '') + x.reason}</T>

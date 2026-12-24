@@ -94,7 +94,7 @@ export default function HotelReport() {
         </ListCard>
       )}
       <Message error={error} />
-      <Button label="Open as Excel file" kind="highlight" busy={busy} disabled={!rows?.length} onPress={share} />
+      <Button label="Open as Excel file" busy={busy} disabled={!rows?.length} onPress={share} />
       <T style={{ color: colors.textSecondary, fontSize: 13, marginTop: 8 }}>For a PDF, open the same report on the website and press Print.</T>
     </Screen>
   );

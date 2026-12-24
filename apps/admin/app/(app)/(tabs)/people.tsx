@@ -56,7 +56,7 @@ export default function People() {
             right={!selecting && profile && ['owner', 'hr'].includes(profile.role) ? <IconButton dark icon="person-add-outline" label="Add staff" onPress={() => router.push('/staff/new')} /> : null} />
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 14, marginBottom: 12, alignItems: 'center' }}>
             <SearchBox dark value={search} onChange={(x) => change({ search: x })} placeholder={t.search} />
-            {canBulk ? <SmallButton kind={selecting ? 'lime' : 'dark'} label={selecting ? 'Done' : 'Select'} onPress={() => { setSelecting((x) => !x); setPicked(new Set()); }} /> : null}
+            {canBulk ? <SmallButton kind={selecting ? 'light' : 'dark'} label={selecting ? 'Done' : 'Select'} onPress={() => { setSelecting((x) => !x); setPicked(new Set()); }} /> : null}
           </View>
           {jobs.length > 1 && <Segments dark value={job} onChange={(x) => change({ job: x })} options={[{ value: '', label: 'All jobs' }, ...jobs.map((j) => ({ value: j.id, label: j.name }))]} />}
         </DarkTop>
@@ -82,9 +82,9 @@ export default function People() {
                 return (
                   <Pressable key={e.id} accessibilityRole={selecting ? 'checkbox' : 'button'} accessibilityState={selecting ? { checked: on } : undefined}
                     onPress={() => (selecting ? toggle(e.id) : router.push(`/staff/${e.id}`))} onLongPress={() => { if (canBulk) { setSelecting(true); toggle(e.id); } }}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 14, paddingVertical: 11, borderTopWidth: i ? 1 : 0, borderTopColor: colors.quiet, backgroundColor: on ? '#F7FBE8' : colors.card }}>
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 14, paddingVertical: 11, borderTopWidth: i ? 1 : 0, borderTopColor: colors.quiet, backgroundColor: on ? colors.tint : colors.card }}>
                     {selecting ? <Tick on={on} /> : null}
-                    <Avatar name={e.full_name} size={44} light />
+                    <Avatar name={e.full_name} size={44} />
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <T style={{ fontFamily: fontSemi, fontSize: 16 }}>{e.full_name}</T>
                       <T style={{ color: colors.textSecondary, fontSize: 14 }}>{e.job_roles?.name}</T>

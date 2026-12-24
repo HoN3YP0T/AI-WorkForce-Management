@@ -212,7 +212,7 @@ async function startUpdates() {
     foregroundService: {
       notificationTitle: 'MyWorkforce: shift tracking on',
       notificationBody: 'Your location is shared with the office until you clock out.',
-      notificationColor: '#0B3B36',
+      notificationColor: '#1746FF',
       killServiceOnDestroy: false,
     },
   });

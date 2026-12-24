@@ -13,7 +13,7 @@ const config: ExpoConfig = {
   android: {
     package: 'app.workforce.office',
     versionCode: 22,
-    adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png', backgroundColor: '#D6F24A' },
+    adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png', backgroundColor: '#1746FF' },
     permissions: ['USE_BIOMETRIC', 'USE_FINGERPRINT', 'REQUEST_INSTALL_PACKAGES'],
     blockedPermissions: ['android.permission.RECORD_AUDIO'],
   },

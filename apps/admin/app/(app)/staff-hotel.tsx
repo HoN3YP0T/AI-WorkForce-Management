@@ -2,7 +2,7 @@ import {
   autoPick, listHotels, listShifts, quickAssign, quickStaffJobs, quickStaffPeople,
   type Hotel, type QuickAssignResult, type QuickJob, type QuickPerson, type ShiftTemplate,
 } from '@workforce/api';
-import { Button, DarkTitle, DarkTop, Loading, Message, SectionLabel, T, fontHead, fontSemi, supabase, usePagePadding } from '@workforce/mobile';
+import { Avatar, Button, DarkTitle, DarkTop, Loading, Message, SectionLabel, T, fontHead, fontSemi, supabase, usePagePadding } from '@workforce/mobile';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors } from '@workforce/tokens';
 import { WEEKDAY_SHORT, addDays, dubaiToday, isoWeekday } from '@workforce/validation';
@@ -11,7 +11,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { HotelPicker } from '../../components/hotel-picker';
 
-const initials = (n: string) => n.split(/\s+/).map((x) => x[0]).slice(0, 2).join('').toUpperCase();
 const dayLabel = (d: string, today: string) =>
   d === today ? 'Today' : d === addDays(today, 1) ? 'Tomorrow' : `${WEEKDAY_SHORT[isoWeekday(d) - 1]} ${Number(d.slice(8))}`;
 const hhmm = (t: string) => t.slice(0, 5);
@@ -200,7 +199,7 @@ export default function StaffHotel() {
                         <View style={[s.check, on ? { backgroundColor: colors.main, borderColor: colors.main } : null]}>
                           {on ? <Ionicons name="checkmark" size={16} color={colors.highlight} /> : null}
                         </View>
-                        <View style={s.av}><T style={{ fontFamily: fontSemi, fontSize: 13, color: colors.main }}>{initials(p.full_name)}</T></View>
+                        <Avatar name={p.full_name} size={38} />
                         <View style={{ flex: 1, minWidth: 0 }}>
                           <T style={{ fontFamily: fontSemi }}>{p.full_name}</T>
                           <T style={{ fontSize: 12, color: warn ? colors.warning : colors.textSecondary }}>{`${why} · ${Math.round(p.week_minutes / 60)} h this week`}</T>
@@ -258,7 +257,7 @@ export default function StaffHotel() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {hotelShifts.map((x) => (
             <Pressable key={x.id} accessibilityRole="button" accessibilityState={{ selected: x.id === shiftId }} onPress={() => setShiftId(x.id)}
-              style={[s.chip, x.id === shiftId && { backgroundColor: colors.highlight, borderColor: colors.highlight }]}>
+              style={[s.chip, x.id === shiftId && { backgroundColor: colors.tint, borderColor: colors.main }]}>
               <T style={{ fontFamily: fontSemi, color: colors.main }}>{x.name}</T>
             </Pressable>
           ))}
@@ -315,7 +314,6 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60, paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.line },
   step: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   check: { width: 26, height: 26, borderRadius: 8, borderWidth: 2, borderColor: colors.disabled, alignItems: 'center', justifyContent: 'center' },
-  av: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.quiet, alignItems: 'center', justifyContent: 'center' },
   pill: { height: 26, paddingHorizontal: 10, borderRadius: 13, justifyContent: 'center' },
   tip: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.tint, borderRadius: 18, padding: 12 },
   bar: { backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.line, paddingHorizontal: 16, paddingTop: 12 },

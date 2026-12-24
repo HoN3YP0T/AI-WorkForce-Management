@@ -25,5 +25,5 @@ export function Chips<V extends string | number>({ label, options, value, onChan
 const s = StyleSheet.create({
   label: { fontSize: 14, color: colors.textSecondary, marginBottom: 6 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { minHeight: 44, paddingHorizontal: 14, borderRadius: 14, backgroundColor: colors.card, justifyContent: 'center' },
+  chip: { minHeight: 44, paddingHorizontal: 14, borderRadius: 14, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, justifyContent: 'center' },
 });

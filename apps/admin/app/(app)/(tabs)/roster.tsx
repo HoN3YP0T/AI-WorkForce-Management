@@ -106,8 +106,8 @@ export default function Roster() {
           {plans && (
             <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
               <View style={{ flex: 1.3 }}>
-                {drafts > 0 ? <SmallButton kind="lime" icon="send" label={`Send ${n(drafts)} drafts`} onPress={() => setAsking(true)} />
-                  : <SmallButton kind="lime" icon="flash" label="Fill empty places" onPress={() => router.push({ pathname: '/fill-all', params: hotel ? { hotel: hotel.hotel_id, name: hotel.hotel_short } : {} })} />}
+                {drafts > 0 ? <SmallButton kind="light" icon="send" label={`Send ${n(drafts)} drafts`} onPress={() => setAsking(true)} />
+                  : <SmallButton kind="tint" icon="flash" label="Fill empty places" onPress={() => router.push({ pathname: '/fill-all', params: hotel ? { hotel: hotel.hotel_id, name: hotel.hotel_short } : {} })} />}
               </View>
               <View style={{ flex: 1 }}><SmallButton label="Plan" icon="options-outline" onPress={() => setMore(true)} /></View>
             </View>
@@ -157,7 +157,7 @@ export default function Roster() {
                   return (
                     <Pressable key={r.duty_id} disabled={!plans} accessibilityRole="button" accessibilityHint="Change, give to someone else or cancel" onPress={() => router.push({ pathname: '/duty-edit', params: { id: r.duty_id } })}
                       style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 11, borderTopWidth: k ? 1 : 0, borderTopColor: colors.quiet }}>
-                      <Avatar name={r.full_name} size={40} light />
+                      <Avatar name={r.full_name} size={40} />
                       <View style={{ flex: 1 }}>
                         <T style={{ fontFamily: fontSemi, fontSize: 15.5 }}>{r.full_name}</T>
                         <T style={{ color: colors.textSecondary, fontSize: 13.5 }}>{r.job_role}</T>
@@ -173,7 +173,7 @@ export default function Roster() {
         </View>
       </ScrollView>
       <Sheet open={asking} onClose={() => setAsking(false)} title={`Send ${n(drafts)} duties?`} sub={`${hotel ? hotel.hotel_name : 'Every hotel'}, ${rangeText(week, addDays(week, 6))}. Each person gets one alert.`}>
-        <SmallButton kind="lime" label="Send to staff" busy={sending} onPress={send} />
+        <SmallButton label="Send to staff" busy={sending} onPress={send} />
       </Sheet>
       <Sheet open={more} onClose={() => setMore(false)} title="Plan" sub={hotel ? hotel.hotel_name : 'Every hotel'}>
         <ListCard>

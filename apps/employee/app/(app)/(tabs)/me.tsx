@@ -60,7 +60,7 @@ export default function Me() {
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={{ paddingBottom: 32 }}>
       <DarkTop focused={focused} style={{ marginBottom: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-          <Avatar name={name} size={64} light />
+          <Avatar name={name} size={64} />
           <View style={{ flex: 1 }}>
             <T style={{ fontFamily: fontHead, fontSize: 24, color: '#FFFFFF' }}>{name}</T>
             <T style={{ color: colors.heroText, fontSize: 15, marginTop: 2 }}>Your work, pay and papers</T>

@@ -139,7 +139,7 @@ export default function Leave() {
             return (
               <Pressable key={d} disabled={off} onPress={() => pick(d)} accessibilityRole="button"
                 accessibilityLabel={`${Number(d.slice(8))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`} accessibilityState={{ selected: !!inRange, disabled: off }}
-                style={[s.cell, inRange && { backgroundColor: colors.highlight }, isEnd && { backgroundColor: colors.main }]}>
+                style={[s.cell, inRange && { backgroundColor: colors.tint }, isEnd && { backgroundColor: colors.main }]}>
                 <T style={[s.cellText, off ? { color: colors.disabled } : {}, isEnd ? { color: '#fff' } : {}]}>{String(Number(d.slice(8)))}</T>
               </Pressable>
             );
@@ -175,7 +175,7 @@ export default function Leave() {
       <Input label={t.note} value={note} onChangeText={setNote} maxLength={300} />
 
       <Message error={error} ok={sent ? t.managerWillAnswer : null} />
-      <Button label={sent ? t.requestSent : t.sendRequest} kind={sent ? 'highlight' : 'main'} busy={busy}
+      <Button label={sent ? t.requestSent : t.sendRequest} kind={sent ? 'done' : 'main'} busy={busy}
         disabled={!a || !b || (current?.needs_attachment && !photo)} onPress={send} />
 
       <T style={{ fontWeight: '700', fontSize: 20, marginTop: 24, marginBottom: 8 }}>{t.myRequests}</T>
@@ -201,9 +201,9 @@ export default function Leave() {
 const s = StyleSheet.create({
   page: { paddingHorizontal: 20, paddingBottom: 32, backgroundColor: colors.background, flexGrow: 1 },
   types: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
-  type: { minHeight: 48, paddingHorizontal: 18, borderRadius: 16, backgroundColor: colors.card, justifyContent: 'center' },
+  type: { minHeight: 48, paddingHorizontal: 18, borderRadius: 16, backgroundColor: colors.tint, justifyContent: 'center' },
   typeText: { fontSize: 17, fontWeight: '600' },
-  arrow: { width: 48, height: 48, borderRadius: 16, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
+  arrow: { width: 48, height: 48, borderRadius: 16, backgroundColor: colors.quiet, alignItems: 'center', justifyContent: 'center' },
   arrowText: { fontSize: 24, fontWeight: '700' },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   head: { width: '14.28%', textAlign: 'center', color: colors.textSecondary, paddingVertical: 6, fontSize: 15 },

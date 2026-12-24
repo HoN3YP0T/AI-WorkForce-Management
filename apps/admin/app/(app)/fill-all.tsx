@@ -120,7 +120,7 @@ export default function FillAll() {
                   </Pressable>
                 </View>
                 {isOpen && (
-                  <View style={{ backgroundColor: '#F8FAF9', borderTopWidth: 1, borderTopColor: colors.line, paddingVertical: 6 }}>
+                  <View style={{ backgroundColor: colors.quiet, borderTopWidth: 1, borderTopColor: colors.line, paddingVertical: 6 }}>
                     {g.items.map((x) => (
                       <Pressable key={key(x)} accessibilityRole="checkbox" accessibilityState={{ checked: !off.has(key(x)) }} onPress={() => toggle([x], off.has(key(x)))}
                         style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 9 }}>
@@ -149,8 +149,8 @@ export default function FillAll() {
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 20, paddingTop: 14, paddingBottom: insets.bottom + 16, backgroundColor: colors.card, borderTopLeftRadius: 28, borderTopRightRadius: 28, borderWidth: 1, borderColor: colors.line, flexDirection: 'row', gap: 10 }}>
           <SmallButton kind="quiet" label="Save drafts" busy={busy === 'draft'} disabled={!!busy && busy !== 'draft'} onPress={() => run('draft')} />
           <View style={{ flex: 1 }}>
-            <Pressable accessibilityRole="button" disabled={!!busy} onPress={() => run('send')} style={{ minHeight: 56, borderRadius: 18, backgroundColor: colors.highlight, alignItems: 'center', justifyContent: 'center' }}>
-              {busy === 'send' ? <ActivityIndicator color={colors.main} /> : <T style={{ fontFamily: fontHead, fontSize: 17, color: colors.main }}>{`Send to ${people(who)}`}</T>}
+            <Pressable accessibilityRole="button" disabled={!!busy} onPress={() => run('send')} style={{ minHeight: 56, borderRadius: 18, backgroundColor: colors.main, alignItems: 'center', justifyContent: 'center' }}>
+              {busy === 'send' ? <ActivityIndicator color="#FFFFFF" /> : <T style={{ fontFamily: fontHead, fontSize: 17, color: '#FFFFFF' }}>{`Send to ${people(who)}`}</T>}
             </Pressable>
           </View>
         </View>

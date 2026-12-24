@@ -1,9 +1,11 @@
 import { friendlyError } from '@workforce/api';
 import { strings } from '@workforce/i18n';
-import { Button, Input, Message, Screen, T, Title, supabase } from '@workforce/mobile';
-import { emailSchema } from '@workforce/validation';
+import { Button, Input, Message, Screen, ShiftSky, T, fontHead, supabase } from '@workforce/mobile';
+import { dubaiTime, emailSchema } from '@workforce/validation';
+import { colors } from '@workforce/tokens';
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { View } from 'react-native';
 
 const t = strings('en');
 
@@ -25,13 +27,18 @@ export default function LoginScreen() {
 
   return (
     <Screen>
-      <Title sub={t.appAdmin}>{t.logIn}</Title>
+      <View style={{ marginHorizontal: -20, marginBottom: 22 }}>
+        <ShiftSky hour={Number(dubaiTime(new Date()).slice(0, 2))} lights={0.5} scene={190}>
+          <T style={{ fontFamily: fontHead, fontSize: 34, letterSpacing: -0.9, color: '#FFFFFF', marginTop: 20 }}>{t.appAdmin}</T>
+          <T style={{ fontSize: 17, color: '#FFFFFF', marginTop: 2, marginBottom: 12 }}>{t.logIn}</T>
+        </ShiftSky>
+      </View>
       <Input label={t.email} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
       <Input label={t.password} value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" />
       <Message error={error} />
       <Button label={t.logIn} onPress={logIn} busy={busy} />
       <Button label={t.forgotPassword} kind="plain" onPress={() => router.push('/forgot')} />
-      <T style={{ marginTop: 24, color: '#4A5B56' }}>New to the office team? Create your account on the Workforce Ops website first, using the email the owner invited.</T>
+      <T style={{ marginTop: 24, color: colors.textSecondary }}>New to the office team? Create your account on the Workforce Ops website first, using the email the owner invited.</T>
     </Screen>
   );
 }

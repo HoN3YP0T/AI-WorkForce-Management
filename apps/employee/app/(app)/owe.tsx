@@ -23,7 +23,7 @@ export default function Owe() {
         <>
           <Card dark>
             <T style={{ color: '#fff', fontFamily: fontHead, fontSize: 44 }}>{`AED ${formatAed(Math.max(0, s.owed_fils))}`}</T>
-            <T style={{ color: '#C9D8D4', fontSize: 17, marginTop: 6 }}>{owedLine(s)}</T>
+            <T style={{ color: colors.heroText, fontSize: 17, marginTop: 6 }}>{owedLine(s)}</T>
           </Card>
           {s.schedule.length > 0 && (
             <Card>

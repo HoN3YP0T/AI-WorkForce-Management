@@ -1,6 +1,4 @@
-import { Sora_600SemiBold, Sora_700Bold } from '@expo-google-fonts/sora';
-import { HankenGrotesk_400Regular, HankenGrotesk_600SemiBold } from '@expo-google-fonts/hanken-grotesk';
-import { AuthProvider, Loading, UpdatePrompt, useAuth, supabase } from '@workforce/mobile';
+import { AuthProvider, appFonts, Loading, UpdatePrompt, useAuth, supabase } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
 import { MFA_ROLES } from '@workforce/validation';
 import { useFonts } from 'expo-font';
@@ -43,12 +41,7 @@ function Routes() {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({
-    Sora: Sora_700Bold,
-    Sora_600: Sora_600SemiBold,
-    HankenGrotesk: HankenGrotesk_400Regular,
-    HankenGrotesk_600: HankenGrotesk_600SemiBold,
-  });
+  const [fontsLoaded] = useFonts(appFonts);
   if (!fontsLoaded) return null;
   return (
     <AuthProvider>

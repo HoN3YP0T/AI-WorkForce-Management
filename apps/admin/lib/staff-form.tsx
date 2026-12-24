@@ -62,5 +62,5 @@ export function StaffForm({ initial, staffNo, label, onSave, extra }: {
 const s = StyleSheet.create({
   label: { fontSize: 14, color: colors.textSecondary, marginBottom: 6 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
-  chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: 14, backgroundColor: colors.card, justifyContent: 'center' },
+  chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: 14, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, justifyContent: 'center' },
 });

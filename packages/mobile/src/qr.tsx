@@ -5,7 +5,7 @@ import { View } from 'react-native';
 const QR = require('qrcode/lib/core/qrcode') as { create: (text: string, opts: { errorCorrectionLevel: string }) => { modules: { size: number; data: Uint8Array } } };
 
 /** A QR code drawn with plain views, one row at a time. */
-export const QrCode = memo(function QrCode({ value, size, color = '#0B3B36' }: { value: string; size: number; color?: string }) {
+export const QrCode = memo(function QrCode({ value, size, color = '#0C1330' }: { value: string; size: number; color?: string }) {
   const rows = useMemo(() => {
     const m = QR.create(value, { errorCorrectionLevel: 'M' }).modules;
     const out: { start: number; len: number }[][] = [];

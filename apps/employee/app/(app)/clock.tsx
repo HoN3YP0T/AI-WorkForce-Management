@@ -113,7 +113,7 @@ export default function Clock() {
         <View style={{ flex: 1, borderRadius: 24, overflow: 'hidden', backgroundColor: '#000', minHeight: 360 }}>
           <CameraView ref={cam} style={{ flex: 1 }} facing="front" animateShutter={false} />
         </View>
-        <Button label={t.takeSelfie} kind="highlight" onPress={async () => {
+        <Button label={t.takeSelfie} onPress={async () => {
           try {
             const shot = await cam.current?.takePictureAsync({ quality: 0.5, skipProcessing: true });
             if (shot?.uri) { setPhoto(shot.uri); setStep('review'); }
@@ -131,7 +131,7 @@ export default function Clock() {
         {photo ? <Image source={{ uri: photo }} style={{ width: '100%', aspectRatio: 3 / 4, borderRadius: 24, marginBottom: 12 }} /> : null}
         <T style={{ color: colors.textSecondary, marginBottom: 8 }}>{`${Math.round(fix?.distance ?? 0)} m from the hotel`}</T>
         <Message error={error} />
-        <Button label={label} kind="highlight" busy={step === 'sending'} onPress={async () => {
+        <Button label={label} busy={step === 'sending'} onPress={async () => {
           if (!photo || !fix || !profile?.employee_id) return;
           setStep('sending');
           setError(null);

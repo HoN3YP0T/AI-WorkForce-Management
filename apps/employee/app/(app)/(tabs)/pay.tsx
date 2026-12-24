@@ -97,8 +97,8 @@ export default function Pay() {
       )}
 
       <View style={{ flexDirection: 'row', gap: 12, marginTop: 4 }}>
-        <Pressable accessibilityRole="button" style={[s.btn, { backgroundColor: colors.highlight }]} onPress={() => router.push('/advance')}>
-          <T style={s.btnText}>{t.askForAdvance}</T>
+        <Pressable accessibilityRole="button" style={[s.btn, { backgroundColor: colors.main }]} onPress={() => router.push('/advance')}>
+          <T style={[s.btnText, { color: '#FFFFFF' }]}>{t.askForAdvance}</T>
         </Pressable>
         <Pressable accessibilityRole="button" style={[s.btn, { backgroundColor: colors.quiet }]} onPress={() => router.push('/payslips')}>
           <T style={s.btnText}>{t.oldPayslips}</T>

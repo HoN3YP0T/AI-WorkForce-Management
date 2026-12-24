@@ -1,4 +1,4 @@
-import { colors, radius, size, space } from '@workforce/tokens';
+import { colors, hueFor, hues, radius, size, skylineEdge, space, type Hue } from '@workforce/tokens';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, type ComponentProps, type ReactNode } from 'react';
 import {
@@ -6,10 +6,9 @@ import {
   type ColorValue, type TextInputProps, type TextStyle, type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
+import { fontBody, fontHead, fontSemi } from './fonts';
 
-export const fontHead = 'Sora';
-export const fontSemi = 'Sora_600';
-export const fontBody = 'HankenGrotesk';
 
 /** Space for the phone's status bar and its own buttons (Android draws the app behind them). */
 export function usePagePadding(extraTop = 24, extraBottom = 24) {
@@ -18,7 +17,9 @@ export function usePagePadding(extraTop = 24, extraBottom = 24) {
 }
 
 export function T({ children, style }: { children: ReactNode; style?: TextStyle | TextStyle[] }) {
-  return <Text style={[s.text, style as TextStyle]}>{children}</Text>;
+  // Android draws a fake bold for a custom font, so a weight picks the real bold file instead.
+  const { fontWeight, ...rest } = StyleSheet.flatten(style) ?? {};
+  return <Text style={[s.text, fontWeight ? { fontFamily: fontSemi } : null, rest]}>{children}</Text>;
 }
 
 /**
@@ -50,8 +51,18 @@ export function FadeIn({ children, delay = 0, style }: { children: ReactNode; de
   );
 }
 
+const FAINT = skylineEdge(350, 34);
+/** The city, very faint, along the bottom of a blue card. */
+function CardCity() {
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 34 }}>
+      <Svg width="100%" height={34} viewBox="0 0 350 34" preserveAspectRatio="none"><Path d={FAINT} fill="rgba(255,255,255,0.13)" /></Svg>
+    </View>
+  );
+}
+
 export function Card({ children, dark, style, delay = 0 }: { children: ReactNode; dark?: boolean; style?: ViewStyle; delay?: number }) {
-  return <FadeIn delay={delay} style={[s.card, dark ? { backgroundColor: colors.main, borderColor: colors.main } : {}, style ?? {}]}>{children}</FadeIn>;
+  return <FadeIn delay={delay} style={[s.card, dark ? { backgroundColor: colors.main, borderColor: colors.main, overflow: 'hidden', paddingBottom: 26 } : {}, style ?? {}]}>{dark ? <CardCity /> : null}{children}</FadeIn>;
 }
 
 /** Shrinks a little while pressed, so a tap feels like a tap. */
@@ -61,10 +72,10 @@ export function usePressScale() {
   return { scale: v, onPressIn: () => to(0.96), onPressOut: () => to(1) };
 }
 
-type ButtonKind = 'main' | 'highlight' | 'quiet' | 'plain';
+type ButtonKind = 'main' | 'done' | 'accent' | 'quiet' | 'plain';
 export function Button({ label, onPress, kind = 'main', disabled, busy }: { label: string; onPress: () => void; kind?: ButtonKind; disabled?: boolean; busy?: boolean }) {
-  const bg = disabled ? colors.disabled : { main: colors.main, highlight: colors.highlight, quiet: colors.quiet, plain: colors.card }[kind];
-  const fg = disabled ? colors.textSecondary : kind === 'main' ? '#FFFFFF' : colors.text;
+  const bg = disabled ? colors.disabled : { main: colors.main, done: colors.goodSoft, accent: colors.accentStrong, quiet: colors.quiet, plain: colors.card }[kind];
+  const fg = disabled ? colors.textSecondary : kind === 'main' || kind === 'accent' ? '#FFFFFF' : kind === 'done' ? colors.good : colors.text;
   const press = usePressScale();
   return (
     <Animated.View style={{ transform: [{ scale: press.scale }] }}>
@@ -75,7 +86,7 @@ export function Button({ label, onPress, kind = 'main', disabled, busy }: { labe
         onPress={onPress}
         onPressIn={press.onPressIn}
         onPressOut={press.onPressOut}
-        style={[s.button, { backgroundColor: bg }]}
+        style={[s.button, { backgroundColor: bg }, kind === 'plain' && !disabled ? { borderWidth: 1.5, borderColor: colors.line } : null]}
       >
         {busy ? <ActivityIndicator color={fg} /> : <Text style={[s.buttonText, { color: fg }]}>{label}</Text>}
       </Pressable>
@@ -95,14 +106,14 @@ export function Input({ label, ...rest }: TextInputProps & { label: string }) {
 /** Problem messages use words and an icon-like prefix, never colour alone. */
 export function Message({ error, ok }: { error?: string | null; ok?: string | null }) {
   if (error) return <T style={[s.msg, { color: colors.warning }]}>{'⚠ ' + error}</T>;
-  if (ok) return <T style={[s.msg, { color: colors.main }]}>{'✓ ' + ok}</T>;
+  if (ok) return <T style={[s.msg, { color: colors.good }]}>{'✓ ' + ok}</T>;
   return null;
 }
 
 export function Row({ label, value, warn }: { label: string; value: ReactNode; warn?: boolean }) {
   return (
     <View style={s.row}>
-      <T style={{ color: colors.textSecondary, flex: 1 }}>{label}</T>
+      <T style={{ color: colors.textSecondary, flexGrow: 1, flexShrink: 0, maxWidth: '58%' }}>{label}</T>
       <T style={[{ fontWeight: '600', textAlign: 'right', flexShrink: 1 }, warn ? { color: colors.warning } : {}]}>{value}</T>
     </View>
   );
@@ -118,19 +129,19 @@ export function Loading() {
 
 const s = StyleSheet.create({
   screen: { padding: 20, paddingTop: 56, backgroundColor: colors.background, flexGrow: 1 },
-  label2: { fontSize: 12, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase', color: colors.textSecondary },
+  label2: { fontFamily: fontHead, fontSize: 20, letterSpacing: -0.4, color: colors.text },
   text: { fontFamily: fontBody, fontSize: size.text, color: colors.text },
   card: { backgroundColor: colors.card, borderRadius: radius.card, padding: 18, marginBottom: space.l, borderWidth: 1, borderColor: colors.line },
   button: { minHeight: size.buttonMinHeight + 8, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20, marginTop: space.s },
-  buttonText: { fontFamily: fontSemi, fontSize: 16 },
+  buttonText: { fontFamily: fontSemi, fontSize: 17 },
   label: { fontSize: 14, color: colors.textSecondary, marginBottom: 6 },
   input: { minHeight: 54, backgroundColor: colors.card, borderRadius: 16, paddingHorizontal: 16, fontSize: 17, color: colors.text, borderWidth: 1.5, borderColor: colors.line },
   msg: { fontSize: 15, marginVertical: space.s },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.line },
   listCard: { backgroundColor: colors.card, borderRadius: 24, borderWidth: 1, borderColor: colors.line, overflow: 'hidden', marginBottom: space.l },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 13, minHeight: 64, borderTopWidth: 1, borderTopColor: colors.quiet },
-  listIcon: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  hero: { backgroundColor: colors.main, borderRadius: 28, padding: 20, marginBottom: space.l },
+  listIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  hero: { backgroundColor: colors.main, borderRadius: 28, padding: 20, paddingBottom: 28, overflow: 'hidden', marginBottom: space.l },
 });
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -142,15 +153,15 @@ function TabIcon({ name, focused }: { name: IconName; focused: boolean }) {
   }, [focused, v]);
   return (
     <View style={{ width: 58, height: 34, alignItems: 'center', justifyContent: 'center' }}>
-      <Animated.View style={{ position: 'absolute', width: 58, height: 34, borderRadius: 17, backgroundColor: colors.main,
+      <Animated.View style={{ position: 'absolute', width: 58, height: 34, borderRadius: 17, backgroundColor: colors.tint,
         opacity: v, transform: [{ scaleX: v.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) }] }} />
-      <Ionicons name={focused ? (name.replace('-outline', '') as IconName) : name} size={22} color={focused ? colors.highlight : colors.textSecondary} />
+      <Ionicons name={focused ? (name.replace('-outline', '') as IconName) : name} size={22} color={focused ? colors.main : colors.textSecondary} />
     </View>
   );
 }
 
 /**
- * Bottom tabs: a rounded white bar; the active tab's icon sits on a green pill in lime.
+ * Bottom tabs: a white bar; the active tab's icon is filled, blue on soft blue.
  * Pass the bottom inset so the bar sits above Android's own buttons, not behind them,
  * and an outline icon name for each tab (the active tab shows the filled one).
  */
@@ -158,11 +169,11 @@ export function tabOptions(bottomInset = 0, icons: Record<string, IconName> = {}
   return ({ route }: { route: { name: string } }) => ({
     headerShown: false,
     tabBarStyle: { backgroundColor: colors.card, height: 76 + bottomInset, borderTopWidth: 0, paddingTop: 10, paddingBottom: 8 + bottomInset,
-      borderTopLeftRadius: 28, borderTopRightRadius: 28, position: 'absolute' as const, elevation: 16,
-      shadowColor: colors.main, shadowOpacity: 0.1, shadowRadius: 20, shadowOffset: { width: 0, height: -6 } },
+      borderTopLeftRadius: 26, borderTopRightRadius: 26, position: 'absolute' as const, elevation: 16,
+      shadowColor: colors.text, shadowOpacity: 0.09, shadowRadius: 20, shadowOffset: { width: 0, height: -6 } },
     tabBarActiveTintColor: colors.main,
     tabBarInactiveTintColor: colors.textSecondary,
-    tabBarLabelStyle: { fontFamily: fontSemi, fontSize: 11, marginTop: 4 },
+    tabBarLabelStyle: { fontFamily: fontSemi, fontSize: 12, marginTop: 4 },
     tabBarAllowFontScaling: false,
     tabBarIcon: ({ focused }: { focused: boolean; color: ColorValue }) => (
       <TabIcon name={icons[route.name] ?? 'ellipse-outline'} focused={focused} />
@@ -171,18 +182,18 @@ export function tabOptions(bottomInset = 0, icons: Record<string, IconName> = {}
   });
 }
 
-/** Small capitals label above a group. */
+/** Heading above a group. */
 export function SectionLabel({ children, style }: { children: ReactNode; style?: TextStyle }) {
-  return <T style={[s.label2, { marginBottom: 8, marginTop: 10 }, style ?? {}]}>{children}</T>;
+  return <T style={[s.label2, { marginBottom: 10, marginTop: 14 }, style ?? {}]}>{children}</T>;
 }
 
-export function Pill({ text, tone = 'quiet', icon }: { text: string; tone?: 'quiet' | 'lime' | 'green' | 'warn' | 'glass'; icon?: IconName }) {
-  const [bg, fg] = { quiet: [colors.quiet, colors.text], lime: [colors.highlight, colors.main], green: [colors.main, colors.highlight],
-    warn: [colors.warningSoft, colors.warning], glass: ['rgba(214,242,74,0.16)', colors.highlight] }[tone];
+export function Pill({ text, tone = 'quiet', icon }: { text: string; tone?: 'quiet' | 'light' | 'blue' | 'green' | 'sun' | 'warn' | 'glass'; icon?: IconName }) {
+  const [bg, fg] = { quiet: [colors.quiet, colors.text], light: ['#FFFFFF', colors.main], blue: [colors.tint, colors.main],
+    green: [colors.goodSoft, colors.good], sun: [colors.sunSoft, colors.sun], warn: [colors.warningSoft, colors.warning], glass: ['rgba(11,21,80,0.28)', '#FFFFFF'] }[tone];
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 28, paddingHorizontal: 10, borderRadius: 14, backgroundColor: bg, alignSelf: 'flex-start' }}>
       {icon ? <Ionicons name={icon} size={14} color={fg} /> : null}
-      <Text style={{ fontFamily: fontSemi, fontSize: 12, color: fg }}>{text}</Text>
+      <Text style={{ fontFamily: fontSemi, fontSize: 13, color: fg }}>{text}</Text>
     </View>
   );
 }
@@ -192,15 +203,25 @@ export function ListCard({ children, delay = 0, style }: { children: ReactNode; 
   return <FadeIn delay={delay} style={[s.listCard, style ?? {}]}>{children}</FadeIn>;
 }
 
+/** Icons in a list take a colour by what they stand for, so a row is easy to find again. */
+function iconHue(icon: string): Hue {
+  if (/cash|card|wallet|pricetag|receipt|calculator/.test(icon)) return 'green';
+  if (/flash|gift|ribbon|star|copy|sunny|document|folder|newspaper|book|reader|clipboard/.test(icon)) return 'sun';
+  if (/pulse|business|home|language|people|person|id-|chat|call|mail|megaphone/.test(icon)) return 'violet';
+  if (/alert|warning|close|trash|medical|bandage/.test(icon)) return 'coral';
+  return 'blue';
+}
+
 export function ListRow({ icon, label, note, value, tone, onPress, first, chevron = true, right }: {
   icon?: IconName; label: string; note?: string; value?: string; tone?: 'warn' | 'green'; onPress?: () => void; first?: boolean; chevron?: boolean; right?: ReactNode;
 }) {
   const warn = tone === 'warn';
+  const hue = hues[warn ? 'coral' : iconHue(icon ?? '')];
   const body = (
     <View style={[s.listRow, first ? { borderTopWidth: 0 } : null]}>
       {icon ? (
-        <View style={[s.listIcon, { backgroundColor: warn ? colors.warningSoft : colors.tint }]}>
-          <Ionicons name={icon} size={19} color={warn ? colors.warning : colors.main} />
+        <View style={[s.listIcon, { backgroundColor: hue.soft }]}>
+          <Ionicons name={icon} size={20} color={hue.ink} />
         </View>
       ) : null}
       <View style={{ flex: 1, minWidth: 0 }}>
@@ -216,13 +237,13 @@ export function ListRow({ icon, label, note, value, tone, onPress, first, chevro
   return <Pressable accessibilityRole="button" onPress={onPress} android_ripple={{ color: colors.quiet }}>{body}</Pressable>;
 }
 
-/** Green summary card used at the top of Pay, Week and Ops screens. */
+/** Blue summary card used at the top of Pay, Week and Ops screens. */
 export function Hero({ children, style, delay = 0 }: { children: ReactNode; style?: ViewStyle; delay?: number }) {
-  return <FadeIn delay={delay} style={[s.hero, style ?? {}]}>{children}</FadeIn>;
+  return <FadeIn delay={delay} style={[s.hero, style ?? {}]}><CardCity />{children}</FadeIn>;
 }
 
 /**
- * Slide the lime knob to the end to confirm (clock in or clock out). Screen readers get a
+ * Slide the knob to the end to confirm (clock in or clock out). Screen readers get a
  * plain button instead, since sliding is hard without sight.
  */
 export function SlideButton({ label, onDone, reverse, disabled }: { label: string; onDone: () => void; reverse?: boolean; disabled?: boolean }) {
@@ -257,8 +278,8 @@ export function SlideButton({ label, onDone, reverse, disabled }: { label: strin
       }
     },
   })).current;
-  const bg = reverse ? colors.highlight : colors.main;
-  const fg = reverse ? colors.main : '#FFFFFF';
+  const bg = reverse ? '#FFFFFF' : colors.main;
+  const fg = reverse ? colors.text : '#FFFFFF';
   const textOpacity = x.interpolate({ inputRange: [0, 120], outputRange: [1, 0.2], extrapolate: 'clamp' });
   return (
     <View
@@ -270,21 +291,22 @@ export function SlideButton({ label, onDone, reverse, disabled }: { label: strin
         {label}
       </Animated.Text>
       <Animated.View {...pan.panHandlers}
-        style={{ position: 'absolute', left: PAD, width: KNOB, height: KNOB, borderRadius: 16, backgroundColor: reverse ? colors.main : colors.highlight,
+        style={{ position: 'absolute', left: PAD, width: KNOB, height: KNOB, borderRadius: 16, backgroundColor: reverse ? colors.main : '#FFFFFF',
           alignItems: 'center', justifyContent: 'center',
           transform: [{ translateX: Animated.add(x, nudge.interpolate({ inputRange: [0, 1], outputRange: [0, 6] })) }] }}>
-        <Ionicons name="arrow-forward" size={24} color={reverse ? colors.highlight : colors.main} />
+        <Ionicons name="arrow-forward" size={24} color={reverse ? '#FFFFFF' : colors.main} />
       </Animated.View>
     </View>
   );
 }
 
-/** Initials in a rounded square, for staff photos we do not have. */
-export function Avatar({ name, size: sz = 44, light }: { name: string; size?: number; light?: boolean }) {
+/** Initials in a circle, for staff photos we do not have. The colour goes with the name. */
+export function Avatar({ name, size: sz = 44 }: { name: string; size?: number }) {
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
+  const hue = hues[hueFor(name)];
   return (
-    <View style={{ width: sz, height: sz, borderRadius: sz / 2, backgroundColor: light ? colors.tint : colors.main, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ fontFamily: fontHead, fontSize: sz * 0.36, color: light ? colors.main : colors.highlight }}>{initials}</Text>
+    <View style={{ width: sz, height: sz, borderRadius: sz / 2, backgroundColor: hue.soft, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ fontFamily: fontSemi, fontSize: sz * 0.36, color: hue.ink }}>{initials}</Text>
     </View>
   );
 }

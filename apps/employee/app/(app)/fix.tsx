@@ -65,7 +65,7 @@ export default function Fix() {
       <Input label={t.rightTime} value={time} onChangeText={setTime} keyboardType="numbers-and-punctuation" maxLength={5} />
       <Input label={t.whatHappened} value={reason} onChangeText={setReason} maxLength={300} />
       <Message error={error} ok={sent ? t.managerWillAnswer : null} />
-      <Button label={sent ? t.requestSent : t.sendRequest} kind={sent ? 'highlight' : 'main'} busy={busy} disabled={!sent && reason.trim().length < 5}
+      <Button label={sent ? t.requestSent : t.sendRequest} kind={sent ? 'done' : 'main'} busy={busy} disabled={!sent && reason.trim().length < 5}
         onPress={() => (sent ? router.back() : send())} />
     </Screen>
   );

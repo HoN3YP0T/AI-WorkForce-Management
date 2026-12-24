@@ -30,7 +30,7 @@ export function PhotoTaker({ onDone, onCancel }: { onDone: (photo: { uri: string
         <CameraView ref={cam} style={{ flex: 1 }} facing="back" animateShutter={false} />
       </View>
       <Message error={error} />
-      <Button label={t.takePhoto} kind="highlight" busy={busy} onPress={async () => {
+      <Button label={t.takePhoto} busy={busy} onPress={async () => {
         setBusy(true);
         try {
           const shot = await cam.current?.takePictureAsync({ quality: 0.6, skipProcessing: true });

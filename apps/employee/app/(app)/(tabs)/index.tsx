@@ -1,6 +1,6 @@
 import { confirmMyDuties, listNotifications, myDaysWorked, myDuties, myDutyChanges, myPay, myReports, owedSummary, type DutyReport, type MyDuty, type ReportKind } from '@workforce/api';
 import { strings } from '@workforce/i18n';
-import { Avatar, Button, DarkTop, FadeIn, IconButton, ListCard, ListRow, Loading, Message, Pill, SectionLabel, Shortcuts, SlideButton, SmallButton, T, fontHead, fontSemi, loadWithRetry, onDark, supabase, useAuth } from '@workforce/mobile';
+import { Avatar, Button, FadeIn, IconButton, ListCard, ListRow, Loading, Message, Pill, SectionLabel, ShiftSky, Shortcuts, SlideButton, SmallButton, T, fontBig, fontHead, fontSemi, loadWithRetry, supabase, useAuth } from '@workforce/mobile';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors } from '@workforce/tokens';
 import { WEEKDAY_SHORT, addDays, dubaiDate, dubaiTime, dubaiToday, formatAed, formatDate, isoWeekday, longDay } from '@workforce/validation';
@@ -146,12 +146,12 @@ export default function Home() {
     <>
       <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={{ paddingBottom: 28 }}
         refreshControl={<RefreshControl refreshing={refreshing} progressViewOffset={40} onRefresh={async () => { setRefreshing(true); await sync().catch(() => {}); await load(); setRefreshing(false); }} />}>
-        <DarkTop focused={focused}>
+        <ShiftSky focused={focused} hour={Number((next ? dubaiTime(next.starts_at) : dubaiTime(new Date())).slice(0, 2))} lights={current ? progress : 0}>
           <View style={s.between}>
             <Pressable accessibilityRole="button" onPress={() => router.push('/me')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
-              <Avatar name={name || '?'} size={46} light />
+              <Avatar name={name || '?'} size={50} />
               <View>
-                <T style={{ fontFamily: fontHead, fontSize: 19, color: '#FFFFFF' }}>{t.hi(name.split(' ')[0] ?? '')}</T>
+                <T style={{ fontFamily: fontHead, fontSize: 22, color: '#FFFFFF' }}>{t.hi(name.split(' ')[0] ?? '')}</T>
                 <T style={{ color: colors.heroText, fontSize: 14 }}>{longDay(today)}</T>
               </View>
             </Pressable>
@@ -162,49 +162,50 @@ export default function Home() {
             <FadeIn>
               <View style={[s.between, { marginTop: 24 }]}>
                 <T style={{ color: colors.heroText, fontFamily: fontSemi, fontSize: 14 }}>{current || next.work_date === today ? t.todaysShift : `${t.nextDuty}, ${dayWord(next.work_date, today)}`}</T>
-                {current ? <Pill tone="lime" text={t.onShiftSince(clockedAt)} /> : minsToStart > 0 && next.work_date === today ? <Pill tone="glass" text={t.startsIn(inText)} /> : null}
+                {current ? <Pill tone="light" text={t.onShiftSince(clockedAt)} /> : minsToStart > 0 && next.work_date === today ? <Pill tone="light" text={t.startsIn(inText)} /> : null}
               </View>
-              <T style={{ fontFamily: fontHead, fontSize: 46, lineHeight: 54, letterSpacing: -1.6, color: '#FFFFFF', marginTop: 4 }}>{`${dubaiTime(next.starts_at)} – ${dubaiTime(next.ends_at)}`}</T>
-              <T style={{ fontFamily: fontSemi, fontSize: 18, color: colors.highlight, marginTop: 2 }}>{next.hotel_name}</T>
-              <T style={{ color: colors.heroText, fontSize: 15, marginTop: 2 }}>{[next.department, next.area_note?.toLowerCase()].filter(Boolean).join(', ')}</T>
+              <T style={{ fontFamily: fontBig, fontSize: 53, lineHeight: 60, letterSpacing: -2.2, color: '#FFFFFF', marginTop: 4 }}>{`${dubaiTime(next.starts_at)} – ${dubaiTime(next.ends_at)}`}</T>
+              <T style={{ fontFamily: fontHead, fontSize: 21, color: '#FFFFFF', marginTop: 2 }}>{next.hotel_name}</T>
+              <T style={{ color: '#FFFFFF', fontSize: 15.5, marginTop: 2 }}>{[next.department, next.area_note?.toLowerCase()].filter(Boolean).join(', ')}</T>
               {next.status === 'sent' && next.change_summary ? <View style={{ marginTop: 10 }}><Pill tone="warn" icon="alert-circle" text={`${t.changed}: ${next.change_summary}`} /></View> : null}
 
-              <View style={{ marginTop: 20 }}>
-                <View style={{ height: 6, borderRadius: 3, backgroundColor: onDark.line }}><View style={{ height: 6, borderRadius: 3, backgroundColor: colors.highlight, width: `${Math.round(progress * 100)}%` }} /></View>
+            </FadeIn>
+          ) : (
+            <T style={{ fontFamily: fontHead, fontSize: 27, letterSpacing: -0.6, color: '#FFFFFF', marginTop: 28, marginBottom: 8 }}>{t.noDuty}</T>
+          )}
+        </ShiftSky>
+
+        <View style={{ paddingHorizontal: 20, paddingTop: next ? 0 : 20 }}>
+          {next && (
+            <FadeIn delay={80} style={s.shift}>
+              <View>
+                <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.quiet }}><View style={{ height: 8, borderRadius: 4, backgroundColor: colors.main, width: `${Math.round(progress * 100)}%` }} /></View>
                 <View style={[s.between, { marginTop: 10 }]}>
                   {stops.map((x, i) => (
                     <View key={x.label} style={{ alignItems: i === 0 ? 'flex-start' : i === stops.length - 1 ? 'flex-end' : 'center' }}>
-                      <T style={{ fontFamily: fontSemi, fontSize: 15, color: '#FFFFFF' }}>{x.time}</T>
-                      <T style={{ color: colors.heroText, fontSize: 13 }}>{x.label}</T>
+                      <T style={{ fontFamily: fontSemi, fontSize: 17 }}>{x.time}</T>
+                      <T style={{ color: colors.textSecondary, fontSize: 13.5 }}>{x.label}</T>
                     </View>
                   ))}
                 </View>
               </View>
 
               {current ? (
-                <SlideButton reverse label={t.slideToClockOut} onDone={() => router.push({ pathname: '/clock', params: { duty: current.id, kind: 'clock_out' } })} />
+                <SlideButton label={t.slideToClockOut} onDone={() => router.push({ pathname: '/clock', params: { duty: current.id, kind: 'clock_out' } })} />
               ) : canClockIn ? (
-                <SlideButton reverse label={t.slideToClockIn} onDone={() => router.push({ pathname: '/clock', params: { duty: next.id, kind: 'clock_in' } })} />
+                <SlideButton label={t.slideToClockIn} onDone={() => router.push({ pathname: '/clock', params: { duty: next.id, kind: 'clock_in' } })} />
               ) : (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: onDark.fill, borderRadius: 18, paddingHorizontal: 14, minHeight: 52, marginTop: 18 }}>
-                  <Ionicons name="time-outline" size={20} color={colors.highlight} />
-                  <T style={{ flex: 1, fontSize: 15, color: '#FFFFFF' }}>{t.clockFrom(`${dayWord(dubaiDate(new Date(opensAt)), today)} ${dubaiTime(new Date(opensAt))}`)}</T>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.tint, borderRadius: 18, paddingHorizontal: 14, minHeight: 52, marginTop: 18 }}>
+                  <Ionicons name="time-outline" size={20} color={colors.main} />
+                  <T style={{ flex: 1, fontFamily: fontSemi, fontSize: 15, color: colors.main }}>{t.clockFrom(`${dayWord(dubaiDate(new Date(opensAt)), today)} ${dubaiTime(new Date(opensAt))}`)}</T>
                 </View>
               )}
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 12 }}>
-                <Ionicons name={trackLine && trackLine !== t.trackingOn ? 'alert-circle' : 'shield-checkmark-outline'} size={15} color={trackLine && trackLine !== t.trackingOn ? onDark.warn : colors.heroText} />
-                <T style={{ color: trackLine && trackLine !== t.trackingOn ? onDark.warn : colors.heroText, fontSize: 13, flex: 1 }}>{trackLine ?? t.checksNote}</T>
+                <Ionicons name={trackLine && trackLine !== t.trackingOn ? 'alert-circle' : 'shield-checkmark-outline'} size={15} color={trackLine && trackLine !== t.trackingOn ? colors.warning : colors.textSecondary} />
+                <T style={{ color: trackLine && trackLine !== t.trackingOn ? colors.warning : colors.textSecondary, fontSize: 13, flex: 1 }}>{trackLine ?? t.checksNote}</T>
               </View>
             </FadeIn>
-          ) : (
-            <View style={{ alignItems: 'center', paddingVertical: 28, gap: 12 }}>
-              <View style={{ width: 64, height: 64, borderRadius: 22, backgroundColor: onDark.fill, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="sunny-outline" size={30} color={colors.highlight} /></View>
-              <T style={{ textAlign: 'center', color: '#FFFFFF' }}>{t.noDuty}</T>
-            </View>
           )}
-        </DarkTop>
-
-        <View style={{ paddingHorizontal: 20, paddingTop: 20 }}>
           {unsent.length > 0 && (
             <View style={[s.note, { backgroundColor: colors.quiet }]}>
               <T style={{ fontFamily: fontSemi }}>{t.waitingToSend(unsent.length)}</T>
@@ -243,12 +244,12 @@ export default function Home() {
           )}
 
           {unconfirmed.length > 0 && (
-            <View style={s.lime}>
+            <View style={s.confirm}>
               <View style={{ flex: 1 }}>
-                <T style={{ fontFamily: fontHead, fontSize: 18, color: colors.main }}>{t.toConfirm(unconfirmed.length)}</T>
-                <T style={{ color: colors.main, fontSize: 14.5, marginTop: 2 }}>{t.toConfirmNote}</T>
+                <T style={{ fontFamily: fontHead, fontSize: 20, color: '#FFFFFF' }}>{t.toConfirm(unconfirmed.length)}</T>
+                <T style={{ color: '#FFFFFF', fontSize: 14.5, marginTop: 2 }}>{t.toConfirmNote}</T>
               </View>
-              <SmallButton label={unconfirmed.length > 1 ? t.confirmAll : t.confirm} busy={confirming} onPress={confirmAll} />
+              <SmallButton kind="light" label={unconfirmed.length > 1 ? t.confirmAll : t.confirm} busy={confirming} onPress={confirmAll} />
             </View>
           )}
 
@@ -268,22 +269,22 @@ export default function Home() {
           <View style={{ flexDirection: 'row', gap: 6 }}>
             {week.map(({ date, duty }) => (
               <Pressable key={date} accessibilityRole="button" accessibilityLabel={`${longDay(date)}, ${duty ? `${dubaiTime(duty.starts_at)} ${duty.hotel_name}` : t.off}`} disabled={!duty} onPress={() => duty && router.push(`/duty/${duty.id}`)}
-                style={[s.day, duty ? { backgroundColor: colors.card, borderColor: colors.line } : null]}>
-                <T style={{ fontSize: 13, color: colors.textSecondary }}>{WEEKDAY_SHORT[isoWeekday(date) - 1]!}</T>
-                <T style={{ fontFamily: fontHead, fontSize: 18 }}>{String(Number(date.slice(8)))}</T>
-                <T style={{ fontFamily: duty ? fontSemi : undefined, fontSize: 12.5, color: duty ? colors.main : colors.textSecondary }}>{duty ? dubaiTime(duty.starts_at) : t.off}</T>
+                style={[s.day, date === today && duty ? { backgroundColor: colors.main } : duty ? { backgroundColor: colors.tint } : null]}>
+                <T style={{ fontSize: 13, color: date === today && duty ? '#FFFFFF' : colors.textSecondary }}>{WEEKDAY_SHORT[isoWeekday(date) - 1]!}</T>
+                <T style={{ fontFamily: fontHead, fontSize: 19, color: date === today && duty ? '#FFFFFF' : colors.text }}>{String(Number(date.slice(8)))}</T>
+                <T style={{ fontFamily: duty ? fontSemi : undefined, fontSize: 12.5, color: date === today && duty ? '#FFFFFF' : duty ? colors.main : colors.textSecondary }}>{duty ? dubaiTime(duty.starts_at) : t.off}</T>
               </Pressable>
             ))}
           </View>
 
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 18 }}>
             {data?.pay && (
-              <Pressable accessibilityRole="button" onPress={() => router.push('/pay')} style={[s.tile, { flex: 1.3 }]}>
+              <Pressable accessibilityRole="button" onPress={() => router.push('/pay')} style={[s.tile, { flex: 1.3, backgroundColor: colors.goodSoft }]}>
                 <T style={s.tileLabel}>{t.nextPayBy(formatDate(data.pay.due_on).replace(/ \d{4}$/, ''))}</T>
                 <T style={s.tileBig}>{`AED ${formatAed(data.pay.net_fils)}`}</T>
               </Pressable>
             )}
-            <Pressable accessibilityRole="button" onPress={() => router.push('/hours')} style={[s.tile, { flex: 1 }]}>
+            <Pressable accessibilityRole="button" onPress={() => router.push('/hours')} style={[s.tile, { flex: 1, backgroundColor: colors.violetSoft }]}>
               <T style={s.tileLabel}>{t.daysWorked}</T>
               <T style={s.tileBig}>{`${data?.days.worked ?? 0} of ${data?.days.planned ?? 0}`}</T>
             </Pressable>
@@ -314,9 +315,10 @@ export default function Home() {
 const s = StyleSheet.create({
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   note: { borderRadius: 18, padding: 14, marginBottom: 12 },
-  lime: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.highlight, borderRadius: 24, padding: 16, paddingLeft: 18, marginTop: 18 },
-  day: { flex: 1, borderRadius: 16, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', paddingVertical: 9, gap: 1 },
-  tile: { backgroundColor: colors.card, borderRadius: 24, borderWidth: 1, borderColor: colors.line, padding: 16 },
-  tileLabel: { color: colors.textSecondary, fontSize: 13 },
-  tileBig: { fontFamily: fontHead, fontSize: 21, marginTop: 6, color: colors.text },
+  shift: { backgroundColor: colors.card, borderRadius: 26, padding: 18, marginTop: -54, marginBottom: 16, borderWidth: 1, borderColor: colors.line },
+  confirm: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.main, borderRadius: 24, padding: 16, paddingLeft: 18, marginTop: 18 },
+  day: { flex: 1, borderRadius: 16, alignItems: 'center', paddingVertical: 9, gap: 1 },
+  tile: { borderRadius: 24, padding: 16 },
+  tileLabel: { color: colors.text, fontSize: 13.5 },
+  tileBig: { fontFamily: fontHead, fontSize: 23, letterSpacing: -0.5, marginTop: 6, color: colors.text },
 });

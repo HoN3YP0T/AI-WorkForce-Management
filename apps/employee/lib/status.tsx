@@ -10,7 +10,7 @@ const t = strings('en');
 export function StatusTag({ status }: { status: RequestStatus }) {
   const map = {
     pending: { label: '⏳ ' + t.waiting, bg: colors.quiet, fg: colors.text },
-    approved: { label: '✓ ' + t.approved, bg: colors.highlight, fg: colors.text },
+    approved: { label: '✓ ' + t.approved, bg: colors.goodSoft, fg: colors.good },
     declined: { label: '✕ ' + t.declined, bg: colors.warningSoft, fg: colors.warning },
     cancelled: { label: t.cancelled, bg: colors.background, fg: colors.textSecondary },
   }[status];

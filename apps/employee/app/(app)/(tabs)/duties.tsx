@@ -64,7 +64,7 @@ export default function Duties() {
               <Pressable key={d} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${WEEKDAY_SHORT[isoWeekday(d) - 1]} ${Number(d.slice(8))}, ${mins ? `${Math.round(mins / 60)} hours` : t.off}`}
                 onPress={() => setDay(on ? null : d)} style={{ flex: 1, alignItems: 'center', borderRadius: 16, paddingVertical: 8, backgroundColor: on ? onDark.line : 'transparent' }}>
                 <View style={{ height: 54, width: '100%', justifyContent: 'flex-end', paddingHorizontal: 5 }}>
-                  <View style={{ height: mins ? Math.max(8, (mins / most) * 54) : 3, borderRadius: mins ? 7 : 2, backgroundColor: !mins ? onDark.line : d < today ? onDark.teal : colors.highlight }} />
+                  <View style={{ height: mins ? Math.max(8, (mins / most) * 54) : 3, borderRadius: mins ? 7 : 2, backgroundColor: !mins ? onDark.line : d < today ? onDark.soft : colors.highlight }} />
                 </View>
                 <T style={{ fontSize: 12.5, color: d === today ? '#FFFFFF' : colors.heroText, marginTop: 7, fontFamily: d === today ? fontSemi : undefined }}>{d === today ? t.today : WEEKDAY_SHORT[isoWeekday(d) - 1]!}</T>
                 <T style={{ fontFamily: fontHead, fontSize: 16, color: '#FFFFFF' }}>{String(Number(d.slice(8)))}</T>
@@ -75,7 +75,7 @@ export default function Duties() {
       </DarkTop>
       <View style={{ padding: 20, paddingTop: 16 }}>
       {unconfirmed > 0 && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.highlight, borderRadius: 22, padding: 14, paddingLeft: 18, marginBottom: 14 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.tint, borderRadius: 22, padding: 14, paddingLeft: 18, marginBottom: 14 }}>
           <T style={{ fontFamily: fontSemi, flex: 1, color: colors.main }}>{t.toConfirm(unconfirmed)}</T>
           <SmallButton label={unconfirmed > 1 ? t.confirmAll : t.confirm} busy={confirming} onPress={async () => { setConfirming(true); await confirmMyDuties(supabase()).catch((e) => setError(e.message)); await load(); setConfirming(false); }} />
         </View>
@@ -97,7 +97,7 @@ export default function Duties() {
               <T style={{ color: colors.warning, fontWeight: '600', marginTop: 4 }}>{`${t.newHotel}.${d.pickup_time ? ` ${t.pickup} ${d.pickup_time}` : ''}`}</T>
             ) : null}
           </View>
-          {new Date(d.ends_at).getTime() > Date.now() ? <Ionicons accessibilityLabel={d.status === 'sent' ? t.notConfirmed : t.confirmed} name={d.status === 'sent' ? 'ellipse-outline' : 'checkmark-circle'} size={24} color={d.status === 'sent' ? '#B7C4BF' : colors.main} /> : null}
+          {new Date(d.ends_at).getTime() > Date.now() ? <Ionicons accessibilityLabel={d.status === 'sent' ? t.notConfirmed : t.confirmed} name={d.status === 'sent' ? 'ellipse-outline' : 'checkmark-circle'} size={24} color={d.status === 'sent' ? '#B4BBD0' : colors.main} /> : null}
         </Pressable>
       ))}
       {shown.length === 0 && <T style={{ color: colors.textSecondary, marginTop: 12 }}>{day ? t.off : t.noDuty}</T>}

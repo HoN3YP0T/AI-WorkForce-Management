@@ -125,7 +125,7 @@ export default function GiveDuty() {
             return (
               <Pressable key={x.id} disabled={x.blocked} accessibilityRole="button" accessibilityState={{ selected: on, disabled: x.blocked }} onPress={() => { setPerson(x); setLimit(null); setError(null); setOk(null); }}
                 style={[s.row, on && { borderColor: colors.main }, x.blocked && { opacity: 0.5 }]}>
-                <Avatar name={x.full_name} size={40} light={!on} />
+                <Avatar name={x.full_name} size={40} />
                 <View style={{ flex: 1 }}>
                   <T style={{ fontFamily: fontSemi }}>{x.full_name}</T>
                   <T style={{ fontSize: 13.5, color: x.warn ? colors.warning : colors.textSecondary }}>{x.note}</T>

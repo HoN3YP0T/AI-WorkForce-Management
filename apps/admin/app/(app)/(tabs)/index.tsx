@@ -2,9 +2,9 @@ import {
   controlRoom, countsLine, emptyByHotel, listNotifications, officeThreads, remindUnseen, requestsCount, todayByHotel, trackDay,
   type ControlMissing, type ControlRoom, type HotelToday, type RequestCounts, type TrackDayRow,
 } from '@workforce/api';
-import { CoverageBars, DarkTitle, DarkTop, IconButton, ListCard, ListRow, Loading, Message, SectionLabel, Shortcuts, SmallButton, T, fontHead, fontSemi, loadWithRetry, onDark, supabase, useAuth } from '@workforce/mobile';
+import { Avatar, DarkTitle, DarkTop, IconButton, ListCard, ListRow, Loading, Message, SectionLabel, Shortcuts, SkyTop, SkylineChart, SmallButton, T, fontBig, fontHead, fontSemi, loadWithRetry, onDark, supabase, useAuth } from '@workforce/mobile';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { colors } from '@workforce/tokens';
+import { colors, hues } from '@workforce/tokens';
 import { WEEKDAY_SHORT, dubaiTime, dubaiToday, isoWeekday, longDay, minutesText } from '@workforce/validation';
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -12,6 +12,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-n
 import { ReplaceSheet, callPhone } from '../../../components/replace-sheet';
 
 type Data = { room: ControlRoom; hotels: HotelToday[]; unread: number; requests: RequestCounts | null; messages: number; shifts: TrackDayRow[] | null };
+const greeting = (at: string) => { const h = Number(dubaiTime(at).slice(0, 2)); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
 const short = (h: HotelToday) => Math.max(0, h.posts_needed - h.posts_filled);
 
 /** Today: the whole operation in the hand. What needs someone comes first and is fixed from here. */
@@ -88,25 +89,25 @@ export default function Today() {
     <>
       <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={{ paddingBottom: 28 }}
         refreshControl={<RefreshControl refreshing={refreshing} progressViewOffset={40} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}>
-        <DarkTop focused={focused}>
-          <DarkTitle title="Today" sub={`${longDay(today)}, ${dubaiTime(c.at)}`}
+        <SkyTop focused={focused}>
+          <DarkTitle title={greeting(c.at)} sub={`${longDay(today)}, ${dubaiTime(c.at)}`}
             right={<IconButton dark icon="notifications-outline" label="Alerts" dot={data.unread > 0} onPress={() => router.push('/notifications')} />} />
-          <View style={{ flexDirection: 'row', alignItems: 'flex-end', marginTop: 14, marginBottom: 14 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', marginTop: 16, marginBottom: 6 }}>
             <View style={{ flex: 1 }}>
-              <T style={{ fontFamily: fontHead, fontSize: 60, lineHeight: 64, letterSpacing: -2, color: colors.highlight }}>{c.on_shift.toLocaleString('en-US')}</T>
-              <T style={{ color: colors.heroText, fontSize: 15 }}>people at work now</T>
+              <T style={{ fontFamily: fontBig, fontSize: 82, lineHeight: 82, letterSpacing: -3.5, color: '#FFFFFF' }}>{c.on_shift.toLocaleString('en-US')}</T>
+              <T style={{ fontFamily: fontSemi, color: '#FFFFFF', fontSize: 16, marginTop: 2 }}>people at work now</T>
             </View>
-            <View style={{ gap: 6 }}>
-              {([[`${c.needed ? Math.round((c.filled / c.needed) * 100) : 100}%`, 'filled today', '#FFFFFF'], [String(c.start_later), 'start later', '#FFFFFF'], [String(gone.length), covered ? `not there, ${covered} replaced` : 'not there', gone.length ? onDark.warn : '#FFFFFF']] as const).map(([n, l, col]) => (
-                <View key={l} style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'flex-end', gap: 7 }}>
-                  <T style={{ fontFamily: fontHead, fontSize: 18, color: col }}>{n}</T>
-                  <T style={{ color: colors.heroText, fontSize: 14, minWidth: 78 }}>{l}</T>
+            <View style={{ gap: 5, alignItems: 'flex-end' }}>
+              {([[`${c.needed ? Math.round((c.filled / c.needed) * 100) : 100}%`, 'filled', false], [String(c.start_later), 'start later', false], [String(gone.length), 'not there', gone.length > 0]] as const).map(([n, l, bad]) => (
+                <View key={l} style={[{ flexDirection: 'row', alignItems: 'baseline', gap: 6, paddingVertical: 3 }, bad ? { backgroundColor: colors.accentStrong, borderRadius: 11, paddingHorizontal: 10, marginRight: -10 } : null]}>
+                  <T style={{ fontFamily: fontHead, fontSize: 18, color: '#FFFFFF' }}>{n}</T>
+                  <T style={{ fontFamily: fontSemi, color: '#FFFFFF', fontSize: 14.5 }}>{l}</T>
                 </View>
               ))}
             </View>
           </View>
-          <CoverageBars hours={c.hours} nowHour={c.date === today ? Number(dubaiTime(c.at).slice(0, 2)) : null} />
-        </DarkTop>
+          <SkylineChart hours={c.hours} nowHour={c.date === today ? Number(dubaiTime(c.at).slice(0, 2)) : null} />
+        </SkyTop>
 
         <View style={{ paddingHorizontal: 20, paddingTop: 20 }}>
           <Shortcuts items={plans ? [
@@ -122,7 +123,7 @@ export default function Today() {
           <View style={{ height: 10 }} />
           <Message error={error} ok={ok} />
 
-          <SectionLabel>{gone.length ? `Not there · ${gone.length}` : 'Not there'}</SectionLabel>
+          <SectionLabel>{gone.length ? `${gone.length} not there${covered ? `, ${covered} replaced` : ''}` : 'Not there'}</SectionLabel>
           {gone.length === 0 && (
             <View style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
               <Ionicons name="checkmark-circle" size={26} color={colors.main} /><T style={{ fontFamily: fontSemi }}>Everyone due is in</T>
@@ -130,12 +131,17 @@ export default function Today() {
           )}
           {people.map((m) => (
             <View key={m.duty_id} style={s.card}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-                <T style={{ fontFamily: fontSemi, fontSize: 17, flex: 1 }}>{m.full_name}</T>
-                <View style={s.tag}><T style={{ fontFamily: fontSemi, fontSize: 13, color: colors.warning }}>{m.report === 'cannot_come' ? 'Cannot come' : m.report === 'late' ? `Says ${m.report_minutes} min late` : `${minutesText(m.minutes_late)} late`}</T></View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <Avatar name={m.full_name} size={46} />
+                <View style={{ flex: 1 }}>
+                  <T style={{ fontFamily: fontSemi, fontSize: 18 }}>{m.full_name}</T>
+                  <T style={{ color: colors.textSecondary, fontSize: 14.5, marginTop: 1 }}>{`${m.job_role}, ${m.hotel_short}, ${m.starts_at.slice(0, 10) === c.at.slice(0, 10) ? '' : 'tomorrow '}${dubaiTime(m.starts_at)} to ${dubaiTime(m.ends_at)}`}</T>
+                </View>
               </View>
-              <T style={{ color: colors.textSecondary, fontSize: 14.5, marginTop: 3 }}>{`${m.job_role}, ${m.hotel_short}, ${m.starts_at.slice(0, 10) === c.at.slice(0, 10) ? '' : 'tomorrow '}${dubaiTime(m.starts_at)} to ${dubaiTime(m.ends_at)}`}</T>
-              {m.report_note ? <T style={{ fontSize: 14.5, marginTop: 3 }}>{`"${m.report_note}"`}</T> : null}
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 4, marginTop: 11 }}>
+                <View style={s.tag}><T style={{ fontFamily: fontSemi, fontSize: 13, color: colors.warning }}>{m.report === 'cannot_come' ? 'Cannot come' : m.report === 'late' ? `Says ${m.report_minutes} min late` : `${minutesText(m.minutes_late)} late`}</T></View>
+                {m.report_note ? <T style={{ fontSize: 15, flexShrink: 1 }}>{`"${m.report_note}"`}</T> : null}
+              </View>
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
                 <View style={{ flex: 1 }}><SmallButton kind="quiet" icon="call-outline" label="Call" onPress={() => callPhone(m.phone)} /></View>
                 {plans && <View style={{ flex: 1.4 }}><SmallButton icon="swap-horizontal" label="Replace" onPress={() => { setOk(null); setReplacing(m); }} /></View>}
@@ -145,12 +151,12 @@ export default function Today() {
           {gone.length > 4 && <More label={allPeople ? 'Show fewer' : `Show all ${gone.length}`} onPress={() => setAllPeople(!allPeople)} />}
 
           {places > 0 && (
-            <Pressable accessibilityRole="button" disabled={!plans} onPress={() => router.push({ pathname: '/fill-all', params: { days: '2' } })} style={s.lime}>
+            <Pressable accessibilityRole="button" disabled={!plans} onPress={() => router.push({ pathname: '/fill-all', params: { days: '2' } })} style={s.empty}>
               <View style={{ flex: 1 }}>
-                <T style={{ fontFamily: fontHead, fontSize: 19, color: colors.main }}>{`${places} empty ${places === 1 ? 'place' : 'places'}`}</T>
-                <T style={{ color: colors.main, fontSize: 14.5, marginTop: 3 }}>{`Today and tomorrow, ${empty.length} ${empty.length === 1 ? 'hotel' : 'hotels'}. Most at ${[...empty].sort((a, b) => b.missing - a.missing).slice(0, 2).map((x) => x.hotel_short).join(' and ')}.`}</T>
+                <T style={{ fontFamily: fontHead, fontSize: 21, color: '#FFFFFF' }}>{`${places} empty ${places === 1 ? 'place' : 'places'}`}</T>
+                <T style={{ color: '#FFFFFF', fontSize: 14.5, marginTop: 3 }}>{`Today and tomorrow, ${empty.length} ${empty.length === 1 ? 'hotel' : 'hotels'}. Most at ${[...empty].sort((a, b) => b.missing - a.missing).slice(0, 2).map((x) => x.hotel_short).join(' and ')}.`}</T>
               </View>
-              {plans && <View style={s.go}><T style={{ fontFamily: fontSemi, color: '#FFFFFF' }}>Fill all</T></View>}
+              {plans && <View style={s.go}><T style={{ fontFamily: fontSemi, fontSize: 16, color: colors.main }}>Fill all</T></View>}
             </Pressable>
           )}
 
@@ -163,14 +169,14 @@ export default function Today() {
                 <Pressable key={d.date} accessibilityRole="button" accessibilityLabel={`${longDay(d.date)}, ${missing > 0 ? `${missing} empty` : 'full'}${d.drafts ? `, ${d.drafts} not sent` : ''}`}
                   onPress={() => router.push({ pathname: '/roster', params: { date: d.date } })} style={{ alignItems: 'center', flex: 1 }}>
                   <T style={{ fontSize: 13, color: colors.textSecondary }}>{d.date === today ? 'Today' : WEEKDAY_SHORT[isoWeekday(d.date) - 1]!}</T>
-                  <View style={s.tube}><View style={{ height: `${Math.round(full * 100)}%`, backgroundColor: d.drafts ? onDark.teal : colors.main, borderRadius: 9 }} /></View>
+                  <View style={s.tube}><View style={{ height: `${Math.round(full * 100)}%`, backgroundColor: d.drafts ? onDark.soft : colors.main, borderRadius: 9 }} /></View>
                   <T style={{ fontFamily: fontSemi, fontSize: 14, color: missing > 0 ? colors.warning : colors.text }}>{missing > 0 ? String(missing) : 'Full'}</T>
                 </Pressable>
               );
             })}
           </View>
           <View style={s.keys}>
-            <Dot color={colors.main} text="Sent" /><Dot color={onDark.teal} text="Has drafts to send" /><T style={{ fontSize: 13, color: colors.textSecondary }}>Number: empty places</T>
+            <Dot color={colors.main} text="Sent" /><Dot color={onDark.soft} text="Has drafts to send" /><T style={{ fontSize: 13, color: colors.textSecondary }}>Number: empty places</T>
           </View>
 
           {next && unseen > 0 && plans && (
@@ -192,16 +198,16 @@ export default function Today() {
             ].filter((x) => x !== null).map((x, i) => <ListRow key={x.label} first={i === 0} icon={x.icon} label={x.label} note={x.note} value={x.value} tone={x.warn ? 'warn' : undefined} onPress={x.go} />)}
           </ListCard>
 
-          <SectionLabel>{`Hotels now · ${hotels.length}`}</SectionLabel>
+          <SectionLabel>{`${hotels.length} hotels now`}</SectionLabel>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {tiles.map((h) => {
               const g = short(h);
               return (
                 <Pressable key={h.hotel_id} accessibilityRole="button" onPress={() => router.push({ pathname: '/roster', params: { hotel: h.hotel_id, date: today } })}
-                  style={[s.tile, { backgroundColor: g >= 3 ? colors.warningSoft : g ? '#FBEBD0' : colors.card, borderColor: g ? 'transparent' : colors.line }]}>
+                  style={[s.tile, { backgroundColor: hues[g >= 3 ? 'coral' : g ? 'sun' : 'green'].soft }]}>
                   <T style={{ fontFamily: fontSemi, fontSize: 13.5 }}>{h.hotel_short}</T>
-                  <T style={{ fontFamily: fontHead, fontSize: 17, color: g >= 3 ? colors.warning : g ? '#8A5A12' : colors.main }}>{g ? `${g} short` : 'Full'}</T>
-                  <T style={{ fontSize: 12.5, color: colors.textSecondary }}>{`${h.clocked_in} in${h.not_arrived ? `, ${h.not_arrived} missing` : ''}`}</T>
+                  <T style={{ fontFamily: fontHead, fontSize: 17, color: hues[g >= 3 ? 'coral' : g ? 'sun' : 'green'].ink }}>{g ? `${g} short` : 'Full'}</T>
+                  <T style={{ fontSize: 12.5 }}>{`${h.clocked_in} in${h.not_arrived ? `, ${h.not_arrived} missing` : ''}`}</T>
                 </Pressable>
               );
             })}
@@ -224,11 +230,11 @@ function Dot({ color, text }: { color: string; text: string }) {
 
 const s = StyleSheet.create({
   card: { backgroundColor: colors.card, borderRadius: 22, borderWidth: 1, borderColor: colors.line, padding: 16, marginBottom: 10 },
-  tag: { backgroundColor: colors.warningSoft, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5 },
-  lime: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.highlight, borderRadius: 24, padding: 18, marginTop: 4, marginBottom: 10 },
-  go: { minHeight: 46, paddingHorizontal: 18, borderRadius: 16, backgroundColor: colors.main, alignItems: 'center', justifyContent: 'center' },
+  tag: { backgroundColor: colors.warningSoft, borderRadius: 11, paddingHorizontal: 10, paddingVertical: 5 },
+  empty: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.main, borderRadius: 24, padding: 18, marginTop: 4, marginBottom: 10 },
+  go: { minHeight: 46, paddingHorizontal: 18, borderRadius: 16, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   tube: { width: 18, height: 64, borderRadius: 9, backgroundColor: colors.warningSoft, justifyContent: 'flex-end', overflow: 'hidden', marginVertical: 7 },
   keys: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 4, marginBottom: 14, paddingHorizontal: 4 },
-  tile: { width: '31.6%', flexGrow: 1, borderRadius: 18, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 11, gap: 1 },
+  tile: { width: '31.6%', flexGrow: 1, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 11, gap: 1 },
   more: { minHeight: 46, borderRadius: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
 });

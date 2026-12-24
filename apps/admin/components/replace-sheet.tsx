@@ -39,7 +39,7 @@ export function ReplaceSheet({ m, onClose, onDone }: { m: ControlMissing | null;
       {list?.map((c, i) => (
         <View key={c.employee_id} style={{ backgroundColor: colors.card, borderRadius: 22, borderWidth: i === 0 ? 2 : 1, borderColor: i === 0 ? colors.main : colors.line, padding: 14, marginBottom: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Avatar name={c.full_name} light={i > 0} />
+            <Avatar name={c.full_name} />
             <View style={{ flex: 1 }}>
               <T style={{ fontFamily: fontSemi, fontSize: 16 }}>{c.full_name}</T>
               <T style={{ color: colors.textSecondary, fontSize: 14 }}>{`${c.times_at_hotel ? `Knows ${m.hotel_short}, ${c.times_at_hotel} shifts` : `First time at ${m.hotel_short}`}. ${Math.round(c.week_minutes / 60)} h this week`}</T>
@@ -50,7 +50,7 @@ export function ReplaceSheet({ m, onClose, onDone }: { m: ControlMissing | null;
           {i === 0 && (
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
               <SmallButton kind="quiet" icon="call-outline" label="Call" onPress={() => callPhone(c.phone)} />
-              <View style={{ flex: 1 }}><SmallButton kind="lime" label={`Send ${c.full_name.split(' ')[0]}, best match`} busy={busy === c.employee_id} disabled={!!busy} onPress={() => give(c)} /></View>
+              <View style={{ flex: 1 }}><SmallButton label={`Send ${c.full_name.split(' ')[0]}, best match`} busy={busy === c.employee_id} disabled={!!busy} onPress={() => give(c)} /></View>
             </View>
           )}
         </View>
