@@ -470,6 +470,7 @@ table.rates td { vertical-align: middle; }
 [data-look="top"] .city { margin: 0 0 26px; border-radius: 32px; overflow: hidden; } [data-look="workspace"] .city { margin: -30px -32px 26px; padding: 30px 32px 0; }
 .city .head { margin-bottom: 0; } .city .head p { color: #fff; }
 .city .btn.plain { background: rgba(11,21,80,0.32); border-color: transparent; color: #fff; } .city .btn.primary { background: #fff; color: #1746FF; }
+[data-theme="dark"] .city .btn.plain, [data-theme="dark"] .city .live { background: rgba(255,255,255,0.14); }
 .city .live { background: rgba(11,21,80,0.32); color: #fff; } .city .live::before { background: #7DFFB8; }
 .city .view { display: grid; grid-template-columns: minmax(300px, 0.62fr) 1fr; gap: 32px; align-items: end; margin-top: 10px; }
 .city .lead { align-self: center; padding-bottom: 18px; }
