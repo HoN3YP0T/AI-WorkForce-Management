@@ -68,7 +68,7 @@ export default function FillAll() {
         <DarkTop>
           <DarkTitle title={params.name ? `Fill ${params.name}` : 'Fill all empty places'} onBack={() => router.back()} />
           <View style={{ marginTop: 14 }}>
-            {params.from ? <T style={{ color: colors.heroText, fontSize: 16 }}>{rangeText(from, to)}</T> : <Segments dark value={days} onChange={(d) => { setDone(null); setOk(null); setDays(d); }} options={[{ value: 1, label: 'Today' }, { value: 2, label: '2 days' }, { value: 7, label: '7 days' }, { value: 14, label: '14 days' }]} />}
+            {params.from ? <T style={{ color: colors.heroText, fontSize: 16 }}>{from === to ? longDay(from) : rangeText(from, to)}</T> : <Segments dark value={days} onChange={(d) => { setDone(null); setOk(null); setDays(d); }} options={[{ value: 1, label: 'Today' }, { value: 2, label: '2 days' }, { value: 7, label: '7 days' }, { value: 14, label: '14 days' }]} />}
           </View>
           {plan ? (
             <View style={{ marginTop: 18 }}>

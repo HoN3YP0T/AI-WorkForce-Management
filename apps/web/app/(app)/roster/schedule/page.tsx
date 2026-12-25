@@ -8,6 +8,7 @@ import {
 } from '@workforce/api';
 import { WEEKDAY_SHORT, addDays, dubaiToday, longDay, rangeText, weekStart } from '@workforce/validation';
 import { ask } from '@/components/ask';
+import { DayStaff } from '@/components/day-staff';
 import { can, useProfile } from '@/components/session';
 import { supabase } from '@/lib/supabase';
 
@@ -28,7 +29,7 @@ function ScheduleInner() {
   const [jobs, setJobs] = useState<JobRole[]>([]);
   const [shifts, setShifts] = useState<ShiftTemplate[]>([]);
   const [open, setOpen] = useState<string | null>(params.get('hotel'));
-  const [addOn, setAddOn] = useState<number | null>(null);
+  const [day, setDay] = useState<{ id: string; i: number } | null>(null); // the day that is open to choose its staff
   const [search, setSearch] = useState(''); // one hotel by name
   const [show, setShow] = useState<Show>('all');
   const [list, setList] = useState<Set<string> | null>(null);
@@ -51,20 +52,6 @@ function ScheduleInner() {
   const toFind = s.hotels ? board.toFind() : 0;
   const span = board.span();
 
-  const press = async (h: ScheduleHotel, i: number) => {
-    if (!dayOn(h, i)) {
-      if (!board.turnOn(h.id, i)) { setOpen(h.id); setAddOn(i); }
-      return;
-    }
-    const given = dayGiven(h, i);
-    if (given) {
-      const told = h.told[i]!;
-      const what = told ? `${people(told)} already ${told === 1 ? 'has' : 'have'} a duty there. ${told === 1 ? 'It is' : 'They are'} cancelled and ${told === 1 ? 'the person gets' : 'each person gets'} an alert.` : `${n(given)} ${given === 1 ? 'shift that is' : 'shifts that are'} not sent yet will be removed.`;
-      if (!(await ask(`Nobody needed at ${h.name} on ${longDay(board.date(i))}? ${what}`, told ? 'Cancel and tell them' : 'Remove them'))) return;
-    }
-    board.turnOff(h.id, i);
-  };
-
   return (
     <>
       <div className="head">
@@ -84,7 +71,7 @@ function ScheduleInner() {
           </div>
         )}
       </div>
-      <p className="muted schedhint">{edit ? 'Press a day to add or remove it. Each week can be different. “Numbers” changes how many people come.' : 'The days each hotel needs staff, and how many.'} {edit && <span className="saved" role="status">{s.saving ? 'Saving…' : s.hotels ? '✓ Saved' : ''}</span>}</p>
+      <p className="muted schedhint">{edit ? 'Press a day and choose how many of each job. Every week can be different. “Numbers” shows a hotel’s whole week.' : 'The days each hotel needs staff, and how many.'} {edit && <span className="saved" role="status">{s.saving ? 'Saving…' : s.hotels ? '✓ Saved' : ''}</span>}</p>
       <div className="fillbar">
         <span className="pickrow">
           <button className={show === 'all' ? 'on' : ''} onClick={() => filter('all')}>All hotels ({count.all})</button>
@@ -102,6 +89,8 @@ function ScheduleInner() {
         </div>
       )}
 
+      {day && s.hotels && <DayStaff key={`${day.id}${day.i}`} h={s.hotels.find((h) => h.id === day.id)!} i={day.i} board={board} jobs={jobs} shifts={shifts.filter((x) => !x.hotel_id || x.hotel_id === day.id)} onClose={() => setDay(null)} />}
+
       {!s.hotels ? !s.error && <p className="muted">Loading</p> : s.hotels.length === 0 ? <p className="muted">No hotels yet. <Link href="/hotels">Add a hotel</Link> first.</p> : (
         <div className="card table-card scroll">
           <table className="list board sched">
@@ -117,12 +106,12 @@ function ScheduleInner() {
                 <Fragment key={h.id}>
                   <tr id={`h-${h.id}`}>
                     <td><b>{h.name}</b><span className="muted">{[h.fixed_week ? 'Same every week' : '', dayText(h)].filter(Boolean).join('. ') || 'No days yet'}</span></td>
-                    {DAYS.map((i) => <td key={i} className="day"><Day h={h} i={i} date={board.date(i)} fixed={!edit || board.over(i)} over={board.over(i)} onPress={() => press(h, i)} /></td>)}
-                    <td className="more"><button className="btn quiet" aria-expanded={open === h.id} onClick={() => { setAddOn(null); setOpen(open === h.id ? null : h.id); }}>{open === h.id ? 'Close' : 'Numbers'}</button></td>
+                    {DAYS.map((i) => <td key={i} className="day"><Day h={h} i={i} date={board.date(i)} fixed={!edit || board.over(i)} over={board.over(i)} onPress={() => setDay({ id: h.id, i })} /></td>)}
+                    <td className="more"><button className="btn quiet" aria-expanded={open === h.id} onClick={() => setOpen(open === h.id ? null : h.id)}>{open === h.id ? 'Close' : 'Numbers'}</button></td>
                   </tr>
                   {open === h.id && (
                     <tr className="inside"><td colSpan={9}>
-                      <Numbers key={addOn ?? 'x'} h={h} board={board} edit={edit} jobs={jobs} shifts={shifts.filter((x) => !x.hotel_id || x.hotel_id === h.id)} first={addOn} week={week} />
+                      <Numbers h={h} board={board} edit={edit} jobs={jobs} shifts={shifts.filter((x) => !x.hotel_id || x.hotel_id === h.id)} week={week} />
                     </td></tr>
                   )}
                 </Fragment>
@@ -170,20 +159,19 @@ function Count({ value, disabled, label, onChange }: { value: number; disabled: 
 }
 
 /** One hotel opened: how many of each job on each day, more staff, and if the week repeats. */
-function Numbers({ h, board, edit, jobs, shifts, first, week }: { h: ScheduleHotel; board: ScheduleBoard; edit: boolean; jobs: JobRole[]; shifts: ShiftTemplate[]; first: number | null; week: string }) {
+function Numbers({ h, board, edit, jobs, shifts, week }: { h: ScheduleHotel; board: ScheduleBoard; edit: boolean; jobs: JobRole[]; shifts: ShiftTemplate[]; week: string }) {
   const left = DAYS.filter((i) => !board.over(i));
   const [job, setJob] = useState('');
   const [shift, setShift] = useState('');
   const [many, setMany] = useState('1');
-  const [days, setDays] = useState<number[]>(() => (first !== null ? [first] : left.filter((i) => dayNeed(h, i) > 0)));
+  const [days, setDays] = useState<number[]>(() => left.filter((i) => dayNeed(h, i) > 0));
   const [busy, setBusy] = useState(false);
-  const jobId = job || jobs[0]?.id || '', shiftId = shift || shifts[0]?.id || '';
   const add = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    if (await board.add(h.id, { jobId, shiftId, count: Math.max(1, Number(many) || 1), days })) setMany('1');
+    if (await board.add(h.id, { jobId: job, shiftId: shift, count: Math.max(1, Number(many) || 1), days })) { setMany('1'); setJob(''); }
     setBusy(false);
-  }, [board, h.id, jobId, shiftId, many, days]);
+  }, [board, h.id, job, shift, many, days]);
   const takeBack = async (i: number, given: number) => {
     if (await ask(`Cancel ${n(given)} ${given === 1 ? 'duty' : 'duties'} at ${h.name} on ${longDay(board.date(i))}? The schedule needs nobody there. Everyone who was told gets an alert.`, 'Cancel and tell them')) board.takeBack(h.id, i);
   };
@@ -219,13 +207,13 @@ function Numbers({ h, board, edit, jobs, shifts, first, week }: { h: ScheduleHot
       )}
       {edit && left.length > 0 && (
         <form className="addstaff" onSubmit={add}>
-          <h3>{first !== null && !h.lines.length ? `Who does ${h.name} need on ${longDay(board.date(first))}?` : 'Add staff'}</h3>
+          <h3>Add another job or shift</h3>
           <div className="row">
             <input type="number" min={1} max={200} aria-label="How many" value={many} onChange={(e) => setMany(e.target.value)} />
-            <select aria-label="Job" value={jobId} onChange={(e) => setJob(e.target.value)}>{jobs.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
-            <select aria-label="Shift" value={shiftId} onChange={(e) => setShift(e.target.value)}>{shifts.map((x) => <option key={x.id} value={x.id}>{x.name}, {x.start_time.slice(0, 5)} to {x.end_time.slice(0, 5)}</option>)}</select>
+            <select aria-label="Job" value={job} onChange={(e) => setJob(e.target.value)}><option value="">Choose a job</option>{jobs.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
+            <select aria-label="Shift" value={shift} onChange={(e) => setShift(e.target.value)}><option value="">Choose a shift</option>{shifts.map((x) => <option key={x.id} value={x.id}>{x.name}, {x.start_time.slice(0, 5)} to {x.end_time.slice(0, 5)}</option>)}</select>
             <span className="pickrow">{left.map((i) => <button key={i} type="button" className={days.includes(i) ? 'on' : ''} aria-pressed={days.includes(i)} onClick={() => setDays(days.includes(i) ? days.filter((x) => x !== i) : [...days, i].sort())}>{WEEKDAY_SHORT[i]} {Number(board.date(i).slice(8))}</button>)}</span>
-            <button className="btn dark" disabled={busy || !days.length || !jobId || !shiftId}>{busy ? 'Adding…' : 'Add'}</button>
+            <button className="btn dark" disabled={busy || !days.length || !job || !shift}>{busy ? 'Adding…' : 'Add'}</button>
           </div>
         </form>
       )}

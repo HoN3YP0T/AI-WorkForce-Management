@@ -1,7 +1,7 @@
 // The weekly schedule: on which days each hotel needs staff, and how many. A hotel can be different every week.
 // The website and the office app draw the same ScheduleBoard and call the same steps.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { addDays, dubaiTime, dubaiToday, longDay, weekStart, type ShiftKind } from '@workforce/validation';
+import { WEEKDAY_LONG, addDays, dubaiTime, dubaiToday, longDay, weekStart, type ShiftKind } from '@workforce/validation';
 import { check, friendlyError } from './check';
 
 /** One kind of work at a hotel. `needed` and `given` are Monday to Sunday. */
@@ -68,14 +68,38 @@ export const weekOn = (h: ScheduleHotel) => [0, 1, 2, 3, 4, 5, 6].some((i) => da
 /** People still planned for a line that needs nobody that day. */
 export const dayLeftOver = (h: ScheduleHotel, i: number) => total(h.lines.map((l) => (l.needed[i] ? 0 : l.given[i]!))) + (dayNeed(h, i) ? 0 : h.extra[i]!);
 
-/** The numbers a day gets with one press: like the nearest picked day of the week, else like the last time. Null when the hotel never had anything. */
-export function usualDay(h: ScheduleHotel, i: number): number[] | null {
-  const near = [0, 1, 2, 3, 4, 5, 6].filter((j) => j !== i && dayNeed(h, j) > 0).sort((a, b) => Math.abs(a - i) - Math.abs(b - i) || a - b)[0];
-  if (near !== undefined) return h.lines.map((l) => l.needed[near]!);
-  if (!h.lines.length) return null;
-  const last = h.lines.reduce<string | null>((m, l) => (l.last_day && (!m || l.last_day > m) ? l.last_day : m), null);
-  return h.lines.map((l) => (l.last_day === last ? l.usual : 0));
+/** What the office asks for on a day: how many of each job in each shift. The key is `wantKey`. */
+export type DayWants = Record<string, number>;
+export const wantKey = (jobId: string, shiftId: string) => `${jobId}|${shiftId}`;
+export function dayWants(h: ScheduleHotel, i: number): DayWants {
+  const w: DayWants = {};
+  for (const l of h.lines) if (l.needed[i]) { const k = wantKey(l.job_role_id, l.shift_template_id); w[k] = (w[k] ?? 0) + l.needed[i]!; }
+  return w;
 }
+export const wantsTotal = (w: DayWants) => total(Object.values(w));
+/** A shift that has begun today: who works in it is changed on the roster, not by asking for other numbers. */
+export const shiftBegan = (date: string, s: { start_time: string }) => date === dubaiToday() && s.start_time.slice(0, 5) <= dubaiTime(new Date());
+/** The nearest other day of this week with staff, else the last time. Only offered as a shortcut: a new day starts empty. */
+export function likeBefore(h: ScheduleHotel, i: number): { name: string; wants: DayWants } | null {
+  const near = [0, 1, 2, 3, 4, 5, 6].filter((j) => j !== i && dayNeed(h, j) > 0).sort((a, b) => Math.abs(a - i) - Math.abs(b - i) || a - b)[0];
+  if (near !== undefined) return { name: WEEKDAY_LONG[near]!, wants: dayWants(h, near) };
+  const last = h.lines.reduce<string | null>((m, l) => (l.last_day && (!m || l.last_day > m) ? l.last_day : m), null);
+  if (!last) return null;
+  const w: DayWants = {};
+  for (const l of h.lines) if (l.last_day === last) { const k = wantKey(l.job_role_id, l.shift_template_id); w[k] = (w[k] ?? 0) + l.usual; }
+  return { name: longDay(last), wants: w };
+}
+/** "3 Steward, 2 Housekeeping". With more than one shift: "Morning: 3 Steward. Evening: 2 Waiter". */
+export function wantsText(w: DayWants, jobs: { id: string; name: string }[], shifts: { id: string; name: string }[]): string {
+  const parts = shifts.flatMap((s) => {
+    const mine = jobs.flatMap((j) => (w[wantKey(j.id, s.id)] ? [`${w[wantKey(j.id, s.id)]} ${j.name}`] : []));
+    return mine.length ? [{ shift: s.name, text: mine.join(', ') }] : [];
+  });
+  return parts.length === 1 ? parts[0]!.text : parts.map((x) => `${x.shift}: ${x.text}`).join('. ');
+}
+/** People who are planned on these days for work that is not asked for any more. */
+export const wouldLose = (h: ScheduleHotel, days: number[], w: DayWants) =>
+  total(days.map((i) => (wantsTotal(w) ? 0 : h.extra[i]!) + total(h.lines.map((l) => (w[wantKey(l.job_role_id, l.shift_template_id)] ? 0 : l.given[i]!)))));
 /** "7 Waiter, 3 Steward" for a day, or for the fullest day of the week. */
 export function dayText(h: ScheduleHotel, i?: number): string {
   const at = i ?? [0, 1, 2, 3, 4, 5, 6].reduce((best, j) => (dayNeed(h, j) > dayNeed(h, best) ? j : best), 0);
@@ -158,13 +182,29 @@ export class ScheduleBoard {
     this.change(hotelId, [{ post_id: postId, i, needed: Math.max(0, Math.min(200, Math.round(needed))) }]);
   }
 
-  /** Turns a day on with the usual numbers. False when the hotel never had anybody: then the office first says who is needed. */
-  turnOn(hotelId: string, i: number): boolean {
-    const h = this.hotel(hotelId), usual = usualDay(h, i);
-    if (!usual || !total(usual)) return false;
-    this.change(hotelId, h.lines.flatMap((l, k) => (usual[k] !== l.needed[i] ? [{ post_id: l.post_id, i, needed: usual[k]! }] : [])));
-    this.set({ done: { text: `${h.short} needs ${dayNeed(this.hotel(hotelId), i)} ${dayNeed(this.hotel(hotelId), i) === 1 ? 'person' : 'people'} on ${longDay(this.date(i))}.` } });
-    return true;
+  /** Exactly these people on these days, and nobody else. Duties of work that is not asked for any more are taken back. */
+  async setDays(hotelId: string, days: number[], wants: DayWants): Promise<boolean> {
+    try {
+      await this.running;
+      const h = this.hotel(hotelId), lose = wouldLose(h, days, wants), items: ScheduleItem[] = [];
+      for (const i of days.filter((x) => !this.over(x))) {
+        for (const k of new Set([...Object.keys(wants), ...h.lines.map((l) => wantKey(l.job_role_id, l.shift_template_id))])) {
+          const [job, shift] = k.split('|') as [string, string], date = this.date(i);
+          const mine = h.lines.filter((l) => l.job_role_id === job && l.shift_template_id === shift);
+          let more = (wants[k] ?? 0) - total(mine.map((l) => l.needed[i]!));
+          if (!mine.length) { if (more > 0) items.push({ hotel_id: hotelId, job_role_id: job, shift_template_id: shift, date, needed: more }); continue; }
+          // The same job can be in two places of the hotel: the first one takes more, the last one gives up first.
+          if (more > 0) items.push({ post_id: mine[0]!.post_id, date, needed: Math.min(200, mine[0]!.needed[i]! + more) });
+          else for (const l of [...mine].reverse()) { const less = Math.min(-more, l.needed[i]!); if (less > 0) { items.push({ post_id: l.post_id, date, needed: l.needed[i]! - less }); more += less; } }
+        }
+      }
+      if (items.length) await setSchedule(this.db, items);
+      const told = lose ? await cancelNotNeeded(this.db, hotelId, days.map(this.date)) : 0;
+      await this.load();
+      const now = this.hotel(hotelId), when = days.map((i) => (days.length > 1 ? WEEKDAY_LONG[i]! : longDay(this.date(i)))).join(', ');
+      this.set({ error: null, done: { text: `${h.short}, ${when}: ${dayText(now, days[0]) || 'nobody needed'}.${told ? ` ${told} ${told === 1 ? 'duty is' : 'duties are'} cancelled and the staff are told.` : ''}` } });
+      return true;
+    } catch (e) { this.failed(e); return false; }
   }
   /** Nobody is needed that day. People who are already planned lose the duty and are told. */
   async turnOff(hotelId: string, i: number) {

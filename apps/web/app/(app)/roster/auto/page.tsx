@@ -30,7 +30,7 @@ function AutoInner() {
   const to = addDays(from, days - 1);
   // Opened from the weekly schedule: the rest of that week, which is not one of the usual choices.
   const [week] = useState(days);
-  const spans = [...(from !== dubaiToday() || !SPANS.some((s) => s.days === week) ? [{ days: week, label: rangeText(from, addDays(from, week - 1)) }] : []), ...(from === dubaiToday() ? SPANS : [])];
+  const spans = [...(from !== dubaiToday() || !SPANS.some((s) => s.days === week) ? [{ days: week, label: week === 1 ? longDay(from) : rangeText(from, addDays(from, week - 1)) }] : []), ...(from === dubaiToday() ? SPANS : [])];
 
   useEffect(() => { listHotels(supabase(), { activeOnly: true }).then(setHotels).catch(() => {}); }, []);
   const load = useCallback(async () => {

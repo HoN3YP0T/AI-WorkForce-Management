@@ -10,12 +10,12 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { memo, useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { DayStaff, Stepper } from '../../components/day-staff';
 import { Chips } from '../../lib/chips';
 
 const DAYS = [0, 1, 2, 3, 4, 5, 6];
 const n = (x: number) => x.toLocaleString('en-US');
 type Show = 'all' | 'on' | 'off';
-type Question = { title: string; text: string; yes: string; go: () => void };
 
 /** The weekly schedule: tap the days each hotel needs staff. Every week can be different. */
 export default function Schedule() {
@@ -29,12 +29,15 @@ export default function Schedule() {
   const [search, setSearch] = useState('');
   const [show, setShow] = useState<Show>('all');
   const [list, setList] = useState<Set<string> | null>(null);
-  const [open, setOpen] = useState<{ id: string; day: number | null } | null>(params.hotel ? { id: params.hotel, day: null } : null);
-  const [ask, setAsk] = useState<Question | null>(null);
+  const [open, setOpen] = useState<string | null>(params.hotel ?? null); // the hotel whose whole week is open
+  const [day, setDay] = useState<{ id: string; i: number } | null>(null); // the day that is open to choose its staff
+  const [jobs, setJobs] = useState<JobRole[]>([]);
+  const [shifts, setShifts] = useState<ShiftTemplate[]>([]);
   const [copying, setCopying] = useState(false);
   const thisWeek = weekStart(dubaiToday());
 
   useFocusEffect(useCallback(() => { board.open(week); }, [board, week]));
+  useEffect(() => { Promise.all([listJobRoles(supabase()), listShifts(supabase())]).then(([j, x]) => { setJobs(j); setShifts(x); }).catch(() => {}); }, []);
   const go = (w: string) => { setShow('all'); setList(null); setWeek(w); };
   // The filter keeps its hotels while days are tapped, so a card never jumps away under the finger.
   const filter = (to: Show) => { setShow(to); setList(to === 'all' ? null : new Set((s.hotels ?? []).filter((h) => weekOn(h) === (to === 'on')).map((h) => h.id))); };
@@ -42,20 +45,9 @@ export default function Schedule() {
   const hotels = (s.hotels ?? []).filter((h) => (!list || list.has(h.id)) && `${h.name} ${h.short}`.toLowerCase().includes(text));
   const on = (s.hotels ?? []).filter(weekOn).length;
   const toFind = s.hotels ? board.toFind() : 0;
-  const now = s.hotels?.find((h) => h.id === open?.id);
+  const now = s.hotels?.find((h) => h.id === open), dayHotel = s.hotels?.find((h) => h.id === day?.id);
 
-  const press = useCallback((id: string, i: number) => {
-    const h = board.get().hotels!.find((x) => x.id === id)!;
-    if (!dayOn(h, i)) { if (!board.turnOn(id, i)) setOpen({ id, day: i }); return; }
-    const given = dayGiven(h, i), told = h.told[i]!;
-    if (!given) { board.turnOff(id, i); return; }
-    setAsk({
-      title: `Nobody needed on ${longDay(board.date(i))}?`, yes: told ? 'Cancel and tell them' : 'Remove them', go: () => board.turnOff(id, i),
-      text: told ? `${n(told)} ${told === 1 ? 'person already has' : 'people already have'} a duty at ${h.name} that day. ${told === 1 ? 'It is cancelled and the person gets' : 'They are cancelled and each person gets'} an alert.`
-        : `${n(given)} ${given === 1 ? 'shift' : 'shifts'} at ${h.name} that day ${given === 1 ? 'is' : 'are'} not sent yet and will be removed.`,
-    });
-  }, [board]);
-  const openCard = useCallback((id: string) => setOpen({ id, day: null }), []);
+  const press = useCallback((id: string, i: number) => setDay({ id, i }), []);
 
   const top = (
     <View>
@@ -69,7 +61,7 @@ export default function Schedule() {
         {s.hotels && <View style={{ marginTop: 12 }}><Segments dark value={show} onChange={filter} options={[{ value: 'all', label: `All ${s.hotels.length}` }, { value: 'on', label: `With days ${on}` }, { value: 'off', label: `No days yet ${s.hotels.length - on}` }]} /></View>}
       </DarkTop>
       <View style={{ paddingHorizontal: 20, paddingTop: 14, paddingBottom: 4 }}>
-        <T style={{ color: colors.textSecondary, fontSize: 14.5, marginBottom: 10 }}>{edit ? 'Tap a day to add or remove it. Tap the hotel’s name to change how many people come.' : 'The days each hotel needs staff, and how many.'}</T>
+        <T style={{ color: colors.textSecondary, fontSize: 14.5, marginBottom: 10 }}>{edit ? 'Tap a day and choose how many of each job. Tap the hotel’s name to see its whole week.' : 'The days each hotel needs staff, and how many.'}</T>
         {edit && week >= thisWeek && s.hotels && <SmallButton kind="tint" icon="copy-outline" label="Copy last week’s days" busy={copying} onPress={async () => { setCopying(true); await board.copyLast(); go(week); setCopying(false); }} />}
         {!s.hotels && !s.error && <ActivityIndicator color={colors.main} style={{ paddingVertical: 60 }} />}
       </View>
@@ -80,11 +72,11 @@ export default function Schedule() {
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <FlatList data={hotels} keyExtractor={(h) => h.id} ListHeaderComponent={top} keyboardShouldPersistTaps="handled" initialNumToRender={8} windowSize={7}
         contentContainerStyle={{ paddingBottom: insets.bottom + 170 }}
-        renderItem={({ item }) => <HotelCard h={item} week={week} edit={edit} onDay={press} onOpen={openCard} />}
+        renderItem={({ item }) => <HotelCard h={item} week={week} edit={edit} onDay={press} onOpen={setOpen} />}
         ListEmptyComponent={s.hotels ? <T style={{ color: colors.textSecondary, paddingHorizontal: 20, paddingTop: 10 }}>{text ? 'No hotel with that name here.' : show === 'off' ? 'Every hotel has days this week.' : 'No hotel has days this week yet.'}</T> : undefined} />
 
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }} pointerEvents="box-none">
-        {(s.done || s.error) && !open && (
+        {(s.done || s.error) && !open && !day && (
           <View style={st.said}>
             <T style={{ flex: 1, fontSize: 14.5, color: s.error ? colors.warning : colors.text }}>{s.error ?? s.done!.text}</T>
             {s.done?.undo && <SmallButton kind="tint" label="Undo" onPress={s.done.undo} />}
@@ -100,14 +92,11 @@ export default function Schedule() {
         )}
       </View>
 
-      <Sheet open={!!open && !!now} onClose={() => { setOpen(null); board.close(); }} title={now?.name ?? ''} sub={s.saving ? 'Saving…' : rangeText(week, addDays(week, 6))}>
-        {now && <Numbers key={`${now.id}${week}`} h={now} board={board} edit={edit} first={open?.day ?? null} error={s.error} close={() => setOpen(null)} />}
+      <Sheet open={!!now} onClose={() => { setOpen(null); board.close(); }} title={now?.name ?? ''} sub={s.saving ? 'Saving…' : rangeText(week, addDays(week, 6))}>
+        {now && <Numbers key={`${now.id}${week}`} h={now} board={board} edit={edit} jobs={jobs} shifts={shifts.filter((x) => !x.hotel_id || x.hotel_id === now.id)} error={s.error} close={() => setOpen(null)} />}
       </Sheet>
-      <Sheet open={!!ask} onClose={() => setAsk(null)} title={ask?.title ?? ''} sub={ask?.text}>
-        <View style={{ gap: 10 }}>
-          <SmallButton label={ask?.yes ?? ''} onPress={() => { ask?.go(); setAsk(null); }} />
-          <SmallButton kind="quiet" label="Keep the day" onPress={() => setAsk(null)} />
-        </View>
+      <Sheet open={!!day && !!dayHotel} onClose={() => { setDay(null); board.close(); }} title={dayHotel?.name ?? ''} sub={day ? `${longDay(board.date(day.i))}. Who do they need?` : undefined}>
+        {day && dayHotel && <DayStaff key={`${day.id}${day.i}`} h={dayHotel} i={day.i} board={board} jobs={jobs} shifts={shifts.filter((x) => !x.hotel_id || x.hotel_id === day.id)} close={() => setDay(null)} />}
       </Sheet>
     </View>
   );
@@ -144,29 +133,16 @@ const HotelCard = memo(function HotelCard({ h, week, edit, onDay, onOpen }: { h:
   );
 });
 
-function Stepper({ value, label, onChange, disabled }: { value: number; label: string; onChange: (n: number) => void; disabled?: boolean }) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`One less ${label}`} disabled={disabled || value <= 0} onPress={() => onChange(value - 1)} style={[st.step, { opacity: disabled || value <= 0 ? 0.4 : 1 }]}><Ionicons name="remove" size={20} color={colors.main} /></Pressable>
-      <T style={{ fontFamily: fontHead, fontSize: 19, minWidth: 36, textAlign: 'center', color: value ? colors.text : colors.textSecondary }}>{String(value)}</T>
-      <Pressable accessibilityRole="button" accessibilityLabel={`One more ${label}`} disabled={disabled || value >= 200} onPress={() => onChange(value + 1)} style={[st.step, { opacity: disabled ? 0.4 : 1 }]}><Ionicons name="add" size={20} color={colors.main} /></Pressable>
-    </View>
-  );
-}
-
 /** One hotel: how many of each job on a day, more staff, and if the week repeats. */
-function Numbers({ h, board, edit, first, error, close }: { h: ScheduleHotel; board: ScheduleBoard; edit: boolean; first: number | null; error: string | null; close: () => void }) {
+function Numbers({ h, board, edit, jobs, shifts, error, close }: { h: ScheduleHotel; board: ScheduleBoard; edit: boolean; jobs: JobRole[]; shifts: ShiftTemplate[]; error: string | null; close: () => void }) {
   const left = DAYS.filter((i) => !board.over(i));
-  const [day, setDay] = useState<number>(first ?? left.find((i) => dayNeed(h, i) > 0) ?? left[0] ?? 6);
-  const [adding, setAdding] = useState(first !== null || !h.lines.length);
-  const [jobs, setJobs] = useState<JobRole[]>([]);
-  const [shifts, setShifts] = useState<ShiftTemplate[]>([]);
+  const [day, setDay] = useState<number>(left.find((i) => dayNeed(h, i) > 0) ?? left[0] ?? 6);
+  const [adding, setAdding] = useState(!h.lines.length);
   const [job, setJob] = useState<string | null>(null);
   const [shift, setShift] = useState<string | null>(null);
   const [many, setMany] = useState(1);
   const [days, setDays] = useState<number[]>([day]);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { Promise.all([listJobRoles(supabase()), listShifts(supabase())]).then(([j, x]) => { setJobs(j); setShifts(x.filter((y) => !y.hotel_id || y.hotel_id === h.id)); }).catch(() => {}); }, [h.id]);
   const chip = (i: number) => ({ value: i, label: `${WEEKDAY_SHORT[i]} ${Number(board.date(i).slice(8))}` });
   const over = board.over(day);
   const same = left.filter((i) => i !== day && dayNeed(h, i) > 0);
@@ -229,7 +205,6 @@ const st = StyleSheet.create({
   card: { backgroundColor: colors.card, borderRadius: 22, borderWidth: 1, borderColor: colors.line, padding: 14, marginHorizontal: 20, marginTop: 10 },
   day: { flex: 1, minHeight: 56, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.disabled, alignItems: 'center', justifyContent: 'center', paddingTop: 5, paddingBottom: 3 },
   box: { backgroundColor: colors.card, borderRadius: 22, borderWidth: 1, borderColor: colors.line, overflow: 'hidden', marginBottom: 10 },
-  step: { width: 42, height: 42, borderRadius: 14, backgroundColor: colors.tint, alignItems: 'center', justifyContent: 'center' },
   said: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, marginBottom: 10, padding: 14, borderRadius: 18, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, elevation: 6 },
   bar: { paddingHorizontal: 20, paddingTop: 14, backgroundColor: colors.card, borderTopLeftRadius: 28, borderTopRightRadius: 28, borderWidth: 1, borderColor: colors.line },
   find: { minHeight: 56, borderRadius: 18, backgroundColor: colors.main, alignItems: 'center', justifyContent: 'center' },
