@@ -47,7 +47,20 @@ async function handle(ask: Ask): Promise<Answer> {
 }
 
 /** What the program does by itself every few minutes, in the owner's name. */
-const automatic = () => db.query('select auto_run()').catch((e) => console.warn('automatic', e.message));
+const automatic = () => db.query('select auto_run()').then(ring, (e) => console.warn('automatic', e.message));
+
+/** Everybody's phone is known, as if they all allowed alerts. What happened before the visit has already rung. */
+const phones = () => db.exec(`update notifications set sent_at = created_at where sent_at is null; insert into push_tokens (profile_id, app, fcm_token) select id, case when role = 'employee' then 'employee' else 'admin' end, 'preview-phone:' || id from profiles where active on conflict do nothing`);
+/** Does the sender's work (supabase/functions/push): takes the alerts that wait and hands them to the page, which draws them on the phones. */
+async function ring() {
+  try {
+    const list = (await db.query<{ notification_id: string }>(`select c.*, u.email, p.full_name as name, j.name as job from push_claim(500) c join push_tokens t on t.fcm_token = c.token join profiles p on p.id = t.profile_id
+      join auth.users u on u.id = p.id left join employees e on e.id = p.employee_id left join job_roles j on j.id = e.job_role_id`)).rows;
+    if (!list.length) return;
+    await db.query('select push_done($1::uuid[])', [list.map((r) => r.notification_id)]);
+    say({ kind: 'rang', list });
+  } catch (e) { console.warn('alerts', e instanceof Error ? e.message : e); }
+}
 
 /** People worth opening on the staff phone: one for each thing that can happen to a person today. */
 async function people() {
@@ -91,6 +104,7 @@ async function start(sizes: Record<string, number>) {
   const none = new WebAssembly.Module(Uint8Array.of(0, 0x61, 0x73, 0x6d, 1, 0, 0, 0));   // making a new copy is never needed: the start state is loaded
   db = await PGlite.create({ pgliteWasmModule: await WebAssembly.compile(engine as BufferSource), initdbWasmModule: none, fsBundle: new Blob([disk as BlobPart]), loadDataDir: new Blob([state as BlobPart]), extensions: { pgcrypto: crypto } });
   schema = await Schema.read(db);
+  await phones();
   shift = START - realNow();   // the visit starts when the page is ready, not when the download began
   say({ kind: 'ready', shift, people: await people() });
   setInterval(automatic, 5 * 60_000);
@@ -100,7 +114,7 @@ onmessage = async (e: MessageEvent) => {
   const m = e.data as { kind: string; id: number; ask: Ask; email: string; user: string; sizes: Record<string, number> };
   try {
     if (m.kind === 'start') return await start(m.sizes);
-    if (m.kind === 'ask') return say({ kind: 'answer', id: m.id, answer: await handle(m.ask) });
+    if (m.kind === 'ask') { const answer = await handle(m.ask); say({ kind: 'answer', id: m.id, answer }); if (answer.changed) await ring(); return; }
     if (m.kind === 'login') { const u = await findUser(m.email); return say({ kind: 'answer', id: m.id, answer: u ? sessionFor(u) : null }); }
     if (m.kind === 'place') return say({ kind: 'answer', id: m.id, answer: await place(m.user) });
     if (m.kind === 'people') return say({ kind: 'answer', id: m.id, answer: await people() });

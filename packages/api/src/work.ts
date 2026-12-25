@@ -364,3 +364,14 @@ export type Skill = { id: string; name: string; kind: 'skill' | 'language' };
 export async function listSkills(db: Db): Promise<Skill[]> {
   return check(await db.from('skills').select('id, name, kind').order('kind').order('name')) as Skill[];
 }
+
+/* ---------- Alerts on this phone ---------- */
+
+/** This phone rings for the person who is signed in on it. */
+export async function savePushToken(db: Db, app: 'employee' | 'admin', token: string, device?: string | null) {
+  check(await db.rpc('save_push_token', { p_app: app, p_token: token, p_device: device ?? null }));
+}
+
+export async function dropPushToken(db: Db, token: string) {
+  check(await db.rpc('drop_push_token', { p_token: token }));
+}

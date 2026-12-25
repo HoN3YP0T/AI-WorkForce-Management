@@ -1,9 +1,9 @@
 import { confirmMyDuties, listDocuments, listNotifications, myAsks, myCoverOffers, myDaysWorked, myDuties, myDutyChanges, myPapersSent, myPay, myReports, owedSummary, type CoverOffer, type DutyReport, type MyDuty, type ReportKind } from '@workforce/api';
 import { strings } from '@workforce/i18n';
-import { Avatar, Button, FadeIn, IconButton, ListCard, ListRow, Loading, Message, Pill, SectionLabel, ShiftSky, Shortcuts, SlideButton, SmallButton, T, fontBig, fontHead, fontSemi, loadWithRetry, supabase, useAuth } from '@workforce/mobile';
+import { Avatar, Button, FadeIn, IconButton, ListCard, ListRow, Loading, Message, Pill, PushCard, SectionLabel, ShiftSky, Shortcuts, SlideButton, SmallButton, T, fontBig, fontHead, fontSemi, loadWithRetry, supabase, useAuth, useOnAlert } from '@workforce/mobile';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors } from '@workforce/tokens';
-import { DOC_LABELS, WEEKDAY_SHORT, addDays, daysBetween, dubaiDate, dubaiTime, dubaiToday, formatAed, formatDate, isoWeekday, longDay } from '@workforce/validation';
+import { DOC_LABELS, WEEKDAY_SHORT, addDays, alertScreen, daysBetween, dubaiDate, dubaiTime, dubaiToday, formatAed, formatDate, isoWeekday, longDay } from '@workforce/validation';
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
@@ -74,12 +74,7 @@ export default function Home() {
         ...changes.map((c) => ({ key: c.duty_id + c.created_at, summary: c.summary, created_at: c.created_at, go: () => router.push(`/duty/${c.duty_id}`) })),
         ...notes.filter((n) => ['request_decided', 'fine', 'message', 'message_group', 'payslip', 'extra_shifts', 'document_update'].includes(n.kind)).map((n) => ({
           key: n.id, summary: n.kind === 'document_update' ? n.title : n.kind === 'message' || n.kind === 'message_group' ? `${n.title}: ${n.body}` : n.body, created_at: n.created_at,
-          go: () => (n.kind === 'message_group' ? router.push('/notifications')
-            : n.kind === 'message' ? router.push({ pathname: '/chat', params: { kind: n.title.includes('owner') ? 'private_owner' : 'office' } })
-            : n.kind === 'extra_shifts' ? router.push('/extra-shifts')
-            : n.kind === 'document_update' ? router.push('/documents')
-            : n.kind === 'payslip' ? router.push('/payslips')
-            : n.kind === 'fine' ? router.push('/owe') : router.push('/leave')),
+          go: () => { const to = alertScreen('employee', n); router.push(to ? { pathname: to.pathname as '/', params: to.params } : '/notifications'); },
         })),
       ].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 4);
       const open = duties.filter((d) => new Date(d.ends_at).getTime() > Date.now()).map((d) => d.id);
@@ -106,6 +101,7 @@ export default function Home() {
   }, [load, profile?.employee_id]);
   useEffect(() => { loadOnce(); }, [loadOnce]);
   useFocusEffect(loadOnce);
+  useOnAlert(load);
   // An offered shift goes to the first person who says yes, so look again every minute while Home is open.
   useEffect(() => { if (!focused) return; const h = setInterval(load, 60_000); return () => clearInterval(h); }, [load, focused]);
 
@@ -246,6 +242,7 @@ export default function Home() {
           ) : null}
 
           {ok ? <View style={{ marginBottom: 14 }}><Pill tone="green" icon="checkmark-circle" text={ok} /></View> : null}
+          {data ? <PushCard title="Let this phone ring for your duties" text="You hear it at once when you get a new duty, a time changes, or your leave is answered. Also when this app is closed." /> : null}
           {next && !current && !report && data?.asks[next.id] && startMs < now ? <AreYouComing duty={next} askedAt={data.asks[next.id]!} onLate={() => setTelling('late')} onCannot={() => setTelling('cannot_come')} /> : null}
           {data?.offers.map((o) => <OfferedShift key={o.id} o={o} onAnswered={(text) => { setOk(text); load(); }} />)}
           {next && report && !current ? <View style={{ marginBottom: 16 }}><ToldOffice report={report} onChange={load} /></View> : null}

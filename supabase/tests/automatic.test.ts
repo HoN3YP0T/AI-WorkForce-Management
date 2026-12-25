@@ -91,6 +91,8 @@ describe('people who have not come', () => {
     await expect(db.as(staff('a'), `select answer_cover_offer($1, true)`, [cc.id])).rejects.toThrow(/closed/);
     const made = await one(staff('c'), `select answer_cover_offer($1, true) as r`, [cc.id]);
     expect((await db.admin(`select employee_id, covers_duty, status from duties where id = $1`, [made])).rows[0]).toEqual({ employee_id: emp.c, covers_duty: id, status: 'seen' });
+    // They just said yes, so the phone does not ring again about their own new duty.
+    expect((await db.admin(`select n.read_at is not null as r from notifications n where n.kind = 'duty_change' and n.payload ->> 'duty_id' = $1`, [made])).rows).toEqual([{ r: true }]);
     // It is gone for the others, and the owner can see who came.
     const who = (await db.admin(`select employee_id from duty_offers where id = $1`, [bb.id])).rows[0].employee_id === emp.b ? 'b' : 'd';
     expect(await offer(who)).toBeUndefined();

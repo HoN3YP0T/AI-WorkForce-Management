@@ -19,6 +19,7 @@ A staff management system for companies that supply staff to hotels and other si
 | Invoices | Rates for each hotel and job, monthly invoices with VAT from attendance hours, payments and credit notes |
 | Pay | Monthly payroll with checks, payslips, corrections, and pay rules kept as dated settings |
 | Staff | Records, documents with expiry alerts, Excel import, letters, messages, staff ID code |
+| Alerts on the phone | Every alert also rings on the person's phone, with the app closed too, and opens the right screen when pressed. A locked phone shows no amounts and no private reports. Needs a free Firebase project ([docs/SETUP.md](docs/SETUP.md)) |
 | Staff app | The shift, directions, clock in, "I am late", "I cannot come", take an offered shift, confirm all duties, extra shifts, pay, leave, and photos of renewed papers |
 | Access | Roles with row-level rules in the database, two-step login for owner, HR and accountant, change history |
 
@@ -69,7 +70,7 @@ The website and both apps share one look: a hotel skyline on a blue sky.
 
 - Separate data for each customer company
 - A portal for client hotels, and e-invoicing through an accredited provider
-- Salary bank file (WPS), push alerts and more languages
+- Salary bank file (WPS) and more languages
 
 See [docs/PLAN.md](docs/PLAN.md) for the plan and [docs/SETUP.md](docs/SETUP.md) to run it.
 

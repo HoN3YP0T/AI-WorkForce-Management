@@ -1,5 +1,6 @@
 // The page around the three programs: loads the data once, hands it to all three, and lets you pick who is signed in.
 import { COLOR_OPTIONS, DEFAULT_COLOR, isColor, palettes, type ColorName } from '../../../packages/tokens/src/palettes';
+import { alertScreen } from '../../../packages/validation/src/alerts';
 import { START } from './clock.mjs';
 import type { Answer, Ask } from './rest';
 
@@ -19,7 +20,8 @@ let count = 0, shift = START - Date.now();
 const call = <T>(m: Record<string, unknown>) => new Promise<T>((ok) => { const id = ++count; waiting.set(id, ok as (v: never) => void); worker.postMessage({ ...m, id }); });
 
 worker.onmessage = (e: MessageEvent) => {
-  const m = e.data as { kind: string; id: number; part: number; answer: never; shift: number; people: Person[]; message: string };
+  const m = e.data as { kind: string; id: number; part: number; answer: never; shift: number; people: Person[]; message: string; list: Rang[] };
+  if (m.kind === 'rang') rang(m.list);
   if (m.kind === 'answer') { waiting.get(m.id)?.(m.answer); waiting.delete(m.id); }
   if (m.kind === 'progress') fill.style.width = `${Math.round(m.part * 85)}%`;
   if (m.kind === 'opening') { fill.style.width = '92%'; step.textContent = 'Opening the program'; }
@@ -60,9 +62,65 @@ addEventListener('message', async (e) => {
     if (d.kind === 'ask') { const answer = await call<Answer>({ kind: 'ask', ask: d.ask }); wire.port1.postMessage({ id: d.id, answer }); if (answer.changed) tellOthers(n); }
     if (d.kind === 'place') wire.port1.postMessage({ id: d.id, answer: await call({ kind: 'place', user: session.user.id }) });
     if (d.kind === 'save') save(d.name, d.blob);
+    if (d.kind === 'clear') $(`[data-pane=${n}] .alerts`).replaceChildren();
   };
   f.el.contentWindow!.postMessage({ preview: 'go', shift, session, open: f.open, color }, '*', [wire.port2]);
 });
+
+/* ---------- Alerts on the phones ---------- */
+
+type Rang = { notification_id: string; app: 'employee' | 'admin'; email: string; name: string; job: string | null; kind: string; title: string; body: string; payload: Record<string, unknown>; urgent: boolean };
+const paneOf = (r: Rang): 'office' | 'staff' => (r.app === 'employee' ? 'staff' : 'office');
+
+/** One alert the way Android shows it. */
+function banner(r: Rang, press: () => void) {
+  const b = document.createElement('button'), top = document.createElement('small'), h = document.createElement('b'), s = document.createElement('span');
+  b.type = 'button'; b.className = 'alert'; b.dataset.app = r.app;
+  b.innerHTML = '<svg viewBox="0 0 1024 1024" aria-hidden="true"><use href="#mark"/></svg>';
+  top.textContent = `${r.app === 'employee' ? 'MyWorkforce' : 'Workforce Ops'} · now`; h.textContent = r.title; s.textContent = r.body;
+  const words = document.createElement('div'); words.append(top, h, s); b.append(words);
+  b.onclick = () => { b.remove(); press(); };
+  return b;
+}
+
+/** Phones on screen show the alert themselves. For everybody else a card in the corner shows whose phone rang. */
+function rang(list: Rang[]) {
+  const away: Rang[] = [];
+  for (const r of list) {
+    const n = paneOf(r), f = frames[n];
+    if (!f?.port || who(n) !== r.email) { away.push(r); continue; }
+    f.port.postMessage({ ring: r });
+    if (!$(`[data-pane=${n}]`).classList.contains('on')) { away.push(r); continue; }
+    const box = $(`[data-pane=${n}] .alerts`), b = banner(r, () => f.port?.postMessage({ press: r }));
+    box.prepend(b);
+    while (box.children.length > 2) box.lastElementChild!.remove();
+    setTimeout(() => b.remove(), r.urgent ? 14_000 : 9000);
+  }
+  if (away.length) corner(away);
+}
+
+let gone = 0;
+function corner(list: Rang[]) {
+  const box = $('.rang'), r = list.find((x) => x.app === 'employee') ?? list[0]!, others = new Set(list.map((x) => x.email)).size - 1;
+  const cap = document.createElement('p'), close = document.createElement('button');
+  cap.textContent = `${r.app === 'employee' ? `${r.name}’s phone rang` : `${r.name}’s office phone rang`}${others > 0 ? `, and ${others} more` : ''}`;
+  close.type = 'button'; close.className = 'x'; close.setAttribute('aria-label', 'Close'); close.textContent = '×'; close.onclick = () => { box.hidden = true; };
+  cap.append(close);
+  box.replaceChildren(cap, banner(r, () => { box.hidden = true; openPhone(r); }));
+  box.hidden = false;
+  clearTimeout(gone); gone = window.setTimeout(() => { box.hidden = true; }, 12_000);
+}
+
+/** The phone of this person, on the screen the alert opens. */
+function openPhone(r: Rang) {
+  const n = paneOf(r), pick = $<HTMLSelectElement>(`select[data-who=${n}]`), to = alertScreen(r.app, r);
+  if (![...pick.options].some((o) => o.value === r.email)) pick.append(new Option(r.job ? `${r.name}, ${r.job}` : r.name, r.email));
+  pick.value = r.email;
+  frames[n]?.el.remove(); delete frames[n];
+  back[n] = to ? to.pathname + (to.params ? `?${new URLSearchParams(to.params)}` : '') : '/notifications';
+  if (small.matches) tab = n; else if (n === 'staff' && tab === 'site') beside = true; else tab = 'phones';
+  layout();
+}
 
 /* ---------- Colours: one switch for all three ---------- */
 
@@ -137,6 +195,7 @@ addEventListener('resize', fit);
 small.addEventListener('change', layout);
 
 const TRY: { title: string; text: string; go: () => void }[] = [
+  { title: 'Make a staff phone ring', text: 'Website, Staff: tick people, press Give a duty and send. Their phones ring at once, also with the app closed. Press the alert to open that person’s phone on the new duty.', go: () => { tab = 'site'; layout(); show('site', '/staff'); } },
   { title: 'Read a hotel’s message', text: 'Paste what a hotel wrote on WhatsApp, such as “need 6 waiters tomorrow 6pm to 2am”. The best free people are ready to send, with the answer for the hotel. It is also on Today in the office app.', go: () => { tab = 'site'; layout(); show('site', '/roster/message'); } },
   { title: 'Try other colors', text: 'Press Blue, Teal, Sunset or Gold at the top. The website and both phone apps change together. On the website it is also under Settings, Look and colours.', go: () => { const row = $('.colors'); row.classList.remove('look'); void row.offsetWidth; row.classList.add('look'); } },
   { title: 'See what is worth knowing today', text: 'Website, Today: attendance against the last 2 weeks, hotels that stay short, people who are often late or have no work. Each card has one button.', go: () => { tab = 'site'; layout(); show('site', '/overview'); } },

@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import { listNotifications, owedSummary, payslipsFor } from '@workforce/api';
 import { strings } from '@workforce/i18n';
-import { Avatar, DarkTop, IconButton, ListCard, ListRow, SectionLabel, T, UpdateCheck, fontHead, supabase, type IconName, useAuth } from '@workforce/mobile';
+import { Avatar, DarkTop, IconButton, ListCard, ListRow, PushRow, SectionLabel, T, UpdateCheck, fontHead, supabase, type IconName, useAuth } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
 import { formatAed } from '@workforce/validation';
 import { router, useFocusEffect, useIsFocused, type Href } from 'expo-router';
@@ -77,6 +77,7 @@ export default function Me() {
               <ListRow key={it.label} first={i === 0} icon={it.icon} label={it.label} note={it.note} value={it.value}
                 tone={it.warn ? 'warn' : undefined} onPress={() => router.push(it.go)} />
             ))}
+            {sec.title === 'Company' ? <PushRow /> : null}
           </ListCard>
         </View>
       ))}

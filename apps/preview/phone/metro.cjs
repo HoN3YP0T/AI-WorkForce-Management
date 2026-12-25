@@ -3,7 +3,7 @@ const { getDefaultConfig } = require('expo/metro-config');
 const path = require('path');
 
 const DEVICE = ['expo-secure-store', 'expo-local-authentication', 'expo-intent-launcher', 'expo-task-manager', 'expo-background-task', 'expo-battery', 'expo-location'];
-const OWN = { 'expo-camera': 'camera', 'expo-file-system': 'files', 'expo-image-manipulator': 'files', 'expo-file-system/legacy': 'files', ...Object.fromEntries(DEVICE.map((n) => [n, 'device'])) };
+const OWN = { 'expo-camera': 'camera', 'expo-notifications': 'push', 'expo-file-system': 'files', 'expo-image-manipulator': 'files', 'expo-file-system/legacy': 'files', ...Object.fromEntries(DEVICE.map((n) => [n, 'device'])) };
 
 module.exports = (projectRoot) => {
   const root = path.resolve(projectRoot, '../..');

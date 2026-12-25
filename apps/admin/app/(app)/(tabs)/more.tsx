@@ -1,5 +1,5 @@
 import { strings } from '@workforce/i18n';
-import { ListCard, ListRow, Screen, SectionLabel, Title, UpdateCheck, useAuth, type IconName } from '@workforce/mobile';
+import { ListCard, ListRow, PushRow, Screen, SectionLabel, Title, UpdateCheck, useAuth, usePush, type IconName } from '@workforce/mobile';
 import Constants from 'expo-constants';
 import { router, type Href } from 'expo-router';
 import { Fragment } from 'react';
@@ -10,6 +10,7 @@ const t = strings('en');
 export default function More() {
   const { profile, signOut } = useAuth();
   const role = profile?.role ?? 'employee';
+  const push = usePush();
   type Item = { label: string; note: string; go: Href; roles: string[]; icon: IconName };
   const sections: { title: string; items: Item[] }[] = [
     { title: 'Plan the week', items: [
@@ -52,7 +53,8 @@ export default function More() {
         </Fragment>
       ))}
       <ListCard>
-        <ListRow first icon="log-out-outline" label={t.logOut} tone="warn" onPress={signOut} chevron={false} />
+        <PushRow first />
+        <ListRow first={push === 'none' || push === 'unknown'} icon="log-out-outline" label={t.logOut} tone="warn" onPress={signOut} chevron={false} />
       </ListCard>
       <UpdateCheck apk="WorkforceOps" version={Constants.expoConfig?.version ?? ''} />
     </Screen>

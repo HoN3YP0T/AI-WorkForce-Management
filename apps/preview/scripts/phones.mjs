@@ -23,12 +23,18 @@ for (const a of ['admin', 'employee']) {
   const p = path.join(copy, 'apps', a);
   const config = path.join(p, 'app.config.ts');
   fs.writeFileSync(config, fs.readFileSync(config, 'utf8').replace("platforms: ['android']", "platforms: ['android', 'web'], web: { bundler: 'metro', output: 'single' }").replace(/'expo-router',/, "['expo-router', { asyncRoutes: false }],"));
+  // The settings of the Android app are not in a browser copy; here phones can ring.
+  const layout = path.join(p, 'app/(app)/_layout.tsx');
+  fs.writeFileSync(layout, fs.readFileSync(layout, 'utf8').replace('!!Constants.expoConfig?.extra?.push', 'true'));
   fs.writeFileSync(path.join(p, 'metro.config.js'), "module.exports = require('../../phone/metro.cjs')(__dirname);\n");
   const pkg = JSON.parse(fs.readFileSync(path.join(p, 'package.json'), 'utf8'));
   Object.assign(pkg.dependencies, { 'react-dom': pkg.dependencies.react, 'react-native-web': '^0.22.0' });
   fs.writeFileSync(path.join(p, 'package.json'), JSON.stringify(pkg, null, 2));
 }
-if (fresh) {
+// Also after a package was added to one of the apps.
+const missing = ['admin', 'employee'].some((a) => Object.keys(JSON.parse(fs.readFileSync(path.join(copy, 'apps', a, 'package.json'), 'utf8')).dependencies)
+  .some((n) => !n.startsWith('@workforce/') && ![copy, path.join(copy, 'apps', a)].some((d) => fs.existsSync(path.join(d, 'node_modules', n)))));
+if (fresh || missing) {
   fs.writeFileSync(path.join(copy, 'pnpm-workspace.yaml'), 'packages:\n  - apps/*\n  - packages/*\n');
   execFileSync('pnpm', ['install', '--no-frozen-lockfile'], { cwd: copy, stdio: 'inherit' });
 }
@@ -37,7 +43,7 @@ const env = { ...process.env, EXPO_NO_TELEMETRY: '1', CI: '1' };
 await Promise.all(apps.map((a) => new Promise((ok, no) => {
   const out = path.join(here, 'dist', '.expo-' + a);
   fs.rmSync(out, { recursive: true, force: true });
-  execFile('npx', ['expo', 'export', '--platform', 'web', '--output-dir', out], { cwd: path.join(copy, 'apps', a), env, maxBuffer: 1e8 }, (e, so, se) => {
+  execFile('npx', ['expo', 'export', '--platform', 'web', '--output-dir', out, '--clear'], { cwd: path.join(copy, 'apps', a), env, maxBuffer: 1e8 }, (e, so, se) => {
     if (e) return no(new Error(`${a}: ${(so + se).split('\n').slice(-30).join('\n')}`));
     console.log(a, 'built');
     ok();

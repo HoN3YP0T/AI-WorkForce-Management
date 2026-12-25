@@ -79,11 +79,27 @@ function paint(color: string) {
   Object.assign(window, { workforceColor: color });
 }
 
+type Ringing = { notification_id: string; kind: string; title: string; body: string; payload: Record<string, unknown> };
+/** The phone's alerts, for the stand-in of expo-notifications (phone/push.js). */
+function alerts(user: string, port: MessagePort) {
+  type Fn = (x: unknown) => void;
+  const received = new Set<Fn>(), pressed = new Set<Fn>();
+  const shape = (a: Ringing) => ({ date: Date.now(), request: { identifier: a.notification_id, trigger: null, content: { title: a.title, body: a.body, data: { id: a.notification_id, kind: a.kind, title: a.title, payload: a.payload } } } });
+  return {
+    box: { token: `preview-phone:${user}`, received, pressed, clear: () => port.postMessage({ kind: 'clear' }) },
+    ring: (a: Ringing) => received.forEach((f) => f(shape(a))),
+    press: (a: Ringing) => pressed.forEach((f) => f({ notification: shape(a), actionIdentifier: 'press' })),
+  };
+}
+
 function start(go: Go, port: MessagePort) {
+  const phone = alerts((go.session as { user?: { id: string } } | null)?.user?.id ?? '', port);
   const waiting = new Map<number, (a: Answer) => void>();
   let n = 0;
   port.onmessage = (e: MessageEvent) => {
-    const m = e.data as { id?: number; answer?: Answer; open?: string; look?: boolean; color?: string };
+    const m = e.data as { id?: number; answer?: Answer; open?: string; look?: boolean; color?: string; ring?: Ringing; press?: Ringing };
+    if (m.ring) phone.ring(m.ring);
+    if (m.press) phone.press(m.press);
     if (m.color) { paint(m.color); window.dispatchEvent(new Event('workforce-appearance')); }
     if (m.look) for (const fn of [...looks.values()]) fn();
     if (m.id && m.answer) { waiting.get(m.id)?.(m.answer); waiting.delete(m.id); }
@@ -117,7 +133,7 @@ function start(go: Go, port: MessagePort) {
   const place = () => new Promise((ok) => { const id = ++n; waiting.set(id, ok as (a: Answer) => void); port.postMessage({ kind: 'place', id }); });
   const save = (name: string, blob: Blob) => port.postMessage({ kind: 'save', name, blob });
   paint(go.color);
-  Object.assign(window, { preview: { fetch: wire, session: go.session, base: here, place, save } });
+  Object.assign(window, { preview: { fetch: wire, session: go.session, base: here, place, save, push: phone.box } });
   if (go.theme === 'dark' || go.theme === 'light') { try { localStorage.setItem('workforce.theme', go.theme); } catch { /* private window */ } }
   if (me.dataset.path) history.replaceState(null, '', go.open ?? me.dataset.path); else if (go.open) history.replaceState(null, '', '#' + go.open);
   (async () => { for (const src of scripts) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.body.append(s); }); port.postMessage({ kind: 'started' }); })();

@@ -27,8 +27,8 @@
 </header>
 <main class="stage" hidden>
   <section class="pane web" data-pane="site"><div class="hold"></div></section>
-  <section class="pane phone" data-pane="office"><div class="cap"><b>Office app</b><label>Signed in as <select data-who="office"></select></label></div><div class="hold"><div class="device"><div class="status"><span class="time"></span><span class="cam"></span><span>5G</span></div><div class="screen"></div></div></div></section>
-  <section class="pane phone" data-pane="staff"><div class="cap"><b>Staff app</b><label>Phone of <select data-who="staff"></select></label></div><div class="hold"><div class="device"><div class="status"><span class="time"></span><span class="cam"></span><span>5G</span></div><div class="screen"></div></div></div></section>
+  <section class="pane phone" data-pane="office"><div class="cap"><b>Office app</b><label>Signed in as <select data-who="office"></select></label></div><div class="hold"><div class="device"><div class="status"><span class="time"></span><span class="cam"></span><span>5G</span></div><div class="screen"></div><div class="alerts" aria-live="polite"></div></div></div></section>
+  <section class="pane phone" data-pane="staff"><div class="cap"><b>Staff app</b><label>Phone of <select data-who="staff"></select></label></div><div class="hold"><div class="device"><div class="status"><span class="time"></span><span class="cam"></span><span>5G</span></div><div class="screen"></div><div class="alerts" aria-live="polite"></div></div></div></section>
 </main>
 <aside class="todo" id="todo" hidden aria-label="What to try">
   <h2>What to try</h2>
@@ -43,6 +43,7 @@
     <div class="line"><i id="fill"></i></div>
   </div>
 </div>
+<div class="rang" role="status" hidden></div>
 <div class="toast" role="status" hidden></div>
 <script type="module" src="shell.js"></script>
 </body>

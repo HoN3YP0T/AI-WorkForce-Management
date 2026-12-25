@@ -58,3 +58,27 @@ pnpm start
 ```
 
 The Android app ids in each `app.config.ts` (`app.workforce.staff`, `app.workforce.office`) are placeholders. Set the final ones before the first store release, because they cannot change later.
+
+## Push alerts
+
+Every alert (new duty, are you coming, shift to take, leave answer, salary paid, somebody missing, message) also rings on the person's phone, with the app open or closed. It uses Firebase Cloud Messaging, which costs nothing. Until these steps are done the alerts show inside the apps only, and nothing about ringing is shown.
+
+1. Make a project at <https://console.firebase.google.com> (Google Analytics is not needed). Add two Android apps to it: `app.workforce.staff` and `app.workforce.office`. Download the `google-services.json` of each and put it in `apps/employee/` and `apps/admin/`. They are not kept in git. On a build machine, give their paths in `GOOGLE_SERVICES_STAFF` and `GOOGLE_SERVICES_OFFICE` instead.
+2. In Firebase: Project settings > Service accounts > Generate new private key. This file is a secret: it goes to Supabase only, never into git or an app.
+3. Put it in Supabase together with a long random key of your own, and add the sender:
+
+   ```sh
+   supabase secrets set PUSH_KEY="$(openssl rand -hex 32)" FCM_SERVICE_ACCOUNT_JSON="$(cat the-file-from-step-2.json)"
+   supabase functions deploy push --no-verify-jwt
+   ```
+
+4. Tell the database where the sender is, in the SQL editor (the second value is the same `PUSH_KEY`):
+
+   ```sql
+   select vault.create_secret('https://YOUR-PROJECT.supabase.co/functions/v1/push', 'push_url');
+   select vault.create_secret('THE-PUSH_KEY', 'push_key');
+   ```
+
+5. Build and install new app files. The apps ask each person once, on Today. Later it is under Me (staff) or More (office) > Alerts on this phone.
+
+How it works: `save_push_token` keeps the phone's address, `push_wake` calls the sender once for each saved change, `push_claim` decides what rings and what a locked phone may show (no amounts, no fine reasons, no private reports), and `push_done` ticks it off. What could not be sent is tried again every minute for 6 hours. `supabase/tests/push.test.ts` tests all of this against a made-up Firebase. The screen each alert opens is in `packages/validation/src/alerts.ts`.

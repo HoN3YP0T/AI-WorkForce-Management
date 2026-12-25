@@ -1,10 +1,10 @@
 import { listNotifications, markNotificationsRead, type Notification } from '@workforce/api';
 import { strings } from '@workforce/i18n';
-import { Card, Loading, Message, Screen, T, Title, supabase } from '@workforce/mobile';
+import { Card, Loading, Message, Screen, T, Title, clearPhoneAlerts, supabase, useOnAlert } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
-import { dubaiDate, dubaiTime, formatDate } from '@workforce/validation';
+import { alertScreen, dubaiDate, dubaiTime, formatDate } from '@workforce/validation';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable } from 'react-native';
 
 const t = strings('en');
@@ -13,22 +13,24 @@ const t = strings('en');
 export default function Notifications() {
   const [rows, setRows] = useState<Notification[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
+  const load = useCallback(() => {
     listNotifications(supabase(), 40).then(async (r) => {
       setRows(r);
       await markNotificationsRead(supabase(), r.filter((x) => !x.read_at).map((x) => x.id));
+      await clearPhoneAlerts();
     }).catch((e) => setError(e.message));
   }, []);
+  useEffect(load, [load]);
+  useOnAlert(load);
   if (!rows && !error) return <Loading />;
   return (
     <Screen>
       <Title>{t.notifications}</Title>
       <Message error={error} />
       {rows?.map((n) => {
-        const target = n.kind === 'no_show' || n.kind === 'duty_report' ? '/'  : n.kind === 'empty_post' ? '/roster' : n.kind === 'document_expiry' ? '/expiring' : n.kind === 'document_update' ? '/papers'
-          : n.kind === 'cover_found' ? '/' : n.kind === 'next_week' ? { pathname: '/roster' as const, params: { date: String(n.payload?.week_start ?? '') } } : null;
+        const target = alertScreen('admin', n);
         return (
-          <Pressable key={n.id} disabled={!target} onPress={() => target && router.push(target)}>
+          <Pressable key={n.id} disabled={!target} onPress={() => target && router.push({ pathname: target.pathname as '/', params: target.params })}>
             <Card style={!n.read_at ? { borderWidth: 2, borderColor: colors.main } : undefined}>
               <T style={{ fontWeight: '700', fontSize: 18 }}>{(!n.read_at ? '● ' : '') + n.title}</T>
               <T style={{ marginTop: 4 }}>{n.body}</T>

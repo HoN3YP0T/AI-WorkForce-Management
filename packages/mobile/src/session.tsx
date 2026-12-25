@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { biometricOn, unlockWithBiometrics } from './biometric';
+import { forgetPhone } from './push';
 import { supabase } from './supabase';
 
 type Auth = {
@@ -71,6 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    await forgetPhone().catch(() => {});
     await supabase().auth.signOut();
     setLocked(false);
   }, []);

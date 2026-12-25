@@ -20,3 +20,7 @@ verify_enabled = true
 
 [auth.sms]
 enable_signup = false
+
+# Rings the phones. It checks its own key (PUSH_KEY), so it needs no login.
+[functions.push]
+verify_jwt = false

@@ -2,7 +2,7 @@ import {
   askMissing, autoToday, controlRoom, countsLine, emptyByHotel, homeInsights, insightLine, listNotifications, officeThreads, prepareWeek, remindUnseen, requestsCount, todayByHotel, trackDay,
   type AutoToday, type ControlMissing, type ControlRoom, type HomeInsights, type HotelToday, type RequestCounts, type TrackDayRow,
 } from '@workforce/api';
-import { Avatar, DarkTitle, DarkTop, IconButton, ListCard, ListRow, Loading, Message, SectionLabel, Shortcuts, SkyTop, SkylineChart, SmallButton, T, fontBig, fontHead, fontSemi, loadWithRetry, onDark, supabase, useAuth } from '@workforce/mobile';
+import { Avatar, DarkTitle, DarkTop, IconButton, ListCard, ListRow, Loading, Message, PushCard, SectionLabel, Shortcuts, SkyTop, SkylineChart, SmallButton, T, fontBig, fontHead, fontSemi, loadWithRetry, onDark, supabase, useAuth, useOnAlert } from '@workforce/mobile';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, hues } from '@workforce/tokens';
 import { WEEKDAY_SHORT, addDays, dubaiDate, dubaiTime, dubaiToday, isoWeekday, longDay, minutesText, rangeText } from '@workforce/validation';
@@ -71,6 +71,7 @@ export default function Today() {
   }, [load, loadKnow]);
   useEffect(() => { loadOnce(); }, [loadOnce]);
   useFocusEffect(loadOnce);
+  useOnAlert(load);
   useEffect(() => { if (!focused) return; const h = setInterval(load, 45_000); return () => clearInterval(h); }, [load, focused]);
   useEffect(() => { if (!focused) return; const h = setInterval(loadKnow, 5 * 60_000); return () => clearInterval(h); }, [loadKnow, focused]);
 
@@ -160,6 +161,7 @@ export default function Today() {
           )}
           <View style={{ height: 10 }} />
           <Message error={error} ok={ok} />
+          <PushCard title="Let this phone ring when somebody is missing" text="You hear it at once when a person has not come, asks for leave or sends a message. Also when this app is closed." />
 
           {know ? <Insights x={know} onDone={(text) => { setOk(text); load(); loadKnow(); }} /> : null}
 

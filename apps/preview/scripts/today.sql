@@ -9,3 +9,5 @@ from duties d join attendance_records a on a.duty_id = d.id join hotels h on h.i
 cross join lateral generate_series(greatest(a.clock_in_at, now() - interval '3 hours'), now(), interval '5 minutes') m(t)
 where a.clock_in_at is not null and a.clock_out_at is null and d.starts_at < now() and d.ends_at > now() and e.staff_no % 97 <> 0
 on conflict do nothing;
+-- Most of the people who were asked to take a shift have said no, so there is always somebody left to ask for the next one.
+update duty_offers o set answer = 'no', answered_at = now() from (select id, row_number() over (partition by duty_id order by id) n from duty_offers where answer = 'waiting') w where w.id = o.id and w.n > 2;
