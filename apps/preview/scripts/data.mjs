@@ -45,6 +45,7 @@ await run(path.join(sql, 'tests/supabase-shim.sql'));
 for (const f of fs.readdirSync(path.join(sql, 'migrations')).sort()) await run(path.join(sql, 'migrations', f));
 for (const f of ['seed.sql', 'seed_phase2.sql', 'seed_phase3.sql', 'seed_phase4.sql', 'seed_demo.sql', 'seed_large.sql']) await run(path.join(sql, f));
 await run(path.join(here, 'scripts/people.sql'));
+await run(path.join(here, 'scripts/week.sql'));
 await run(path.join(sql, 'seed_automatic.sql'));
 await run(path.join(here, 'scripts/today.sql'));
 await run(path.join(here, 'scripts/money.sql'));

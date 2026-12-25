@@ -33,7 +33,7 @@ export type AutoDone = {
 };
 export type AutoToday = {
   done: AutoDone[]; on: Record<AutoKey, boolean>; papers: number;
-  next_week: { week_start: string; drafts: number; sent: number; empty: number };
+  next_week: { week_start: string; drafts: number; sent: number; empty: number; /** Hotels whose days are still to be picked. */ no_days: number };
 };
 export async function autoToday(db: Db, date?: string): Promise<AutoToday> {
   return check(await db.rpc('auto_today', { p_date: date ?? null })) as AutoToday;

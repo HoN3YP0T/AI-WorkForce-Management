@@ -64,9 +64,24 @@ export type FillPlan = { places: number; filled: number; items: FillItem[]; left
 export async function autoFillPlan(db: Db, from: string, to: string, hotelId?: string): Promise<FillPlan> {
   return check(await db.rpc('auto_fill_plan', { p_from: from, p_to: to, p_hotel: hotelId ?? null })) as FillPlan;
 }
-export async function autoFillApply(db: Db, items: FillItem[], send: boolean): Promise<{ done: number; people: number; failed: { employee_id: string; name: string; date: string; reason: string }[] }> {
-  const p_items = items.map(({ post_id, work_date, employee_id }) => ({ post_id, work_date, employee_id }));
-  return check(await db.rpc('auto_fill_apply', { p_items, p_send: send })) as Awaited<ReturnType<typeof autoFillApply>>;
+export type FillResult = { done: number; people: number; failed: { employee_id: string; name: string; date: string; reason: string }[] };
+/** A whole week for every hotel can be thousands of duties, so they go in groups. All days of one person stay together: each person gets one alert. */
+export async function autoFillApply(db: Db, items: FillItem[], send: boolean, onProgress?: (done: number) => void): Promise<FillResult> {
+  const by = new Map<string, { post_id: string; work_date: string; employee_id: string }[]>();
+  for (const { post_id, work_date, employee_id } of items) by.set(employee_id, [...(by.get(employee_id) ?? []), { post_id, work_date, employee_id }]);
+  const groups: { post_id: string; work_date: string; employee_id: string }[][] = [[]];
+  for (const mine of by.values()) {
+    if (groups[groups.length - 1]!.length + mine.length > 200) groups.push([]);
+    groups[groups.length - 1]!.push(...mine);
+  }
+  const all: FillResult = { done: 0, people: 0, failed: [] };
+  let sent = 0;
+  for (const p_items of groups.filter((g) => g.length)) {
+    const r = check(await db.rpc('auto_fill_apply', { p_items, p_send: send })) as FillResult;
+    all.done += r.done; all.people += r.people; all.failed.push(...r.failed);
+    onProgress?.(sent += p_items.length);
+  }
+  return all;
 }
 /** Tell free staff with the right jobs that extra shifts are open. Returns how many were told. */
 export async function offerOpenPlaces(db: Db, from: string, to: string, hotelId?: string): Promise<number> {

@@ -24,6 +24,7 @@ const GROUPS: { name: string; items: Item[] }[] = [
   { name: 'Today', items: [
     { href: '/overview', label: 'Today', icon: ICON.today, roles: ALL },
     { href: '/attendance', label: 'Attendance', icon: ICON.clock, roles: ALL },
+    { href: '/roster/schedule', label: 'Weekly schedule', icon: ICON.week, roles: OFFICE, match: '/roster/schedule' },
     { href: '/roster', label: 'Roster', icon: ICON.roster, roles: OFFICE },
   ] },
   { name: 'People', items: [
@@ -64,7 +65,10 @@ function Shell({ children }: { children: React.ReactNode }) {
     const on = menu.current?.querySelector<HTMLElement>('a.on');
     if (menu.current && on) menu.current.scrollLeft = on.offsetLeft - (menu.current.clientWidth - on.offsetWidth) / 2;
   }, [path]);
-  const isOn = (m: Item) => path.startsWith(m.match ?? '/' + m.href.split('/')[1]);
+  // The longest address that fits, so a page with its own menu line does not light up two of them.
+  const root = (m: Item) => m.match ?? '/' + m.href.split('/')[1];
+  const now = GROUPS.flatMap((g) => g.items).map(root).filter((r) => path.startsWith(r)).sort((a, b) => b.length - a.length)[0];
+  const isOn = (m: Item) => root(m) === now;
   return (
     <div className="shell">
       <aside className="side">

@@ -35,6 +35,7 @@ export default function HotelPage() {
         <Row label="Contact" value={[h.contact_name, h.contact_phone].filter(Boolean).join(', ') || 'Not set'} />
         <Row label="People needed a day" value={String(people)} />
       </Card>
+      <Button label="Weekly schedule" onPress={() => router.push({ pathname: '/schedule', params: { hotel: h.id } })} />
       {canEdit && <Button label="Edit hotel" kind="plain" onPress={() => router.push({ pathname: '/hotels/edit', params: { id: h.id } })} />}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 8, marginBottom: 8 }}>
         <T style={{ fontSize: 20, fontWeight: '600' }}>Posts per shift</T>
@@ -49,7 +50,7 @@ export default function HotelPage() {
               <T style={{ fontWeight: '700' }}>{`${p.count_needed} ${p.count_needed === 1 ? 'person' : 'people'}`}</T>
             </View>
             <T style={{ color: colors.textSecondary }}>{shiftText(p)}</T>
-            <T style={{ color: colors.textSecondary }}>{`${daysText(p.weekdays)}${p.valid_to ? `, last day ${p.valid_to}` : ''}`}</T>
+            <T style={{ color: colors.textSecondary }}>{`${h.fixed_week ? daysText(p.weekdays) || 'No day' : 'Days are picked for each week'}${p.valid_to ? `, last day ${p.valid_to}` : ''}`}</T>
           </Card>
         </Pressable>
       ))}

@@ -11,6 +11,8 @@ type Db = SupabaseClient;
 export type Hotel = {
   id: string; name: string; short_name: string; address: string | null; lat: number; lng: number;
   clock_radius_m: number; contact_name: string | null; contact_phone: string | null; active: boolean;
+  /** The same places every week. Otherwise only the days picked in the weekly schedule. */
+  fixed_week: boolean;
 };
 export type ShiftTemplate = {
   id: string; hotel_id: string | null; name: string; kind: ShiftKind; start_time: string; end_time: string;
@@ -92,7 +94,8 @@ export async function saveHotel(db: Db, input: HotelInput, id?: string): Promise
     check(await db.from('hotels').update(row).eq('id', id));
     return id;
   }
-  return (check(await db.from('hotels').insert(row).select('id').single()) as { id: string }).id;
+  // A new hotel has no fixed week: its days are picked in the weekly schedule.
+  return (check(await db.from('hotels').insert({ ...row, fixed_week: false }).select('id').single()) as { id: string }).id;
 }
 
 export async function setHotelActive(db: Db, id: string, active: boolean) {
@@ -116,7 +119,7 @@ export async function listPosts(db: Db, hotelId: string): Promise<HotelPost[]> {
 }
 
 export async function savePost(db: Db, hotelId: string, input: PostInput, id?: string) {
-  const row = { ...input, hotel_id: hotelId, area_note: input.area_note ?? null, uniform_note: input.uniform_note ?? null };
+  const row = { ...input, hotel_id: hotelId, area_note: input.area_note ?? null, uniform_note: input.uniform_note ?? null, week_counts: null };
   if (id) check(await db.from('hotel_posts').update(row).eq('id', id));
   else check(await db.from('hotel_posts').insert(row));
 }

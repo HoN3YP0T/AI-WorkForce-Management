@@ -679,3 +679,35 @@ td.num .btn { white-space: nowrap; }
 .order .line { display: flex; justify-content: space-between; gap: 12px; margin: 14px 0 0; padding-top: 14px; border-top: 1px solid var(--line); } .order .line b { margin-right: 6px; } .order .line .linklike { font-size: 15px; }
 .order .line + .pickrow, .order .line + .tabs { margin-top: 12px; } .order h3 { font-size: 16px; margin: 0; } .order .group { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); } .order .group p { margin: 2px 0 4px; }
 label.field b.h { font-size: 18px; color: var(--text); }
+
+/* ---------- Weekly schedule: the days each hotel needs staff ---------- */
+.schedhint { margin: -8px 0 18px; } .schedhint .saved { color: var(--good); font-weight: 600; margin-left: 8px; }
+.fillbar input[type="search"] { min-height: 42px; width: 260px; max-width: 100%; padding: 0 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--input); color: var(--text); font: 600 15px var(--font-body); }
+.said button.undo { width: auto; padding: 0 14px; font-size: 15px; background: var(--tint); color: var(--link); }
+table.sched { min-width: 980px; }
+table.sched td:first-child b, table.sched td:first-child .muted, table.sched tfoot td b, table.sched tfoot td span { display: block; }
+table.sched td:first-child .muted { font-size: 13.5px; margin-top: 2px; }
+table.sched th.day, table.sched td.day { width: 9.4%; }
+table.sched td.more { text-align: right; width: 1%; white-space: nowrap; }
+.pickday { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 100%; min-height: 54px; padding: 4px 2px; border-radius: 14px; border: 1.5px dashed var(--disabled); background: transparent; color: var(--text2); font: 600 18px/1.15 var(--font-body); font-variant-numeric: tabular-nums; cursor: pointer; }
+.pickday:hover:enabled { border-color: var(--link); color: var(--link); }
+.pickday.on { border: 1.5px solid transparent; background: var(--tint); color: var(--text); }
+.pickday.on:hover:enabled { border-color: var(--link); color: var(--text); }
+.pickday.on b { font-weight: 800; }
+.pickday small { font-size: 12.5px; font-weight: 600; color: var(--good); } .pickday small.warn { color: var(--warning); }
+.pickday:disabled { cursor: default; border-color: transparent; } .pickday.past { background: none; color: var(--text2); opacity: 0.8; }
+.pickday:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+table.sched tfoot td { border-top: 2px solid var(--line); padding-top: 14px; padding-bottom: 14px; } table.sched tfoot td span { font-size: 13px; font-weight: 600; margin-top: 2px; }
+table.board.sched tr.inside > td { padding: 18px 30px 22px; }
+.numbers table { width: 100%; border-collapse: collapse; table-layout: fixed; } .numbers th:first-child { width: 30%; }
+.numbers th { font-weight: 500; font-size: 14px; color: var(--text2); text-align: center; padding: 0 4px 8px; background: none; } .table-card table.list .numbers th { text-align: center; padding: 0 4px 8px; } .table-card table.list .numbers th:first-child { text-align: left; padding-left: 0; }
+.table-card table.list .numbers td { text-align: center; padding: 5px 4px; border: 0; vertical-align: top; background: none; } .table-card table.list .numbers td:first-child { text-align: left; padding-left: 0; position: static; }
+.table-card table.list .numbers td > span, .table-card table.list .numbers td > a, .table-card table.list .numbers td > button { display: block; margin: 3px auto 0; font-size: 12.5px; font-weight: 600; } .table-card table.list .numbers td:first-child > span { margin: 2px 0 0; font-size: 13.5px; font-weight: 400; }
+.numbers .linklike.warn, .numbers a.warn { color: var(--warning); text-align: center; }
+.numbers input[type="number"] { width: 64px; min-height: 38px; padding: 0; border-radius: 12px; border: 1px solid var(--line); background: var(--input); color: var(--text); text-align: center; font: 700 16px var(--font-body); } .numbers input[type="number"], .addstaff input { appearance: textfield; -moz-appearance: textfield; } .numbers input::-webkit-inner-spin-button { appearance: none; margin: 0; }
+.numbers input.zero { color: var(--text2); font-weight: 500; } .numbers input:disabled { opacity: 0.6; background: none; }
+.addstaff { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); } .addstaff h3 { font: 700 16px var(--font-body); margin: 0 0 10px; }
+.addstaff .row { gap: 10px; } .addstaff select { min-height: 42px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--input); color: var(--text); font: 600 15px var(--font-body); }
+.addstaff .pickrow button { min-height: 42px; padding: 0 11px; }
+.numbers .foot { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); gap: 14px; align-items: center; }
+@media (max-width: 860px) { .fillbar input[type="search"] { width: 100%; } table.board.sched tr.inside > td { padding: 14px 18px !important; position: static; } }

@@ -15,6 +15,7 @@ export default function More() {
   const sections: { title: string; items: Item[] }[] = [
     { title: 'Plan the week', items: [
       { icon: 'flash-outline', label: 'Fill all empty places', note: 'The best free people, you check first', go: '/fill-all', roles: ['owner', 'operations'] },
+      { icon: 'calendar-outline', label: 'Weekly schedule', note: 'Pick the days each hotel needs staff', go: '/schedule', roles: ['owner', 'operations'] },
       { icon: 'mail-open-outline', label: 'Read a hotel’s message', note: 'Paste it, and the people are ready', go: '/hotel-message', roles: ['owner', 'operations'] },
       { icon: 'people-outline', label: 'Staff a hotel', note: 'Set how many of each job, then pick people', go: '/staff-hotel', roles: ['owner', 'operations'] },
       { icon: 'copy-outline', label: 'Copy last week', note: 'Every hotel at once, as drafts', go: '/copy-week', roles: ['owner', 'operations'] },

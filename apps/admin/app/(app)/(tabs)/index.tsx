@@ -235,11 +235,12 @@ export default function Today() {
             <Dot color={colors.main} text="Sent" /><Dot color={onDark.soft} text="Has drafts to send" /><T style={{ fontSize: 13, color: colors.textSecondary }}>Number: empty places</T>
           </View>
 
-          {week && (week.drafts > 0 || week.sent === 0) && (
+          {week && (week.drafts > 0 || week.sent === 0 || week.no_days > 0) && (
             <View style={s.card}>
-              <T style={{ fontFamily: fontSemi, fontSize: 17 }}>{week.drafts ? `Next week is ready: ${week.drafts.toLocaleString('en-US')} shifts` : 'Next week is not planned yet'}</T>
-              <T style={{ color: colors.textSecondary, fontSize: 14.5, marginTop: 2, marginBottom: 12 }}>{`${rangeText(week.week_start, addDays(week.week_start, 6))}. ${week.drafts ? (week.empty ? `${week.empty} places still empty` : 'Every place is filled') : 'One tap copies this week and fills the gaps'}`}</T>
-              {week.drafts ? <SmallButton icon="calendar-outline" label="Check and send" onPress={() => router.push({ pathname: '/roster', params: { date: week.week_start } })} />
+              <T style={{ fontFamily: fontSemi, fontSize: 17 }}>{week.no_days ? `Pick next week’s days for ${week.no_days} ${week.no_days === 1 ? 'hotel' : 'hotels'}` : week.drafts ? `Next week is ready: ${week.drafts.toLocaleString('en-US')} shifts` : 'Next week is not planned yet'}</T>
+              <T style={{ color: colors.textSecondary, fontSize: 14.5, marginTop: 2, marginBottom: 12 }}>{`${rangeText(week.week_start, addDays(week.week_start, 6))}. ${week.drafts ? (week.no_days ? `The other hotels are ready, ${week.drafts.toLocaleString('en-US')} shifts` : week.empty ? `${week.empty} places still empty` : 'Every place is filled') : week.no_days ? 'Then one tap finds the people' : 'One tap copies this week and fills the gaps'}`}</T>
+              {week.no_days ? <SmallButton icon="calendar-outline" label="Pick days" onPress={() => router.push({ pathname: '/schedule', params: { week: week.week_start } })} />
+                : week.drafts ? <SmallButton icon="calendar-outline" label="Check and send" onPress={() => router.push({ pathname: '/roster', params: { date: week.week_start } })} />
                 : <SmallButton icon="flash" label="Prepare next week" busy={busy === 'week'} disabled={!!busy} onPress={prepare} />}
             </View>
           )}

@@ -8,6 +8,7 @@ import {
 import { listJobRoles } from './index';
 import { check, friendlyError } from './check';
 import { giveDuties, giveWhy, type GivePerson, type GiveResult, type GiveWork } from './givemany';
+import { askForStaff } from './schedule';
 import { dutyTimes, listHotels, listShifts, listSkills, type Suggestion } from './work';
 
 /** free: every day. part: only some of the days. move: works elsewhere then and can be moved. limit: over 48 hours or another planning limit. */
@@ -163,6 +164,8 @@ export class MessageBoard {
       const row = { order: o, hotel, job: this.ctx.jobs.find((j) => j.id === o.jobId)?.name ?? null, people: (o.people ?? []).filter((p) => o.picked.includes(p.employee_id)) };
       const sum: GiveResult = { duties: 0, moved: 0, people: [], sent: sendNow, no_login: [] };
       let error: string | null = null;
+      // The request goes on the weekly schedule first, so the places nobody could fill stay in view.
+      if (o.shiftId && o.jobId) await askForStaff(this.db, { hotelId: o.hotelId!, jobId: o.jobId, shiftId: o.shiftId, dates: o.dates, count: o.count }).catch((e) => { error = said(e); });
       for (const how of [{ for: ['free', 'part'] }, { for: ['move'], move: true }, { for: ['limit'], reason: this.state.reason }]) {
         const ids = row.people.filter((p) => how.for.includes(p.kind)).map((p) => p.employee_id);
         if (!ids.length) continue;

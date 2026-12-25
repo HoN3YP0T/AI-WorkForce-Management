@@ -2,7 +2,7 @@ import { autoFillApply, autoFillPlan, offerOpenPlaces, type FillItem, type FillP
 import { DarkTitle, DarkTop, Message, SearchBox, Segments, SmallButton, T, Tick, fontHead, fontSemi, onDark, supabase } from '@workforce/mobile';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors } from '@workforce/tokens';
-import { WEEKDAY_SHORT, addDays, dubaiTime, dubaiToday, isoWeekday, longDay } from '@workforce/validation';
+import { WEEKDAY_SHORT, addDays, dubaiTime, dubaiToday, isoWeekday, longDay, rangeText } from '@workforce/validation';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
@@ -13,7 +13,7 @@ const people = (n: number) => `${n.toLocaleString('en-US')} ${n === 1 ? 'person'
 
 /** Fill every empty place at once: the system proposes, you look it over, then send. */
 export default function FillAll() {
-  const params = useLocalSearchParams<{ days?: string; hotel?: string; name?: string }>();
+  const params = useLocalSearchParams<{ days?: string; hotel?: string; name?: string; from?: string }>();
   const insets = useSafeAreaInsets();
   const [days, setDays] = useState(Number(params.days) || 7);
   const [plan, setPlan] = useState<FillPlan | null>(null);
@@ -22,9 +22,10 @@ export default function FillAll() {
   const [search, setSearch] = useState('');
   const [busy, setBusy] = useState<'send' | 'draft' | 'offer' | null>(null);
   const [done, setDone] = useState<{ title: string; note: string; failed: string[] } | null>(null);
+  const [at, setAt] = useState(0); // how many of a long list are done
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
-  const from = dubaiToday();
+  const from = params.from ?? dubaiToday(); // the weekly schedule opens this for the rest of its week
   const to = addDays(from, days - 1);
 
   const load = useCallback(async () => {
@@ -46,18 +47,18 @@ export default function FillAll() {
   const toggle = (items: FillItem[], on: boolean) => setOff((o) => { const n = new Set(o); items.forEach((x) => (on ? n.delete(key(x)) : n.add(key(x)))); return n; });
 
   const run = async (kind: 'send' | 'draft' | 'offer') => {
-    setBusy(kind); setError(null); setOk(null);
+    setBusy(kind); setError(null); setOk(null); setAt(0);
     try {
       if (kind === 'offer') {
         const n = await offerOpenPlaces(supabase(), from, to, params.hotel || undefined);
         setOk(n ? `${people(n)} were told about the open shifts.` : 'Nobody with the right job is free for these shifts.');
       } else {
-        const r = await autoFillApply(supabase(), chosen, kind === 'send');
+        const r = await autoFillApply(supabase(), chosen, kind === 'send', setAt);
         await load();
         setDone({ title: `${r.done.toLocaleString('en-US')} ${r.done === 1 ? 'place' : 'places'} filled`, note: kind === 'send' ? `${people(r.people)} got one alert with their new duties.` : 'Saved as drafts. Staff see nothing until you send the roster.',
           failed: r.failed.map((f) => `${f.name}, ${longDay(f.date)}: ${f.reason}`) });
       }
-    } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    } catch (e) { if (kind !== 'offer') await load().catch(() => {}); setError(e instanceof Error ? e.message : String(e)); }
     setBusy(null);
   };
 
@@ -67,7 +68,7 @@ export default function FillAll() {
         <DarkTop>
           <DarkTitle title={params.name ? `Fill ${params.name}` : 'Fill all empty places'} onBack={() => router.back()} />
           <View style={{ marginTop: 14 }}>
-            <Segments dark value={days} onChange={(d) => { setDone(null); setOk(null); setDays(d); }} options={[{ value: 1, label: 'Today' }, { value: 2, label: '2 days' }, { value: 7, label: '7 days' }, { value: 14, label: '14 days' }]} />
+            {params.from ? <T style={{ color: colors.heroText, fontSize: 16 }}>{rangeText(from, to)}</T> : <Segments dark value={days} onChange={(d) => { setDone(null); setOk(null); setDays(d); }} options={[{ value: 1, label: 'Today' }, { value: 2, label: '2 days' }, { value: 7, label: '7 days' }, { value: 14, label: '14 days' }]} />}
           </View>
           {plan ? (
             <View style={{ marginTop: 18 }}>
@@ -150,7 +151,7 @@ export default function FillAll() {
           <SmallButton kind="quiet" label="Save drafts" busy={busy === 'draft'} disabled={!!busy && busy !== 'draft'} onPress={() => run('draft')} />
           <View style={{ flex: 1 }}>
             <Pressable accessibilityRole="button" disabled={!!busy} onPress={() => run('send')} style={{ minHeight: 56, borderRadius: 18, backgroundColor: colors.main, alignItems: 'center', justifyContent: 'center' }}>
-              {busy === 'send' ? <ActivityIndicator color="#FFFFFF" /> : <T style={{ fontFamily: fontHead, fontSize: 17, color: '#FFFFFF' }}>{`Send to ${people(who)}`}</T>}
+              {busy === 'send' ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><ActivityIndicator color="#FFFFFF" />{at > 0 && <T style={{ fontFamily: fontSemi, color: '#FFFFFF' }}>{`${at.toLocaleString('en-US')} of ${chosen.length.toLocaleString('en-US')}`}</T>}</View> : <T style={{ fontFamily: fontHead, fontSize: 17, color: '#FFFFFF' }}>{`Send to ${people(who)}`}</T>}
             </Pressable>
           </View>
         </View>

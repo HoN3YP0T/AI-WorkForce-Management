@@ -35,7 +35,8 @@ function RosterInner({ hotels }: { hotels: Hotel[] }) {
   const [hotelId, setHotelId] = useState<string | null>(params.get('hotel') || hotels[0]?.id || null);
   const [week, setWeek] = useState(weekStart(params.get('week') ?? dubaiToday()));
   const [roster, setRoster] = useState<{ here: Duty[]; elsewhere: Duty[] } | null>(null);
-  const [open, setOpen] = useState<OpenPost[]>([]);
+  const [places, setPlaces] = useState<OpenPost[]>([]); // every place needed this week, filled or not
+  const open = useMemo(() => places.filter((x) => x.missing > 0), [places]);
   const [extra, setExtra] = useState<Person[]>([]);
   const [pop, setPop] = useState<Pop | null>(null);
   const [override, setOverride] = useState<Override | null>(null);
@@ -69,7 +70,7 @@ function RosterInner({ hotels }: { hotels: Hotel[] }) {
     const db = supabase();
     const [r, o, ps] = await Promise.all([weekRoster(db, hotelId, week), openPosts(db, week, addDays(week, 6), hotelId), listPosts(db, hotelId)]);
     setRoster(r);
-    setOpen(o.filter((x) => x.missing > 0));
+    setPlaces(o);
     setPosts(ps);
   }, [hotelId, week]);
 
@@ -136,7 +137,7 @@ function RosterInner({ hotels }: { hotels: Hotel[] }) {
 
   const addDuty = (person: Person, date: string, shift: ShiftTemplate) =>
     run((reason) => {
-      const post = posts.find((x) => x.job_role_id === person.jobRoleId && x.shift_template_id === shift.id && x.weekdays.includes(isoWeekday(date)));
+      const post = posts.find((x) => x.job_role_id === person.jobRoleId && x.shift_template_id === shift.id && places.some((y) => y.post_id === x.id && y.work_date === date));
       return createDuty(supabase(), {
         employee_id: person.id, hotel_id: hotelId!, post_id: post?.id ?? null, date, start_time: hhmm(shift.start_time), end_time: hhmm(shift.end_time),
         break_minutes: shift.break_minutes, department: post?.department ?? person.job, shift_kind: shift.kind, is_outdoor: post?.is_outdoor ?? false,
@@ -187,8 +188,10 @@ function RosterInner({ hotels }: { hotels: Hotel[] }) {
           <div className="row">
             <button className="btn plain" disabled={busy} onClick={() => run(async () => {
               const r = await copyLastWeek(supabase(), hotelId, week);
+              if (!r.copied && !r.skipped.length && !places.length) return setMsg({ ok: 'Nothing to copy: this hotel has no days this week yet. Pick them in the weekly schedule.' });
               setMsg({ ok: `Copied ${r.copied} duties as drafts.` + (r.skipped.length ? ` Skipped ${r.skipped.length}: ` + r.skipped.slice(0, 3).map((s) => `${s.name} (${s.reason})`).join('; ') : '') });
             })}>Copy last week</button>
+            <Link className="btn plain" href={`/roster/schedule?week=${week}&hotel=${hotelId}`}>Pick days</Link>
             <Link className="btn plain" href="/roster/message">Hotel message</Link>
             <Link className="btn plain" href={`/roster/quick?hotel=${hotelId}`}>Staff a hotel</Link>
             <Link className="btn dark" href={`/roster/auto?hotel=${hotelId}`}>⚡ Fill empty places</Link>
@@ -203,6 +206,12 @@ function RosterInner({ hotels }: { hotels: Hotel[] }) {
       <HotelPick hotels={hotels} value={hotelId} onChange={(id) => { setExtra([]); setHotelId(id); }} onAll={hotels.length > 1 ? () => router.push(`/roster?week=${week}`) : undefined} />
       {hotels.length === 0 && <p className="muted">No hotels yet. <Link href="/hotels">Add a hotel</Link> first.</p>}
 
+      {edit && roster && !places.length && week >= weekStart(today) && (
+        <div className="card notice">
+          <div><b>This hotel needs nobody this week.</b> Pick its days first, then people can be found for them.</div>
+          <Link className="btn dark" href={`/roster/schedule?week=${week}&hotel=${hotelId}`}>Pick days</Link>
+        </div>
+      )}
       {missingTotal > 0 && (
         <div className="card notice">
           <div>

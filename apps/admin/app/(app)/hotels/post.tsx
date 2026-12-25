@@ -1,4 +1,4 @@
-import { endPost, listJobRoles, listPosts, listShifts, savePost, type HotelPost, type JobRole, type ShiftTemplate } from '@workforce/api';
+import { endPost, getHotel, listJobRoles, listPosts, listShifts, savePost, type HotelPost, type JobRole, type ShiftTemplate } from '@workforce/api';
 import { Button, Input, Loading, Message, Screen, T, Title, supabase } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
 import { WEEKDAY_SHORT, dubaiToday, postInputSchema } from '@workforce/validation';
@@ -17,6 +17,7 @@ export default function PostForm() {
   const [shift, setShift] = useState<string | null>(null);
   const [count, setCount] = useState('1');
   const [days, setDays] = useState<number[]>([1, 2, 3, 4, 5, 6, 7]);
+  const [fixed, setFixed] = useState(true); // the same days every week; other hotels pick them in the weekly schedule
   const [outdoor, setOutdoor] = useState<'no' | 'yes'>('no');
   const [area, setArea] = useState('');
   const [uniform, setUniform] = useState('');
@@ -25,13 +26,14 @@ export default function PostForm() {
 
   useEffect(() => {
     const db = supabase();
-    Promise.all([listJobRoles(db), listShifts(db), id ? listPosts(db, hotel) : Promise.resolve([] as HotelPost[])]).then(([j, s, ps]) => {
+    Promise.all([listJobRoles(db), listShifts(db), id ? listPosts(db, hotel) : Promise.resolve([] as HotelPost[]), getHotel(db, hotel)]).then(([j, s, ps, h]) => {
+      setFixed(h?.fixed_week ?? true);
       setJobs(j);
       setShifts(s.filter((x) => !x.hotel_id || x.hotel_id === hotel));
       const p = ps.find((x) => x.id === id);
       if (p) {
         setPost(p); setDepartment(p.department); setJob(p.job_role_id); setShift(p.shift_template_id);
-        setCount(String(p.count_needed)); setDays(p.weekdays); setOutdoor(p.is_outdoor ? 'yes' : 'no');
+        setCount(String(p.count_needed)); if (p.weekdays.length) setDays(p.weekdays); setOutdoor(p.is_outdoor ? 'yes' : 'no');
         setArea(p.area_note ?? ''); setUniform(p.uniform_note ?? '');
       }
     }).catch((e) => setError(e.message));
@@ -48,8 +50,9 @@ export default function PostForm() {
         options={shifts.map((s) => ({ value: s.id, label: `${s.name} ${s.start_time.slice(0, 5)}–${s.end_time.slice(0, 5)}` }))} />
       <T style={{ color: colors.textSecondary, marginTop: -8, marginBottom: 16 }}>Need other times? Add a shift under Clients, Shift times.</T>
       <Input label="People needed" value={count} onChangeText={setCount} keyboardType="number-pad" />
-      <Chips label="Days" options={WEEKDAY_SHORT.map((d, i) => ({ value: i + 1, label: d }))} value={days}
+      {fixed ? <Chips label="Days" options={WEEKDAY_SHORT.map((d, i) => ({ value: i + 1, label: d }))} value={days}
         onChange={(d) => setDays(days.includes(d) ? days.filter((x) => x !== d) : [...days, d].sort())} />
+        : <T style={{ color: colors.textSecondary, marginBottom: 16 }}>The days are picked in the weekly schedule.</T>}
       <Chips label="Outdoor work (summer midday rules apply)" options={[{ value: 'no', label: 'Indoor' }, { value: 'yes', label: 'Outdoor' }]}
         value={outdoor} onChange={setOutdoor} />
       <Input label="Where in the hotel (optional)" value={area} onChangeText={setArea} />

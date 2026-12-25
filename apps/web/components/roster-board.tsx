@@ -46,6 +46,7 @@ export function RosterBoard({ hotels, week }: { hotels: Hotel[]; week: string })
   const draftCount = sum(drafts.map((r) => r.drafts));
   const planned = !!rows && sum(rows.map((r) => r.drafts + r.sent + r.seen)) > 0;
   const emptyCount = sum(empty.map(left));
+  const noDays = rows?.filter((r) => sum(r.needed) + r.drafts + r.sent + r.seen === 0).length ?? 0;
   const view: Show = show ?? (empty.length ? 'empty' : drafts.length ? 'drafts' : 'all');
   const list = [...(view === 'empty' ? empty : view === 'drafts' ? drafts : rows ?? [])].sort((a, b) => left(b) - left(a) || a.hotel_name.localeCompare(b.hotel_name));
 
@@ -82,7 +83,7 @@ export function RosterBoard({ hotels, week }: { hotels: Hotel[]; week: string })
             <button className="btn plain" disabled={!!busy} onClick={() => act('copy', async () => {
               const r = await copyLastWeekAll(supabase(), week);
               setMsg({
-                ok: r.copied ? `Copied ${n(r.copied)} shifts as drafts. Check the empty places, then send.` : 'Nothing to copy: this week already has last week’s shifts.',
+                ok: r.copied ? `Copied ${n(r.copied)} shifts as drafts. Check the empty places, then send.` : 'Nothing to copy: the days picked for this week already have last week’s shifts.',
                 skipped: r.skipped.map((s) => `${s.name}, ${s.hotel}: ${s.reason}`),
               });
             })}>{busy === 'copy' ? 'Copying…' : 'Copy last week'}</button>
@@ -107,6 +108,12 @@ export function RosterBoard({ hotels, week }: { hotels: Hotel[]; week: string })
         </details>
       )}
 
+      {edit && noDays > 0 && week >= weekStart(today) && (
+        <div className="card notice">
+          <div><b>{noDays === 1 ? '1 hotel has' : `${noDays} hotels have`} no days this week yet.</b> Pick the days each hotel needs staff. Shifts are only made for those days.</div>
+          <Link className="btn dark" href={`/roster/schedule?week=${week}`}>Pick days</Link>
+        </div>
+      )}
       {!rows ? (msg.error ? null : <p className="muted">Loading</p>) : (
         <>
           <div className="pickrow" style={{ marginBottom: 16 }}>

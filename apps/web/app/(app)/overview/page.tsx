@@ -161,11 +161,12 @@ export default function TodayPage() {
 
         <div className="stack">
           {auto && <DonePanel a={auto} owner={can(p, 'owner')} />}
-          {week && (week.drafts > 0 || week.sent === 0) && (
+          {week && (week.drafts > 0 || week.sent === 0 || week.no_days > 0) && (
             <section className="card slim">
-              <div><b>{week.drafts ? `Next week is ready: ${week.drafts.toLocaleString('en-US')} shifts` : 'Next week is not planned yet'}</b>
-                <span className="muted">{rangeText(week.week_start, addDays(week.week_start, 6))}{week.drafts ? `. ${week.empty ? `${week.empty} places still empty` : 'Every place is filled'}` : '. One press copies this week and fills the gaps'}</span></div>
-              {week.drafts ? <Link className="btn dark" href={`/roster?week=${week.week_start}`}>Check and send</Link>
+              <div><b>{week.no_days ? `Pick next week’s days for ${week.no_days} ${week.no_days === 1 ? 'hotel' : 'hotels'}` : week.drafts ? `Next week is ready: ${week.drafts.toLocaleString('en-US')} shifts` : 'Next week is not planned yet'}</b>
+                <span className="muted">{rangeText(week.week_start, addDays(week.week_start, 6))}{week.drafts ? `. ${week.no_days ? `The other hotels are ready, ${week.drafts.toLocaleString('en-US')} shifts` : week.empty ? `${week.empty} places still empty` : 'Every place is filled'}` : week.no_days ? '. Then one press finds the people' : '. One press copies this week and fills the gaps'}</span></div>
+              {week.no_days ? <Link className="btn dark" href={`/roster/schedule?week=${week.week_start}`}>Pick days</Link>
+                : week.drafts ? <Link className="btn dark" href={`/roster?week=${week.week_start}`}>Check and send</Link>
                 : <button className="btn dark" disabled={busy} onClick={prepare}>{busy ? 'Working…' : 'Prepare it'}</button>}
             </section>
           )}

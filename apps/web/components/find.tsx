@@ -15,6 +15,7 @@ const RUN: Role[] = ['owner', 'operations'];
 // Things the office does often, found by the words they would type.
 const TASKS: Task[] = [
   { key: 't1', href: '/roster/auto?days=7', title: 'Fill all empty places', sub: 'Next 7 days, every hotel', icon: ICON.roster, roles: RUN, words: 'auto fill empty short staff' },
+  { key: 't17', href: '/roster/schedule', title: 'Weekly schedule', sub: 'Pick the days each hotel needs staff', icon: ICON.week, roles: OFFICE, words: 'week days hotel needs plan places numbers schedule' },
   { key: 't2', href: '/overview', title: 'Replace someone who is not there', sub: 'Today', icon: ICON.today, roles: RUN, words: 'replace late sick absent cover' },
   { key: 't3', href: '/roster/quick', title: 'Staff a hotel', sub: 'One team, many days', icon: ICON.roster, roles: RUN, words: 'give duty assign team' },
   { key: 't4', href: '/attendance', title: 'Sign off hours', sub: 'All hotels at once', icon: ICON.clock, roles: RUN, words: 'sign off hours attendance' },

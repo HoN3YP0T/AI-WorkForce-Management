@@ -17,6 +17,7 @@ export * from './givemany';
 export * from './hotelmessage';
 export * from './staffid';
 export * from './shiftcheck';
+export * from './schedule';
 export { AppError, friendlyError, isPlanningLimit } from './check';
 import { check, fetchAll } from './check';
 

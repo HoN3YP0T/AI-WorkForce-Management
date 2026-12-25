@@ -38,6 +38,7 @@ export default function HotelPage() {
   if (!data) return msg.error ? <p className="error">{msg.error}</p> : <p className="muted">Loading</p>;
   const { h, posts, jobs, shifts, skills, sups, links } = data;
   const perDay = posts.reduce((a, x) => a + x.count_needed, 0);
+  const days = (x: HotelPost) => (!h.fixed_week ? 'Picked each week' : x.weekdays.length === 7 ? 'Every day' : x.weekdays.map((d) => WEEKDAY_SHORT[d - 1]).join(', ') || 'No day');
   const skillName = (sid: string) => skills.find((s) => s.id === sid)?.name ?? '';
   const done = async (ok: string) => { setOpen(null); setMsg({ ok }); await load(); };
 
@@ -51,6 +52,7 @@ export default function HotelPage() {
         </div>
         <div className="row">
           <a className="btn plain" target="_blank" rel="noreferrer" href={`https://www.google.com/maps?q=${h.lat},${h.lng}`}>See on map</a>
+          <Link className="btn plain" href={`/roster/schedule?hotel=${h.id}`}>Weekly schedule</Link>
           {edit && <button className="btn primary" onClick={() => setOpen(open === 'edit' ? null : 'edit')}>Edit hotel</button>}
         </div>
       </div>
@@ -91,7 +93,7 @@ export default function HotelPage() {
 
       <div className="card">
         <div className="head" style={{ marginBottom: 12 }}>
-          <h2>Posts needed per shift</h2>
+          <div><h2>Posts needed per shift</h2>{!h.fixed_week && <p className="muted" style={{ margin: '4px 0 0' }}>The days and numbers are picked for each week in the <Link href={`/roster/schedule?hotel=${h.id}`}>weekly schedule</Link>.</p>}</div>
           {edit && <button className="btn quiet" onClick={() => setOpen(open === 'post' ? null : 'post')}>{open === 'post' ? 'Close' : 'Add post'}</button>}
         </div>
         {open === 'post' && (
@@ -104,7 +106,7 @@ export default function HotelPage() {
               weekdays: fd.getAll('weekdays').map(Number), is_outdoor: fd.get('is_outdoor') === 'on',
             });
             if (!parsed.success) return setMsg({ error: firstIssue(parsed.error) });
-            try { await savePost(supabase(), h.id, parsed.data); await done('Post added. Empty posts now show on the roster.'); }
+            try { await savePost(supabase(), h.id, parsed.data); await done(h.fixed_week ? 'Post added. Empty posts now show on the roster.' : 'Post added. Pick its days in the weekly schedule.'); }
             catch (x) { setMsg({ error: (x as Error).message }); }
           }}>
             <div className="form">
@@ -115,7 +117,7 @@ export default function HotelPage() {
               <Field label="Area" name="area_note" placeholder="Villas" />
               <Field label="Uniform" name="uniform_note" placeholder="Grey tunic, badge" />
             </div>
-            <fieldset style={{ border: 0, padding: 0, marginTop: 14 }}>
+            <fieldset hidden={!h.fixed_week} style={{ border: 0, padding: 0, marginTop: 14 }}>
               <legend className="muted">Days</legend>
               <div className="row">{WEEKDAY_SHORT.map((d, i) => <label key={d} className="row"><input type="checkbox" name="weekdays" value={i + 1} defaultChecked /> {d}</label>)}</div>
             </fieldset>
@@ -141,7 +143,7 @@ export default function HotelPage() {
                   <td>{x.job_roles?.name}</td>
                   <td>{x.shift_templates ? `${x.shift_templates.name}, ${x.shift_templates.start_time.slice(0, 5)} to ${x.shift_templates.end_time.slice(0, 5)}` : ''}</td>
                   <td className="num">{x.count_needed}</td>
-                  <td>{x.weekdays.length === 7 ? 'Every day' : x.weekdays.map((d) => WEEKDAY_SHORT[d - 1]).join(', ')}</td>
+                  <td>{days(x)}</td>
                   <td className="muted">
                     {[...x.required_skill_ids.map(skillName), x.language_ids.length ? x.language_ids.map(skillName).join(' or ') : '', x.is_outdoor ? 'Outdoor' : ''].filter(Boolean).join(', ') || '—'}
                   </td>

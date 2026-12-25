@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Fragment, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { autoFillApply, autoFillPlan, listHotels, offerOpenPlaces, type FillItem, type FillPlan, type Hotel } from '@workforce/api';
-import { addDays, dubaiTime, dubaiToday, longDay, rangeText } from '@workforce/validation';
+import { addDays, dubaiTime, dubaiToday, longDay, rangeText, weekStart } from '@workforce/validation';
 import { can, useProfile } from '@/components/session';
 import { supabase } from '@/lib/supabase';
 
@@ -25,8 +25,12 @@ function AutoInner() {
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState<'send' | 'draft' | 'offer' | null>(null);
   const [result, setResult] = useState<Result | null>(null);
+  const [at, setAt] = useState(0); // how many of a long list are done
   const [msg, setMsg] = useState<{ error?: string; ok?: string }>({});
   const to = addDays(from, days - 1);
+  // Opened from the weekly schedule: the rest of that week, which is not one of the usual choices.
+  const [week] = useState(days);
+  const spans = [...(from !== dubaiToday() || !SPANS.some((s) => s.days === week) ? [{ days: week, label: rangeText(from, addDays(from, week - 1)) }] : []), ...(from === dubaiToday() ? SPANS : [])];
 
   useEffect(() => { listHotels(supabase(), { activeOnly: true }).then(setHotels).catch(() => {}); }, []);
   const load = useCallback(async () => {
@@ -51,9 +55,9 @@ function AutoInner() {
 
   const toggle = (items: FillItem[], on: boolean) => setOff((o) => { const n = new Set(o); items.forEach((x) => (on ? n.delete(key(x)) : n.add(key(x)))); return n; });
   const apply = async (send: boolean) => {
-    setBusy(send ? 'send' : 'draft'); setMsg({});
-    try { const r = await autoFillApply(supabase(), chosen, send); await load(); setResult({ ...r, sent: send }); window.scrollTo({ top: 0 }); }
-    catch (e) { setMsg({ error: e instanceof Error ? e.message : String(e) }); }
+    setBusy(send ? 'send' : 'draft'); setMsg({}); setAt(0);
+    try { const r = await autoFillApply(supabase(), chosen, send, setAt); await load(); setResult({ ...r, sent: send }); window.scrollTo({ top: 0 }); }
+    catch (e) { await load().catch(() => {}); setMsg({ error: e instanceof Error ? e.message : String(e) }); }
     setBusy(null);
   };
   const offer = async () => {
@@ -66,10 +70,10 @@ function AutoInner() {
   return (
     <>
       <div className="head">
-        <div><p style={{ margin: 0 }}><Link href="/roster">Roster</Link></p><h1>Fill all empty places</h1><p>{days === 1 ? longDay(from) : rangeText(from, to)}. You check it, nothing is sent before you say so.</p></div>
+        <div><p style={{ margin: 0 }}><Link href="/roster">Roster</Link> · <Link href={`/roster/schedule?week=${weekStart(from)}`}>Weekly schedule</Link></p><h1>Fill all empty places</h1><p>{days === 1 ? longDay(from) : rangeText(from, to)}. You check it, nothing is sent before you say so.</p></div>
       </div>
       <div className="fillbar">
-        <span className="pickrow">{SPANS.map((s) => <button key={s.days} className={days === s.days ? 'on' : ''} disabled={!!busy} onClick={() => setDays(s.days)}>{s.label}</button>)}</span>
+        <span className="pickrow">{spans.map((s) => <button key={s.days} className={days === s.days ? 'on' : ''} disabled={!!busy} onClick={() => setDays(s.days)}>{s.label}</button>)}</span>
         <select aria-label="Hotel" value={hotelId} disabled={!!busy} onChange={(e) => setHotelId(e.target.value)}>
           <option value="">All hotels</option>
           {hotels.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
@@ -80,7 +84,7 @@ function AutoInner() {
       {result && (
         <section className="card done">
           <h2>✓ {result.done.toLocaleString('en-US')} {result.done === 1 ? 'place' : 'places'} filled with {people(result.people)}</h2>
-          <p className="muted">{result.sent ? 'Everyone got one alert with their new duties.' : 'Saved as drafts. Staff see nothing until you send the roster.'} <Link href="/roster">Open the roster</Link></p>
+          <p className="muted">{result.sent ? 'Everyone got one alert with their new duties.' : 'Saved as drafts. Staff see nothing until you send the roster.'} <Link href={`/roster?week=${weekStart(from)}`}>Open the roster</Link></p>
           {result.failed.length > 0 && <ul>{result.failed.slice(0, 10).map((f) => <li key={f.employee_id + f.date} className="warn">{f.name}, {longDay(f.date)}: {f.reason}</li>)}</ul>}
         </section>
       )}
@@ -95,8 +99,8 @@ function AutoInner() {
               <span className="meter" aria-hidden><i style={{ width: `${(chosen.length / plan.places) * 100}%` }} /></span>
             </div>
             <div className="acts">
-              <button className="btn primary" disabled={!chosen.length || !!busy} onClick={() => apply(true)}>{busy === 'send' ? 'Sending…' : `Fill and send to ${people(chosenPeople)}`}</button>
-              <button className="btn ghost" disabled={!chosen.length || !!busy} onClick={() => apply(false)}>{busy === 'draft' ? 'Saving…' : 'Save as drafts'}</button>
+              <button className="btn primary" disabled={!chosen.length || !!busy} onClick={() => apply(true)}>{busy === 'send' ? (at ? `Sending, ${at.toLocaleString('en-US')} of ${chosen.length.toLocaleString('en-US')}` : 'Sending…') : `Fill and send to ${people(chosenPeople)}`}</button>
+              <button className="btn ghost" disabled={!chosen.length || !!busy} onClick={() => apply(false)}>{busy === 'draft' ? (at ? `Saving, ${at.toLocaleString('en-US')} of ${chosen.length.toLocaleString('en-US')}` : 'Saving…') : 'Save as drafts'}</button>
             </div>
           </section>
           {left > 0 && (

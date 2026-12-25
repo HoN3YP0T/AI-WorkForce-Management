@@ -2,6 +2,7 @@
 export const ICON = {
   today: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
   roster: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
+  week: 'M4 6h16v14H4zM8 3v4M16 3v4M8 13l2.5 2.5L16 10',
   clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',
   staff: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 11a3 3 0 1 0 0-6M22 21a6 6 0 0 0-4-5.6',
   inbox: 'M4 4h16v12h-5l-3 3-3-3H4z',

@@ -83,6 +83,8 @@ export default function Roster() {
     } catch (e) { setAsking(false); setError(e instanceof Error ? e.message : String(e)); }
     setSending(false);
   };
+  // Hotels nobody picked days for: without days there is nothing to fill.
+  const noDays = week >= weekStart(today) ? scope.filter((h) => h.needed.every((x) => !x) && h.drafts + h.sent + h.seen === 0).length : 0;
   const back = hotelId && (board?.length ?? 0) > 1 ? () => { setHotelId(null); setDay(null); setOk(null); router.setParams({ hotel: undefined }); } : undefined;
 
   return (
@@ -127,6 +129,13 @@ export default function Roster() {
               <T style={{ fontFamily: fontSemi, fontSize: 17 }}>Let the program plan this week</T>
               <T style={{ color: colors.textSecondary, fontSize: 14.5, marginTop: 2, marginBottom: 12 }}>It copies the week before at every hotel, leaves out people on leave and fills the gaps. Nothing goes to staff until you send it.</T>
               <SmallButton icon="flash" label="Prepare this week" busy={preparing} onPress={prepare} />
+            </View>
+          )}
+          {plans && noDays > 0 && (
+            <View style={{ backgroundColor: colors.card, borderRadius: 22, borderWidth: 1, borderColor: colors.line, padding: 16, marginBottom: 14 }}>
+              <T style={{ fontFamily: fontSemi, fontSize: 17 }}>{hotel ? 'No days picked for this week' : `${noDays} ${noDays === 1 ? 'hotel has' : 'hotels have'} no days this week yet`}</T>
+              <T style={{ color: colors.textSecondary, fontSize: 14.5, marginTop: 2, marginBottom: 12 }}>Pick the days staff are needed. Shifts are only made for those days.</T>
+              <SmallButton icon="calendar-outline" label="Pick days" onPress={() => router.push({ pathname: '/schedule', params: hotel ? { week, hotel: hotel.hotel_id } : { week } })} />
             </View>
           )}
           <Message error={error} ok={ok} />
@@ -195,7 +204,8 @@ export default function Roster() {
       <Sheet open={more} onClose={() => setMore(false)} title="Plan" sub={hotel ? hotel.hotel_name : 'Every hotel'}>
         <ListCard>
           {[
-            ...(week > today ? [{ icon: 'sparkles' as const, label: 'Prepare this week', note: 'Every hotel: copies the week before and fills the gaps', go: prepare }] : []),
+            { icon: 'calendar-outline' as const, label: 'Weekly schedule', note: 'Pick the days each hotel needs staff', go: () => router.push({ pathname: '/schedule', params: hotel ? { week, hotel: hotel.hotel_id } : { week } }) },
+            ...(week > today ? [{ icon: 'sparkles' as const, label: 'Prepare this week', note: 'Every hotel: copies the week before for the picked days and fills the gaps', go: prepare }] : []),
             { icon: 'flash' as const, label: 'Fill empty places', note: 'The best free people, you check first', go: () => router.push({ pathname: '/fill-all', params: hotel ? { hotel: hotel.hotel_id, name: hotel.hotel_short } : {} }) },
             { icon: 'copy-outline' as const, label: 'Copy last week', note: 'Every hotel at once, as drafts', go: () => router.push('/copy-week') },
             { icon: 'mail-open-outline' as const, label: 'Read a hotel’s message', note: 'Paste it, and the people are ready', go: () => router.push('/hotel-message') },
