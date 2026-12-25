@@ -198,6 +198,7 @@ export default function Roster() {
             ...(week > today ? [{ icon: 'sparkles' as const, label: 'Prepare this week', note: 'Every hotel: copies the week before and fills the gaps', go: prepare }] : []),
             { icon: 'flash' as const, label: 'Fill empty places', note: 'The best free people, you check first', go: () => router.push({ pathname: '/fill-all', params: hotel ? { hotel: hotel.hotel_id, name: hotel.hotel_short } : {} }) },
             { icon: 'copy-outline' as const, label: 'Copy last week', note: 'Every hotel at once, as drafts', go: () => router.push('/copy-week') },
+            { icon: 'mail-open-outline' as const, label: 'Read a hotel’s message', note: 'Paste it, and the people are ready', go: () => router.push('/hotel-message') },
             { icon: 'people-outline' as const, label: 'Staff a hotel', note: 'Set how many of each job, then pick people', go: () => router.push({ pathname: '/staff-hotel', params: hotel ? { hotel: hotel.hotel_id } : {} }) },
             { icon: 'add-outline' as const, label: 'Give one duty', note: 'One person, one hotel, any day', go: () => router.push('/give-duty') },
           ].map((x, k) => (

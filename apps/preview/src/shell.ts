@@ -137,6 +137,7 @@ addEventListener('resize', fit);
 small.addEventListener('change', layout);
 
 const TRY: { title: string; text: string; go: () => void }[] = [
+  { title: 'Read a hotel’s message', text: 'Paste what a hotel wrote on WhatsApp, such as “need 6 waiters tomorrow 6pm to 2am”. The best free people are ready to send, with the answer for the hotel. It is also on Today in the office app.', go: () => { tab = 'site'; layout(); show('site', '/roster/message'); } },
   { title: 'Try other colors', text: 'Press Blue, Teal, Sunset or Gold at the top. The website and both phone apps change together. On the website it is also under Settings, Look and colours.', go: () => { const row = $('.colors'); row.classList.remove('look'); void row.offsetWidth; row.classList.add('look'); } },
   { title: 'See what is worth knowing today', text: 'Website, Today: attendance against the last 2 weeks, hotels that stay short, people who are often late or have no work. Each card has one button.', go: () => { tab = 'site'; layout(); show('site', '/overview'); } },
   { title: 'Pick staff and give them a duty', text: 'Website, Staff: tick people and press Give a duty. In the office app: People, then Select.', go: () => { tab = 'site'; layout(); show('site', '/staff'); } },

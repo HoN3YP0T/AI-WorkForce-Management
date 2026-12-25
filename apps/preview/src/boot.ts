@@ -67,6 +67,7 @@ function outside(port: MessagePort) {
     if (u.startsWith('data:image/')) { overlay((box) => { const i = new Image(); i.src = u; i.alt = 'Sample file'; i.style.cssText = 'max-width:100%;max-height:85vh;border-radius:14px;background:#fff'; box.append(i); }); return null; }
     if (u.startsWith('data:')) { note('The file opens here on a real phone or computer.'); return null; }
     if (/^(tel|sms|geo):/.test(u)) { note(u.startsWith('geo') ? 'On a real phone this opens the map to the hotel.' : `On a real phone this ${u.startsWith('sms') ? 'writes to' : 'calls'} ${decodeURIComponent(u.slice(4))}.`); return null; }
+    if (u.startsWith('https://wa.me/')) { note('In real use this opens WhatsApp with the answer written for you.'); return null; }
     return open(url, target, features);
   }) as typeof window.open;
   window.print = () => note('Printing is switched off in this preview. It works in the real website.');

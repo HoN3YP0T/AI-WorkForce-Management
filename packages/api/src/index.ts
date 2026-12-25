@@ -14,6 +14,7 @@ export * from './extras';
 export * from './office';
 export * from './allhotels';
 export * from './givemany';
+export * from './hotelmessage';
 export * from './staffid';
 export * from './shiftcheck';
 export { AppError, friendlyError, isPlanningLimit } from './check';

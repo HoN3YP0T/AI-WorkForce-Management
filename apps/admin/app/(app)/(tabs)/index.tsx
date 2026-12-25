@@ -148,6 +148,16 @@ export default function Today() {
             { icon: 'pulse-outline', label: 'Shift check', onPress: () => router.push('/shift-check') },
             { icon: 'document-text-outline', label: 'Hotel report', onPress: () => router.push('/hotel-report') },
           ]} />
+          {plans && (
+            <Pressable accessibilityRole="button" onPress={() => router.push('/hotel-message')} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 16, marginBottom: 0 }]}>
+              <View style={{ width: 44, height: 44, borderRadius: 15, backgroundColor: colors.tint, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="mail-open-outline" size={21} color={colors.main} /></View>
+              <View style={{ flex: 1 }}>
+                <T style={{ fontFamily: fontSemi, fontSize: 16.5 }}>Read a hotel’s message</T>
+                <T style={{ color: colors.textSecondary, fontSize: 14 }}>Paste it, and the people are ready</T>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+            </Pressable>
+          )}
           <View style={{ height: 10 }} />
           <Message error={error} ok={ok} />
 

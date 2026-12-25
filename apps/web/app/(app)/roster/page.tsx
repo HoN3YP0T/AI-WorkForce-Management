@@ -173,6 +173,7 @@ function RosterInner({ hotels }: { hotels: Hotel[] }) {
               const r = await copyLastWeek(supabase(), hotelId, week);
               setMsg({ ok: `Copied ${r.copied} duties as drafts.` + (r.skipped.length ? ` Skipped ${r.skipped.length}: ` + r.skipped.slice(0, 3).map((s) => `${s.name} (${s.reason})`).join('; ') : '') });
             })}>Copy last week</button>
+            <Link className="btn plain" href="/roster/message">Hotel message</Link>
             <Link className="btn plain" href={`/roster/quick?hotel=${hotelId}`}>Staff a hotel</Link>
             <Link className="btn dark" href={`/roster/auto?hotel=${hotelId}`}>⚡ Fill empty places</Link>
             <button className="btn primary" disabled={busy || drafts === 0} onClick={() => run(async () => {

@@ -10,6 +10,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { HotelPicker } from '../../components/hotel-picker';
+import { readTime } from '../../lib/time';
 
 const SHOWN = 30;
 const OWN = 'own';
@@ -17,13 +18,6 @@ const hhmm = (t: string) => t.slice(0, 5);
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
 const dayLabel = (d: string, today: string) =>
   d === today ? 'Today' : d === addDays(today, 1) ? 'Tomorrow' : `${WEEKDAY_SHORT[isoWeekday(d) - 1]} ${Number(d.slice(8))}`;
-
-/** What people type on a phone, as a time: "7", "730", "7.30" and "07:30" all work. Null when it is not a time. */
-function readTime(text: string): string | null {
-  const m = /^(\d{1,2})[:. ]?(\d{2})?$/.exec(text.trim());
-  if (!m || Number(m[1]) > 23 || Number(m[2] ?? 0) > 59) return null;
-  return `${m[1]!.padStart(2, '0')}:${m[2] ?? '00'}`;
-}
 
 /** Give everyone picked in People the same duty. Each choice is checked first, so it shows who can take it before anything is sent. */
 export default function GiveMany() {

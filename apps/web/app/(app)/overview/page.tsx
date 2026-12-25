@@ -102,6 +102,7 @@ export default function TodayPage() {
         <div className="head">
           <div><h1>{greeting(nowHour)}</h1><p>{longDay(today)}, {dubaiTime(c.at)} <span className="live">Live</span></p>{know && <p className="line">{insightLine(know)}</p>}</div>
           <div className="row">
+            {plans && <Link className="btn plain" href="/roster/message">Read a hotel&rsquo;s message</Link>}
             {plans && <Link className="btn plain" href="/roster/give">Give a duty</Link>}
             {plans && <Link className="btn primary" href="/roster/auto">Fill all empty places</Link>}
           </div>
