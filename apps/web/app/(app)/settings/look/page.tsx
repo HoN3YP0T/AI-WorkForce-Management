@@ -1,6 +1,7 @@
 'use client';
+import { COLOR_OPTIONS, palettes, type ColorName } from '@workforce/tokens';
 import { SettingsTabs } from '@/components/settings-tabs';
-import { LOOKS, THEMES, setLook, setTheme, useAppearance, type Look } from '@/lib/appearance';
+import { LOOKS, THEMES, setColor, setLook, setTheme, useAppearance, type Look } from '@/lib/appearance';
 
 /** A small drawing of each look, so the choice is easy to see. */
 function Mini({ look }: { look: Look }) {
@@ -16,8 +17,18 @@ function Mini({ look }: { look: Look }) {
   );
 }
 
+/** The sky and a few towers in the colours of an option. The coral or gold one is the hour now. */
+function Sample({ color }: { color: ColorName }) {
+  const c = palettes[color].colors;
+  return (
+    <span className="swatch color" aria-hidden="true" style={{ background: `linear-gradient(${c.main}, ${c.skyMid} 50%, ${c.skyLow})` }}>
+      {[36, 58, 44, 70, 52, 30].map((h, i) => <i key={i} style={{ height: `${h}%`, background: i < 3 ? c.tower : i === 3 ? c.now : c.towerLater }} />)}
+    </span>
+  );
+}
+
 export default function LookPage() {
-  const { look, theme } = useAppearance();
+  const { look, color, theme } = useAppearance();
   return (
     <>
       <div className="head">
@@ -27,6 +38,19 @@ export default function LookPage() {
         </div>
       </div>
       <SettingsTabs />
+      <div className="card">
+        <h2>Colour</h2>
+        <p className="muted">Only the colours change. Coral always means that something needs someone, green is done and yellow is take care.</p>
+        <div className="choices" role="radiogroup" aria-label="Colour">
+          {COLOR_OPTIONS.map((c) => (
+            <button key={c.value} type="button" role="radio" aria-checked={color === c.value} className={`choice${color === c.value ? ' on' : ''}`} onClick={() => setColor(c.value)}>
+              <Sample color={c.value} />
+              <b>{c.label}</b>
+              <span className="muted">{c.note}</span>
+            </button>
+          ))}
+        </div>
+      </div>
       <div className="card">
         <h2>Look</h2>
         <p className="muted">Every page works the same in all three. Only the menu and layout change.</p>

@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { friendlyError } from '@workforce/api';
 import { emailSchema } from '@workforce/validation';
 import { Field, FormMessage, formObject } from '@/components/ui';
+import { Mark } from '@/components/mark';
 import { SkyPage } from '@/components/sky-page';
 import { supabase } from '@/lib/supabase';
 
@@ -53,7 +54,7 @@ function LoginForm() {
   return (
     <SkyPage>
       <form className="card narrow" onSubmit={submit} style={{ display: 'grid', gap: 16 }}>
-        <img src="/workforce-ops-icon.svg" alt="" aria-hidden="true" width={64} height={64} style={{ borderRadius: 18, marginBottom: 12 }} />
+        <Mark size={64} style={{ borderRadius: 18, marginBottom: 12 }} />
         <h1 style={{ fontSize: 32 }}>Workforce Ops</h1>
         <p className="muted" style={{ margin: 0 }}>
           {mode === 'create' ? 'Create your office account. Your email must be invited by the owner.' : mode === 'forgot' ? 'We will email you a link.' : 'Log in to the office website.'}

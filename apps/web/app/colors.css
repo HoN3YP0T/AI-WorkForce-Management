@@ -1,0 +1,55 @@
+/* The colour options, chosen in Settings > Look: <html data-color>. "Blue sky" is the set in globals.css; the others
+   change only what differs, once for light and once for dark. The apps have the same options in
+   packages/tokens/src/palettes.ts. Change both together. */
+
+/* ---------- Gulf teal ---------- */
+html[data-color="teal"] { --main2: #067E89; --low: #8FDCDD; --flat: #05757F; --deep: #06323A; --on-hi: #006C78; --axis: #A9D6D9; --on-main2: #D2F3F3; --late: #0C97AB; }
+[data-color="teal"][data-theme="light"] {
+  --card2: #F5FAFA; --quiet: #EAF3F3; --disabled: #D8E4E5;
+  --main: #006C78; --night: #06323A; --link: #006C78; --tint: #D3F0F1; --later: #8CCFD3;
+  --good: #3D6A0C; --good-soft: #E4F2CE;
+  --win: #006C78; --win-off: #BFE5E6; --win-later: rgba(0,108,120,0.34);
+}
+[data-color="teal"][data-theme="dark"] {
+  --bg: #071619; --card: #0F262B; --card2: #143036; --input: #0B1D21; --text: #EAF7F7; --text2: #9DBABD; --line: #1F3D43; --quiet: #18353B; --disabled: #24434A;
+  --main: #00727F; --night: #03100F; --link: #7FD9DF; --tint: #124650; --later: #3E8D95;
+  --good: #BCE07F; --good-soft: #28380F;
+  --glass: rgba(15,38,43,0.92);
+  --sky: linear-gradient(180deg, #052831 0%, #0A4652 55%, #1F7F88 100%); --sky-flat: linear-gradient(180deg, #073B46, #0A4F5B);
+  --tower: #06262D; --win-off: #14525D; --tower-later: rgba(6,38,45,0.5); --win-later: rgba(140,220,225,0.32);
+}
+
+/* ---------- Sunset: money is blue here, because purple is the main colour ---------- */
+html[data-color="sunset"] { --main2: #9334C2; --low: #FFA584; --flat: #7A2DCB; --deep: #1E0B52; --on-hi: #5426D6; --axis: #CDBBF2; --on-main2: #EADFFF; --late: #8A63F2;
+  --win: #FFD37A; --now: #FFF0BF; --now-win: #EE5A1C; --now-off: #E6CF8E; --now-text: #FFE08A; --key-now: #FFD37A; }
+[data-color="sunset"][data-theme="light"] {
+  --card2: #FAF7FD; --quiet: #F3EFFA; --disabled: #E2DCEE;
+  --main: #5426D6; --night: #1E0B52; --link: #5426D6; --tint: #EADFFF; --later: #A98CC4; --key: #2B1169;
+  --violet: #1D4FB8; --violet-soft: #DCE8FF;
+  --tower: #2B1169; --win-off: #4C2D9B; --tower-later: rgba(43,17,105,0.42); --win-later: rgba(255,255,255,0.2);
+}
+[data-color="sunset"][data-theme="dark"] {
+  --bg: #100A1F; --card: #1D1436; --card2: #241A42; --input: #160F2A; --text: #F4EFFF; --text2: #B3A7CF; --line: #352859; --quiet: #2A1F4B; --disabled: #372B5C;
+  --main: #6436E4; --night: #08040F; --link: #C6AEFF; --tint: #382673; --later: #6A4A9E; --key: #8A63F2;
+  --violet: #A9C4FF; --violet-soft: #1C2F5E;
+  --glass: rgba(29,20,54,0.92);
+  --sky: linear-gradient(180deg, #1C0B56 0%, #4B1D8F 50%, #C2566F 100%); --sky-flat: linear-gradient(180deg, #33157F, #4B1D8F);
+  --tower: #180A42; --win-off: #38207A; --tower-later: rgba(24,10,66,0.5); --win-later: rgba(255,255,255,0.18);
+}
+
+/* ---------- Black and gold ---------- */
+html[data-color="gold"] { --main2: #4A3D28; --low: #C0913A; --flat: #2B2D39; --deep: #0D0E13; --hi: #F5C451; --on-hi: #1A1C26; --axis: #CFC7B4; --on-main2: #E4DFD3;
+  --evening: #86600F; --sign: #F5C451; --win: #F5C451; --now: #F5C451; --now-off: #B9851B; --now-text: #F5C451; }
+[data-color="gold"][data-theme="light"] {
+  --card2: #F8F6F2; --text: #16171D; --text2: #5F5F68; --quiet: #F1EFEA; --disabled: #E1DED7;
+  --main: #1A1C26; --night: #0D0E13; --link: #1A1C26; --tint: #E9E7E1; --later: #A39885; --late: #4C5570;
+  --tower: #0F1016; --win-off: #3A3324; --tower-later: rgba(15,16,22,0.45); --win-later: rgba(245,196,81,0.3);
+}
+/* At night the gold turns into the main colour, with black words on it. */
+[data-color="gold"][data-theme="dark"] {
+  --bg: #0E0F13; --card: #1A1B21; --card2: #212229; --input: #131419; --text: #F6F3EC; --text2: #ABA89F; --line: #31323A; --quiet: #282931; --disabled: #36373F;
+  --main: #EDBB47; --on-main: #16171D; --night: #050508; --hero: #2C2A22; --link: #F2C75F; --tint: #3A3117; --later: #6B6253; --late: #EDBB47;
+  --glass: rgba(26,27,33,0.92);
+  --sky: linear-gradient(180deg, #121319 0%, #2B241A 55%, #7E5C22 100%); --sky-flat: linear-gradient(180deg, #23242C, #2C2A22);
+  --tower: #08090C; --win-off: #30291B; --tower-later: rgba(8,9,12,0.5); --win-later: rgba(245,196,81,0.28);
+}

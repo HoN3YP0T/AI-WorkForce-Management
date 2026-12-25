@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { colors } from '@workforce/tokens';
 import { APPEARANCE_SCRIPT } from '@/lib/appearance-script';
 import './globals.css';
 
@@ -7,14 +8,14 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#1746FF' },
-    { media: '(prefers-color-scheme: dark)', color: '#0B1550' },
+    { media: '(prefers-color-scheme: light)', color: colors.main },
+    { media: '(prefers-color-scheme: dark)', color: colors.night },
   ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    // data-look and data-theme are set before paint by the script below, so React must not complain about them.
+    // data-look, data-color and data-theme are set before paint by the script below, so React must not complain about them.
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: APPEARANCE_SCRIPT }} />

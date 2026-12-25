@@ -189,7 +189,7 @@ export function SectionLabel({ children, style }: { children: ReactNode; style?:
 
 export function Pill({ text, tone = 'quiet', icon }: { text: string; tone?: 'quiet' | 'light' | 'blue' | 'green' | 'sun' | 'warn' | 'glass'; icon?: IconName }) {
   const [bg, fg] = { quiet: [colors.quiet, colors.text], light: ['#FFFFFF', colors.main], blue: [colors.tint, colors.main],
-    green: [colors.goodSoft, colors.good], sun: [colors.sunSoft, colors.sun], warn: [colors.warningSoft, colors.warning], glass: ['rgba(11,21,80,0.28)', '#FFFFFF'] }[tone];
+    green: [colors.goodSoft, colors.good], sun: [colors.sunSoft, colors.sun], warn: [colors.warningSoft, colors.warning], glass: [colors.onSky, '#FFFFFF'] }[tone];
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 28, paddingHorizontal: 10, borderRadius: 14, backgroundColor: bg, alignSelf: 'flex-start' }}>
       {icon ? <Ionicons name={icon} size={14} color={fg} /> : null}

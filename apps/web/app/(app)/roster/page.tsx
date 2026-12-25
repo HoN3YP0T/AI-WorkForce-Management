@@ -295,8 +295,8 @@ function RosterInner({ hotels }: { hotels: Hotel[] }) {
 
       <div className="legend">
         <span><i style={{ background: 'var(--leave-bg)' }} />Morning</span>
-        <span><i style={{ background: 'var(--main)' }} />Evening</span>
-        <span><i style={{ background: '#0B1550', border: '1px solid var(--line)' }} />Night</span>
+        <span><i style={{ background: 'var(--evening)' }} />Evening</span>
+        <span><i style={{ background: 'var(--deep)', border: '1px solid var(--line)' }} />Night</span>
         <span><i style={{ background: 'var(--violet-soft)' }} />On leave</span>
         <span><i style={{ background: 'var(--card)', border: '1.5px solid var(--disabled)' }} />Other hotel</span>
         <span><i style={{ background: 'var(--warning-soft)' }} />Empty post</span>

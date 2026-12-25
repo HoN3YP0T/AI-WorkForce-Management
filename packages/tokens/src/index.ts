@@ -1,35 +1,11 @@
-// Design tokens. The look is "City": a bright blue sky, a hotel skyline, warm white pages and
-// soft colours that each mean one thing. Change a colour here and both apps follow.
-export const colors = {
-  background: '#FBFAF7',
-  card: '#FFFFFF',
-  text: '#0C1330',
-  textSecondary: '#5A6078',
-  main: '#1746FF',
-  /** Marks and text that must stand out on blue. */
-  highlight: '#FFFFFF',
-  heroText: '#DCE6FF',
-  /** Now, and things that need someone. `accent` is for shapes; `accentStrong` carries white words. */
-  accent: '#FF5D3B',
-  accentStrong: '#D93A16',
-  warning: '#B5341A',
-  warningSoft: '#FFE3DB',
-  /** Done, full, paid. */
-  good: '#0B6B42',
-  goodSoft: '#D8F3E6',
-  /** Take care, not urgent. */
-  /** Came late, in charts. */
-  late: '#5C7FFF',
-  sun: '#7A4F00',
-  sunSoft: '#FFEFC9',
-  violet: '#5B2DB3',
-  violetSoft: '#EADFFF',
-  tint: '#DCE6FF',
-  quiet: '#EEF1FA',
-  disabled: '#DDE1EE',
-  line: '#ECE8E0',
-  night: '#0B1550',
-} as const;
+// Design tokens. The look is "City": a sky, a hotel skyline, warm white pages and soft colours that each mean one
+// thing. The colours come in a few options, see palettes.ts.
+import { DEFAULT_COLOR, isColor, palettes, type ColorName } from './palettes';
+
+const asked = (globalThis as { workforceColor?: unknown }).workforceColor;
+/** The option in use. Read once when the app opens, so every screen can use `colors` in its styles. */
+export const color: ColorName = isColor(asked) ? asked : DEFAULT_COLOR;
+export const { colors, skies } = palettes[color];
 
 /** Soft background and strong ink, always used together. */
 export type Hue = 'blue' | 'coral' | 'green' | 'sun' | 'violet';
@@ -70,4 +46,5 @@ export const fonts = {
   },
 } as const;
 
+export * from './palettes';
 export * from './skyline';

@@ -31,7 +31,7 @@ export default function Papers() {
         {(list?.length ?? 0) > shown && <SmallButton kind="quiet" label={`Show more, ${list!.length - shown} left`} onPress={() => setShown(shown + PAGE)} />}
       </Screen>
       <Modal visible={!!big} transparent animationType="fade" onRequestClose={() => setBig(null)} statusBarTranslucent>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close the photo" onPress={() => setBig(null)} style={{ flex: 1, backgroundColor: 'rgba(11,21,80,0.94)', justifyContent: 'center' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close the photo" onPress={() => setBig(null)} style={{ flex: 1, backgroundColor: colors.night, justifyContent: 'center' }}>
           {big ? <Image source={{ uri: big }} resizeMode="contain" style={{ width: '100%', height: '80%' }} /> : null}
           <T style={{ color: '#FFFFFF', textAlign: 'center', fontFamily: fontSemi }}>Tap to close</T>
         </Pressable>

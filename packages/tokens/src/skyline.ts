@@ -1,3 +1,5 @@
+import type { Sky } from './palettes';
+
 // Drawings used on the website and in both apps. Pure geometry: SVG path strings, no colours and no React,
 // so the browser and the phone draw the same city.
 
@@ -74,17 +76,8 @@ export function skylineEdge(width: number, height: number): string {
   return `${d}L${n1(width)} ${n1(height)}Z`;
 }
 
-export type Sky = 'morning' | 'day' | 'evening' | 'night';
 /** What the sky looks like when a shift starts (hour 0 to 23, Dubai). */
 export const skyAt = (hour: number): Sky => (hour >= 5 && hour < 10 ? 'morning' : hour >= 10 && hour < 16 ? 'day' : hour >= 16 && hour < 20 ? 'evening' : 'night');
-
-export type SkyColors = { sky: [string, string, string]; back: string; hotel: string; side: string; lit: string; dark: string; backLit: string; backDark: string; orb: string; stars: boolean; light: boolean };
-export const skies: Record<Sky, SkyColors> = {
-  morning: { sky: ['#1746FF', '#3A74FF', '#FFC9A0'], back: '#7FA6FF', hotel: '#FFFFFF', side: '#DCE6FF', lit: '#FFB02E', dark: '#9DB8FF', backLit: '#FFE3B0', backDark: '#648FF5', orb: '#FFE9B8', stars: false, light: true },
-  day: { sky: ['#1746FF', '#2E62FF', '#8DB8FF'], back: '#7FA6FF', hotel: '#FFFFFF', side: '#DCE6FF', lit: '#1746FF', dark: '#C3D3FF', backLit: '#DCE6FF', backDark: '#648FF5', orb: '#FFF1C2', stars: false, light: true },
-  evening: { sky: ['#141C78', '#5A3FA8', '#FF8A66'], back: '#4A2F86', hotel: '#2A2F9E', side: '#1E2380', lit: '#FFD98A', dark: '#171C66', backLit: '#FFB98A', backDark: '#3A2470', orb: '#FFD0A0', stars: false, light: false },
-  night: { sky: ['#0B1550', '#17278A', '#3B4CC4'], back: '#16246B', hotel: '#2A41AE', side: '#1D3090', lit: '#FFD98A', dark: '#13205F', backLit: '#FFD98A', backDark: '#0D1748', orb: '#FFE9B8', stars: true, light: false },
-};
 
 export type HotelScene = { back: string; hotel: string; side: string; sign: string; mast: string; lit: string; dark: string; backLit: string; backDark: string; stars: { x: number; y: number; r: number }[]; orb: { x: number; y: number; r: number } };
 /**

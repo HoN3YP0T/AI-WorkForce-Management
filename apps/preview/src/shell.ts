@@ -1,4 +1,5 @@
 // The page around the three programs: loads the data once, hands it to all three, and lets you pick who is signed in.
+import { COLOR_OPTIONS, DEFAULT_COLOR, isColor, palettes, type ColorName } from '../../../packages/tokens/src/palettes';
 import { START } from './clock.mjs';
 import type { Answer, Ask } from './rest';
 
@@ -60,8 +61,36 @@ addEventListener('message', async (e) => {
     if (d.kind === 'place') wire.port1.postMessage({ id: d.id, answer: await call({ kind: 'place', user: session.user.id }) });
     if (d.kind === 'save') save(d.name, d.blob);
   };
-  f.el.contentWindow!.postMessage({ preview: 'go', shift, session, open: f.open }, '*', [wire.port2]);
+  f.el.contentWindow!.postMessage({ preview: 'go', shift, session, open: f.open, color }, '*', [wire.port2]);
 });
+
+/* ---------- Colours: one switch for all three ---------- */
+
+const KEY = 'workforce.color';
+let color: ColorName = DEFAULT_COLOR;
+function kept(): ColorName { try { const v = localStorage.getItem(KEY); return isColor(v) ? v : DEFAULT_COLOR; } catch { return DEFAULT_COLOR; } }
+/** The website changes at once. A phone app reads its colours when it opens, so it opens again on the same screen. */
+function paint(next: ColorName, tell = true) {
+  const changed = next !== color;
+  color = next;
+  const c = palettes[next].colors, root = document.documentElement.style;
+  const set = { main: c.main, mid: c.skyMid, low: c.skyLow, bar: c.night, hi: c.highlight, 'on-hi': next === 'gold' ? c.main : c.text, soft: c.heroText, tint: c.tint, sign: next === 'gold' ? c.highlight : c.accent };
+  for (const [k, v] of Object.entries(set)) root.setProperty(`--${k}`, v);
+  for (const b of document.querySelectorAll<HTMLElement>('[data-color]')) b.setAttribute('aria-checked', String(b.dataset.color === next));
+  if (!changed) return;
+  try { localStorage.setItem(KEY, next); } catch { /* private window */ }
+  if (tell) frames.site?.port?.postMessage({ color: next });
+  for (const n of ['office', 'staff'] as Name[]) {
+    const f = frames[n];
+    if (!f) continue;
+    let at: string | undefined;
+    try { const l = f.el.contentWindow!.location; at = l.pathname + l.search; } catch { /* starts at the front */ }
+    f.el.remove(); delete frames[n];
+    const pane = $(`[data-pane=${n}]`);
+    if (pane.classList.contains('on')) show(n, at); else back[n] = at;
+  }
+}
+const back: Partial<Record<Name, string>> = {};
 
 const later: Partial<Record<Name, number>> = {};
 function tellOthers(from: Name) {
@@ -87,7 +116,7 @@ function layout() {
   if (!small.matches && (tab === 'office' || tab === 'staff')) tab = 'phones';
   const on: Name[] = tab === 'site' ? (beside && !small.matches ? ['site', 'staff'] : ['site']) : tab === 'phones' ? ['office', 'staff'] : [tab];
   stage.dataset.tab = tab;
-  for (const n of ['site', 'office', 'staff'] as Name[]) { $(`[data-pane=${n}]`).classList.toggle('on', on.includes(n)); if (on.includes(n)) show(n); }
+  for (const n of ['site', 'office', 'staff'] as Name[]) { $(`[data-pane=${n}]`).classList.toggle('on', on.includes(n)); if (on.includes(n)) { show(n, frames[n] ? undefined : back[n]); delete back[n]; } }
   for (const b of document.querySelectorAll<HTMLElement>('[data-tab][role=tab]')) b.setAttribute('aria-selected', String(b.dataset.tab === tab));
   $('#beside').hidden = tab !== 'site';
   $('.who').hidden = tab !== 'site';
@@ -108,6 +137,7 @@ addEventListener('resize', fit);
 small.addEventListener('change', layout);
 
 const TRY: { title: string; text: string; go: () => void }[] = [
+  { title: 'Try other colors', text: 'Press Blue, Teal, Sunset or Gold at the top. The website and both phone apps change together. On the website it is also under Settings, Look and colours.', go: () => { const row = $('.colors'); row.classList.remove('look'); void row.offsetWidth; row.classList.add('look'); } },
   { title: 'See what is worth knowing today', text: 'Website, Today: attendance against the last 2 weeks, hotels that stay short, people who are often late or have no work. Each card has one button.', go: () => { tab = 'site'; layout(); show('site', '/overview'); } },
   { title: 'Pick staff and give them a duty', text: 'Website, Staff: tick people and press Give a duty. In the office app: People, then Select.', go: () => { tab = 'site'; layout(); show('site', '/staff'); } },
   { title: 'Somebody did not come to work', text: 'Website, Today: scroll to the list of things that need someone, see who is missing in all hotels and ask the best 5 free people in one press.', go: () => { tab = 'site'; layout(); show('site', '/overview'); } },
@@ -124,6 +154,18 @@ function ready(people: Person[]) {
   $<HTMLSelectElement>('select[data-who=staff]').append(...people.map((p) => new Option(`${p.name}, ${p.why}`, p.email)));
   for (const s of document.querySelectorAll<HTMLSelectElement>('select[data-who]')) s.onchange = () => { const n = s.dataset.who as Name; frames[n]?.el.remove(); delete frames[n]; show(n); };
   for (const b of document.querySelectorAll<HTMLElement>('[data-tab][role=tab]')) b.onclick = () => { tab = b.dataset.tab as typeof tab; layout(); };
+  $('.colors').append(...COLOR_OPTIONS.map((o) => {
+    const b = document.createElement('button'), dot = document.createElement('i');
+    b.type = 'button'; b.dataset.color = o.value; b.title = o.note; b.setAttribute('role', 'radio');
+    dot.style.background = `linear-gradient(${o.sample[0]} 45%, ${o.sample[1]})`;
+    const now = document.createElement('i'); now.style.background = o.sample[2]; dot.append(now);
+    b.append(dot, o.label.replace('Gulf teal', 'Teal').replace('Black and gold', 'Gold').replace('Blue sky', 'Blue'));
+    b.onclick = () => paint(o.value);
+    return b;
+  }));
+  paint(color);
+  // Somebody picked another colour inside the website, in Settings.
+  addEventListener('storage', (e) => { if (e.key === KEY) paint(kept(), false); });
   $('#beside').onclick = () => { beside = !beside; layout(); };
   $('#again').onclick = () => location.reload();
   const list = $('#todo'), open = $('#try');
@@ -136,6 +178,8 @@ function ready(people: Person[]) {
     return li;
   }));
   addEventListener('keydown', (e) => { if (e.key === 'Escape') toggle(false); });
+  addEventListener('pointerdown', (e) => { if (!list.hidden && !list.contains(e.target as Node) && e.target !== open) toggle(false); });
+  addEventListener('blur', () => toggle(false));   // a press inside one of the programs
   const time = () => { const t = new Date(Date.now() + shift).toLocaleTimeString('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit' }); document.querySelectorAll('.time').forEach((x) => { x.textContent = t; }); };
   time(); setInterval(time, 5000);
   $('.bar').hidden = false; stage.hidden = false;
@@ -146,5 +190,7 @@ function ready(people: Person[]) {
 }
 
 // Every visit starts fresh, so nothing the phones kept from the last one may stay. The look of the website may.
-try { for (const k of Object.keys(localStorage)) if (!/^workforce\.(look|theme)$/.test(k)) localStorage.removeItem(k); } catch { /* private window */ }
+try { for (const k of Object.keys(localStorage)) if (!/^workforce\.(look|theme|color)$/.test(k)) localStorage.removeItem(k); } catch { /* private window */ }
+color = kept();
+paint(color);
 worker.postMessage({ kind: 'start', sizes: SIZES });

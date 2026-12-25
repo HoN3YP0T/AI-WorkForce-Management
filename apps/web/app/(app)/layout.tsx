@@ -7,6 +7,7 @@ import { ROLE_LABELS, type Role } from '@workforce/validation';
 import { AskHost } from '@/components/ask';
 import { Find } from '@/components/find';
 import { ICON, Icon } from '@/components/icon';
+import { Mark } from '@/components/mark';
 import { NeedsPanel } from '@/components/needs-panel';
 import { initials } from '@/components/person';
 import { SessionGate, useProfile } from '@/components/session';
@@ -17,7 +18,7 @@ const ALL: Role[] = ['owner', 'hr', 'operations', 'accountant', 'supervisor'];
 const OFFICE: Role[] = ['owner', 'hr', 'operations', 'accountant'];
 
 // Version 1 menu (Phases 1 to 4), in groups.
-// Settings opens on "Look and dark mode" for roles that can't change pay rules.
+// Settings opens on "Look and colours" for roles that can't change pay rules.
 type Item = { href: string; label: string; icon: string; roles: Role[]; match?: string };
 const GROUPS: { name: string; items: Item[] }[] = [
   { name: 'Today', items: [
@@ -67,7 +68,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="shell">
       <aside className="side">
-        <div className="brand"><img className="mark" src="/workforce-ops-icon.svg" alt="" aria-hidden="true" />Workforce Ops</div>
+        <div className="brand"><Mark className="mark" />Workforce Ops</div>
         {office && <Find role={p.role} />}
         <nav aria-label="Menu" ref={menu}>
           {GROUPS.map((g) => {

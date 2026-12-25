@@ -1,5 +1,6 @@
 'use client';
 import { checkStaffId, type IdCheck } from '@workforce/api';
+import { colors } from '@workforce/tokens';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
@@ -31,7 +32,7 @@ export default function CheckId() {
   return (
     <main style={page}>
       <div style={box}>
-        <div style={{ fontWeight: 700, letterSpacing: 2, color: '#1746FF', fontSize: 13, marginBottom: 14 }}>STAFF CHECK</div>
+        <div style={{ fontWeight: 700, letterSpacing: 2, color: colors.main, fontSize: 13, marginBottom: 14 }}>STAFF CHECK</div>
         {!r && !error && <p style={{ color: '#5A6078' }}>Checking…</p>}
         {error && (<>{banner(false, 'Could not check', 'Check the internet and scan again')}</>)}
         {r?.valid && (

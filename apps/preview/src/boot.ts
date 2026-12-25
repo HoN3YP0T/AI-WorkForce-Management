@@ -5,7 +5,7 @@ import type { Answer } from './rest';
 const me = document.currentScript as HTMLScriptElement;
 const here = new URL('.', me.src).href;
 const scripts = (me.dataset.run ?? '').split(' ').filter(Boolean).map((s) => new URL(s, here).href);
-type Go = { preview: 'go'; shift: number; session: unknown; open?: string; theme?: string };
+type Go = { preview: 'go'; shift: number; session: unknown; open?: string; theme?: string; color: string };
 
 const dataUrl = (b: Blob) => new Promise<string>((ok) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.readAsDataURL(b); });
 async function bodyText(body: unknown, type: string): Promise<string | null> {
@@ -72,11 +72,18 @@ function outside(port: MessagePort) {
   window.print = () => note('Printing is switched off in this preview. It works in the real website.');
 }
 
+/** The website keeps its colour in the browser; the phone apps read it once, when they open. */
+function paint(color: string) {
+  try { localStorage.setItem('workforce.color', color); } catch { /* private window */ }
+  Object.assign(window, { workforceColor: color });
+}
+
 function start(go: Go, port: MessagePort) {
   const waiting = new Map<number, (a: Answer) => void>();
   let n = 0;
   port.onmessage = (e: MessageEvent) => {
-    const m = e.data as { id?: number; answer?: Answer; open?: string; look?: boolean };
+    const m = e.data as { id?: number; answer?: Answer; open?: string; look?: boolean; color?: string };
+    if (m.color) { paint(m.color); window.dispatchEvent(new Event('workforce-appearance')); }
     if (m.look) for (const fn of [...looks.values()]) fn();
     if (m.id && m.answer) { waiting.get(m.id)?.(m.answer); waiting.delete(m.id); }
     if (m.open) location.hash = m.open;
@@ -108,9 +115,10 @@ function start(go: Go, port: MessagePort) {
   };
   const place = () => new Promise((ok) => { const id = ++n; waiting.set(id, ok as (a: Answer) => void); port.postMessage({ kind: 'place', id }); });
   const save = (name: string, blob: Blob) => port.postMessage({ kind: 'save', name, blob });
+  paint(go.color);
   Object.assign(window, { preview: { fetch: wire, session: go.session, base: here, place, save } });
   if (go.theme === 'dark' || go.theme === 'light') { try { localStorage.setItem('workforce.theme', go.theme); } catch { /* private window */ } }
-  if (me.dataset.path) history.replaceState(null, '', me.dataset.path); else if (go.open) history.replaceState(null, '', '#' + go.open);
+  if (me.dataset.path) history.replaceState(null, '', go.open ?? me.dataset.path); else if (go.open) history.replaceState(null, '', '#' + go.open);
   (async () => { for (const src of scripts) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.body.append(s); }); port.postMessage({ kind: 'started' }); })();
 }
 

@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { hotelScene, skies, skyAt } from '@workforce/tokens';
+import { hotelScene, palettes, skyAt } from '@workforce/tokens';
+import { useAppearance } from '@/lib/appearance';
 
 const W = 1100, H = 420;
 const scene = hotelScene(W, H, 0.55);
@@ -10,7 +11,7 @@ export function SkyPage({ children }: { children: React.ReactNode }) {
   // The server does not know the hour, so the first paint is always day.
   const [kind, setKind] = useState<ReturnType<typeof skyAt>>('day');
   useEffect(() => { setKind(skyAt(Number(new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', hour12: false }).slice(0, 2)))); }, []);
-  const c = skies[kind];
+  const c = palettes[useAppearance().color].skies[kind];
   return (
     <div className="center sky" style={{ background: `linear-gradient(180deg, ${c.sky[0]} 0%, ${c.sky[1]} 58%, ${c.sky[2]} 100%)` }}>
       <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true">

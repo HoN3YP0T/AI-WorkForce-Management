@@ -233,7 +233,7 @@ function AttendanceInner() {
 
       {open && (
         <>
-          <div className="back" style={{ background: 'rgba(11,21,80,0.35)' }} onClick={() => setOpen(null)} />
+          <div className="back" style={{ background: 'color-mix(in srgb, var(--deep) 35%, transparent)' }} onClick={() => setOpen(null)} />
           <div className="pop" style={{ left: '50%', top: '12%', transform: 'translateX(-50%)', width: 480, maxHeight: '76vh', overflowY: 'auto' }}>
             <h3>{open.full_name}: location during shift</h3>
             <p className="muted" style={{ marginTop: 0 }}>

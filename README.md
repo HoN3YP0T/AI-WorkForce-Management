@@ -60,6 +60,7 @@ The website and both apps share one look: a hotel skyline on a blue sky.
 
 - On Today, each hour is a tower as tall as the number of people on the roster. Its lit windows are the people at work, and dashed floors are empty places.
 - In the staff app, the sky follows the shift: morning, day, evening or night.
+- There are four colour options: Blue sky, Gulf teal, Sunset, and Black and gold. On the website each person picks one in Settings > Look and colours. The apps use the one named in `DEFAULT_COLOR` (`packages/tokens/src/palettes.ts`), which is also the website's first choice. The website's side of the options is `apps/web/app/colors.css`.
 - Colours, letters and drawings live in `packages/tokens`, the app parts in `packages/mobile`, and the website styles in `apps/web/app/globals.css`.
 - The pictures in `design/` show an earlier look. They are kept for the layout only.
 

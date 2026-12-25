@@ -28,7 +28,7 @@ const TASKS: Task[] = [
   { key: 't15', href: '/staff', title: 'Give many staff a duty', sub: 'Tick them on the Staff page', icon: ICON.roster, roles: RUN, words: 'select staff give duty bulk assign shift' },
   { key: 't14', href: '/staff/message', title: 'Message staff', sub: 'And see who has not read it', icon: ICON.inbox, roles: ['owner', 'hr', 'operations'], words: 'message group read remind' },
   { key: 't10', href: '/reports/hotel', title: 'Hotel report', sub: 'Hours for each person', icon: ICON.doc, roles: OFFICE, words: 'report hours excel' },
-  { key: 't11', href: '/settings/look', title: 'Look and dark mode', sub: 'Settings', icon: ICON.set, roles: OFFICE, words: 'theme dark colour settings' },
+  { key: 't11', href: '/settings/look', title: 'Look and colours', sub: 'Settings', icon: ICON.set, roles: OFFICE, words: 'theme dark mode color colour settings' },
 ];
 
 /** Find a person, a hotel or a task from any page. Opens with Ctrl K, or the / key. */
