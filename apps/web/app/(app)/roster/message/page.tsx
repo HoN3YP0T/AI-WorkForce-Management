@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
-  FREE_GROUPS, MessageBoard, daysText, giveWhy, hotelReply, jobText, messageContext, messageExamples, plannedText, shortDay, stillMissing, whatsappLink,
+  FREE_GROUPS, MessageBoard, daysText, giveWhy, hotelReply, jobText, messageContext, messageExamples, notReached, plannedText, shortDay, stillMissing, whatsappLink,
   type FreePerson, type HotelOrder, type SentOrder,
 } from '@workforce/api';
 import { addDays, type ReadContext } from '@workforce/validation';
@@ -179,6 +179,7 @@ function Sent({ sent, ctx, now, onNext }: { sent: SentOrder[]; ctx: ReadContext;
   const duties = sent.reduce((a, s) => a + (s.result?.duties ?? 0), 0);
   const moved = sent.reduce((a, s) => a + (s.result?.moved ?? 0), 0);
   const hotels = [...new Set(sent.map((s) => s.order.hotelId!))];
+  const quiet = notReached(sent.flatMap((x) => (x.result ? [x.result] : [])));
   const failed = sent.flatMap((s) => (s.error ? [`${s.hotel}: ${s.error}`] : (s.result?.people ?? []).filter((x) => x.failed.length).map((x) => `${x.full_name}: ${giveWhy(x)}`)));
   const first = [...sent].sort((a, b) => a.order.dates[0]!.localeCompare(b.order.dates[0]!))[0];
   return (
@@ -189,6 +190,7 @@ function Sent({ sent, ctx, now, onNext }: { sent: SentOrder[]; ctx: ReadContext;
         <p>{now ? 'Staff see it in MyWorkforce now. Below is your answer for the hotel.' : 'Send them from the roster when you are ready. Below is your answer for the hotel.'}</p>
       </div></div>
       <div className="stack">
+        {quiet && <p className="card warn" style={{ margin: 0 }}>{`⚠ ${quiet}`}</p>}
         {moved > 0 && <p className="card" style={{ margin: 0 }}>{`${plural(moved, 'person was', 'people were')} moved here. ${moved === 1 ? 'The old place is' : 'The old places are'} empty now and ${moved === 1 ? 'shows' : 'show'} on the roster.`}</p>}
         {failed.length > 0 && <div className="card"><h2 className="warn">{`${plural(failed.length, 'thing', 'things')} did not work`}</h2><ul>{failed.map((f) => <li key={f}>{f}</li>)}</ul></div>}
         {hotels.map((id) => { const mine = sent.filter((s) => s.order.hotelId === id); const text = hotelReply(mine); return text ? <Reply key={id} hotel={mine[0]!.hotel} phone={ctx.hotels.find((h) => h.id === id)?.contact_phone} text={text} /> : null; })}

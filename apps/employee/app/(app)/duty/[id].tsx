@@ -35,7 +35,7 @@ export default function DutyDetail() {
       <Title sub={longDay(d.work_date)}>{`${dubaiTime(d.starts_at)} – ${dubaiTime(d.ends_at)}`}</Title>
       {d.status === 'sent' && (
         <Card style={{ backgroundColor: colors.sunSoft }}>
-          <T style={{ fontWeight: '700', fontSize: 18 }}>{d.change_summary ? `${t.changed}: ${d.change_summary}` : 'New duty'}</T>
+          <T style={{ fontWeight: '700', fontSize: 18 }}>{t.dutyNews(d.change_summary)}</T>
           <Button label={t.seenThis} busy={busy} onPress={async () => {
             setBusy(true);
             try { await markDutySeen(supabase(), d.id); await load(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); }

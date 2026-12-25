@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  copyLastWeek, createDuty, fillSuggestions, isPlanningLimit, listEmployees, listHotels, listPosts, listShifts, openPosts, removeDuty,
+  copyLastWeek, createDuty, dutyMoved, dutyTold, fillSuggestions, getEmployee, isPlanningLimit, listEmployees, listHotels, listPosts, listShifts, openPosts, removeDuty,
   sendRoster, updateDuty, weekRoster,
   type Duty, type Employee, type Hotel, type HotelPost, type OpenPost, type ShiftTemplate, type Suggestion,
 } from '@workforce/api';
@@ -23,6 +23,8 @@ const hhmm = (t: string) => t.slice(0, 5);
 const workMins = (d: Duty) => (new Date(d.ends_at).getTime() - new Date(d.starts_at).getTime()) / 60000 - d.break_minutes;
 const chipText = (d: Duty) => `${dubaiTime(d.starts_at).slice(0, 2)} - ${dubaiTime(d.ends_at).slice(0, 2)}`;
 
+const draftText = (name: string) => `Saved for ${name}, not sent yet. They are told when you send it.`;
+
 function RosterInner({ hotels }: { hotels: Hotel[] }) {
   const p = useProfile();
   const router = useRouter();
@@ -38,6 +40,16 @@ function RosterInner({ hotels }: { hotels: Hotel[] }) {
   const [pop, setPop] = useState<Pop | null>(null);
   const [override, setOverride] = useState<Override | null>(null);
   const [msg, setMsg] = useState<{ error?: string; ok?: string } | null>(null);
+  // Coming back from "Give a duty" or "Fill a post", the roster says what was done.
+  const [back] = useState(() => ({ id: params.get('given') ?? params.get('draft'), sent: params.has('given') }));
+  useEffect(() => {
+    if (!back.id) return;
+    getEmployee(supabase(), back.id).then(async (e) => {
+      if (e) setMsg({ ok: back.sent ? await dutyTold(supabase(), { id: e.id, name: e.full_name }) : draftText(e.full_name) });
+    }).catch(() => {});
+  }, [back]);
+  // null = not chosen yet: tell people at once, unless this week is still a plan that has not been sent.
+  const [tellPick, setTell] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState<Duty | null>(null);
   const [dropOn, setDropOn] = useState<string | null>(null);
@@ -68,17 +80,19 @@ function RosterInner({ hotels }: { hotels: Hotel[] }) {
   }, [load, hotelId, week, router]);
 
   // Run a change; on a planning limit the owner can go on with a written reason.
-  const run = async (fn: (reason?: string) => Promise<unknown>, ok?: string) => {
+  const run = async (fn: (reason?: string) => Promise<unknown>, done?: string | (() => Promise<string>)) => {
+    const said = async () => (typeof done === 'function' ? done() : done);
     setBusy(true);
     setMsg(null);
     try {
       await fn();
+      const ok = await said();
       if (ok) setMsg({ ok });
       await load();
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
       if (isPlanningLimit(e) && can(p, 'owner')) {
-        setOverride({ message, retry: async (reason) => { await fn(reason); setOverride(null); await load(); } });
+        setOverride({ message, retry: async (reason) => { await fn(reason); setOverride(null); setMsg({ ok: `${(await said()) ?? 'Done.'} Your reason is kept in the change history.` }); await load(); } });
       } else {
         setMsg({ error: isPlanningLimit(e) ? `${message}. Only the owner can go over this, with a written reason.` : message });
       }
@@ -118,6 +132,8 @@ function RosterInner({ hotels }: { hotels: Hotel[] }) {
   const missingTotal = open.reduce((a, o) => a + o.missing, 0);
   const drafts = roster?.here.filter((d) => d.status === 'draft').length ?? 0;
 
+  const tell = tellPick ?? drafts === 0;
+
   const addDuty = (person: Person, date: string, shift: ShiftTemplate) =>
     run((reason) => {
       const post = posts.find((x) => x.job_role_id === person.jobRoleId && x.shift_template_id === shift.id && x.weekdays.includes(isoWeekday(date)));
@@ -125,8 +141,8 @@ function RosterInner({ hotels }: { hotels: Hotel[] }) {
         employee_id: person.id, hotel_id: hotelId!, post_id: post?.id ?? null, date, start_time: hhmm(shift.start_time), end_time: hhmm(shift.end_time),
         break_minutes: shift.break_minutes, department: post?.department ?? person.job, shift_kind: shift.kind, is_outdoor: post?.is_outdoor ?? false,
         area_note: post?.area_note ?? undefined, uniform_note: post?.uniform_note ?? undefined, override_reason: reason,
-      });
-    });
+      }, { send: tell });
+    }, date < today ? `Added for ${person.name}. That day is over, so no alert was sent.` : tell ? () => dutyTold(supabase(), person) : draftText(person.name));
 
   const changeShift = (d: Duty, shift: ShiftTemplate) =>
     run((reason) => {
@@ -154,7 +170,7 @@ function RosterInner({ hotels }: { hotels: Hotel[] }) {
     return () => clearTimeout(h);
   }, [search]);
 
-  const at = (e: React.MouseEvent) => ({ x: Math.min(e.clientX, window.innerWidth - 340), y: Math.min(e.clientY + 12, window.innerHeight - 320) });
+  const at = (e: React.MouseEvent) => ({ x: Math.min(e.clientX, window.innerWidth - 340), y: Math.max(12, Math.min(e.clientY + 12, window.innerHeight - 460)) });
 
   return (
     <>
@@ -197,8 +213,12 @@ function RosterInner({ hotels }: { hotels: Hotel[] }) {
         </div>
       )}
 
-      {msg?.error && <p className="error" role="alert">⚠ {msg.error}</p>}
-      {msg?.ok && <p className="ok" role="status">✓ {msg.ok}</p>}
+      {msg && (msg.error || msg.ok) && (
+        <div className="said">
+          {msg.error ? <p className="error" role="alert">⚠ {msg.error}</p> : <p className="ok" role="status">✓ {msg.ok}</p>}
+          <button type="button" aria-label="Close" onClick={() => setMsg(null)}>×</button>
+        </div>
+      )}
 
       <div className="card scroll" style={{ padding: '16px 12px' }}>
         {!roster ? <p className="muted" style={{ padding: 16 }}>Loading</p> : (
@@ -307,7 +327,7 @@ function RosterInner({ hotels }: { hotels: Hotel[] }) {
 
       {pop && <div className="back" onClick={() => { setPop(null); setSubs(null); }} />}
       {pop?.kind === 'add' && (
-        <div className="pop" style={{ left: pop.x, top: pop.y }}>
+        <div className="pop" style={{ left: pop.x, top: pop.y, maxHeight: `calc(100vh - ${pop.y + 12}px)` }}>
           <h3>{pop.person.name}, {WEEKDAY_SHORT[isoWeekday(pop.date) - 1]} {Number(pop.date.slice(8))}</h3>
           {shifts.filter((s) => !s.hotel_id || s.hotel_id === hotelId).map((s) => (
             <button key={s.id} className="btn quiet" style={{ width: '100%', marginTop: 8, justifyContent: 'space-between' }} disabled={busy}
@@ -315,15 +335,23 @@ function RosterInner({ hotels }: { hotels: Hotel[] }) {
               <span>{s.name}</span><span>{hhmm(s.start_time)} to {hhmm(s.end_time)}</span>
             </button>
           ))}
+          <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={tell} onChange={(e) => setTell(e.target.checked)} /> Tell {pop.person.name.split(' ')[0]} now</label>
+          {!tell && <p className="muted small" style={{ margin: '4px 0 0' }}>Saved as not sent. Send the week when the plan is ready.</p>}
           <Link className="btn plain" style={{ width: '100%', marginTop: 8 }} href={`/roster/give?employee=${pop.person.id}&hotel=${hotelId}&date=${pop.date}`}>Other times and details</Link>
         </div>
       )}
       {pop?.kind === 'duty' && (
-        <div className="pop" style={{ left: pop.x, top: pop.y }}>
+        <div className="pop" style={{ left: pop.x, top: pop.y, maxHeight: `calc(100vh - ${pop.y + 12}px)` }}>
           <h3>{pop.duty.employees?.full_name}</h3>
           <p className="muted" style={{ margin: '0 0 8px' }}>
             {dubaiTime(pop.duty.starts_at)} to {dubaiTime(pop.duty.ends_at)} · {pop.duty.status === 'draft' ? 'Not sent yet' : pop.duty.status === 'seen' ? 'Seen by staff' : 'Sent, not yet seen'}
           </p>
+          {pop.duty.status === 'draft' && (
+            <button className="btn primary" style={{ width: '100%', marginTop: 8 }} disabled={busy}
+              onClick={() => { const d = pop.duty; setPop(null); run(() => updateDuty(supabase(), d.id, { status: 'sent' }), () => dutyTold(supabase(), { id: d.employee_id!, name: d.employees?.full_name ?? 'The staff member' })); }}>
+              Send to {pop.duty.employees?.full_name.split(' ')[0] ?? 'them'} now
+            </button>
+          )}
           {shifts.filter((s) => (!s.hotel_id || s.hotel_id === hotelId) && s.kind !== pop.duty.shift_kind).map((s) => (
             <button key={s.id} className="btn quiet" style={{ width: '100%', marginTop: 8, justifyContent: 'space-between' }} disabled={busy}
               onClick={() => { const d = pop.duty; setPop(null); changeShift(d, s); }}>
@@ -353,7 +381,8 @@ function RosterInner({ hotels }: { hotels: Hotel[] }) {
                   onClick={() => {
                     const d = pop.duty; setPop(null); setSubs(null);
                     run((reason) => updateDuty(supabase(), d.id, { employee_id: x.employee_id, override_reason: reason ?? null }),
-                      `${x.full_name} replaces ${d.employees?.full_name ?? 'them'}.${d.status === 'draft' ? '' : ' Both are told.'}`);
+                      d.status === 'draft' ? `${x.full_name} replaces ${d.employees?.full_name ?? 'them'}.`
+                        : () => dutyMoved(supabase(), { id: x.employee_id, name: x.full_name }, d.employees?.full_name ?? 'them'));
                   }}>
                   <span>{x.full_name}</span><span className={x.needs_override ? 'warn small' : 'muted small'} style={{ margin: 0 }}>{x.needs_override ? 'Over a limit' : x.job_role}</span>
                 </button>
@@ -375,7 +404,7 @@ function RosterInner({ hotels }: { hotels: Hotel[] }) {
               e.preventDefault();
               const reason = String(new FormData(e.currentTarget).get('reason') ?? '').trim();
               if (reason.length < 5) return setMsg({ error: 'Write the reason (at least 5 letters).' });
-              try { await override.retry(reason); setMsg({ ok: 'Done. Your reason is kept in the change history.' }); }
+              try { await override.retry(reason); }
               catch (x) { setOverride(null); setMsg({ error: x instanceof Error ? x.message : String(x) }); }
             }}>
             <h3>Over a planning limit</h3>

@@ -1,4 +1,4 @@
-import { dutyClock, fillSuggestions, getDuty, type DutyClock, isPlanningLimit, removeDuty, updateDuty, type Duty, type Suggestion } from '@workforce/api';
+import { dutyClock, dutyMoved, fillSuggestions, getDuty, type DutyClock, isPlanningLimit, removeDuty, updateDuty, type Duty, type Suggestion } from '@workforce/api';
 import { Avatar, Button, DarkTitle, DarkTop, Input, Loading, Message, SectionLabel, T, fontHead, fontSemi, supabase, useAuth, usePagePadding } from '@workforce/mobile';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors } from '@workforce/tokens';
@@ -72,7 +72,7 @@ export default function DutyEdit() {
     setError(null);
     try {
       await updateDuty(supabase(), duty.id, { employee_id: pick.employee_id, override_reason: pick.needs_override ? reason : null });
-      setDone(`${pick.full_name} replaces ${first}.${sent ? ` Both are told.` : ''}`);
+      setDone(sent ? await dutyMoved(supabase(), { id: pick.employee_id, name: pick.full_name }, first ?? 'them') : `${pick.full_name} replaces ${first}.`);
     } catch (e) { fail(e); } finally { setBusy(false); }
   };
 

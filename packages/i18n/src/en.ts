@@ -64,7 +64,8 @@ export const en = {
   clockedInAt: (t: string) => `Clocked in at ${t}`,
   clockFrom: (t: string) => `You can clock in from ${t}`,
   seenThis: 'I have seen this',
-  changed: 'Changed',
+  // A new duty is not a change; the screen it is on already shows the day, times and hotel.
+  dutyNews: (summary: string | null) => (!summary || summary.startsWith('New duty') ? 'New duty' : `Changed: ${summary}`),
   newHotel: 'New hotel',
   daysWorked: 'Days worked this month',
   latest: 'Latest',

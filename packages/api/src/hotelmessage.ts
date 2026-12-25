@@ -161,14 +161,14 @@ export class MessageBoard {
     for (const o of this.state.orders.filter((x) => x.hotelId && x.picked.length)) {
       const hotel = this.ctx.hotels.find((h) => h.id === o.hotelId)!.name;
       const row = { order: o, hotel, job: this.ctx.jobs.find((j) => j.id === o.jobId)?.name ?? null, people: (o.people ?? []).filter((p) => o.picked.includes(p.employee_id)) };
-      const sum: GiveResult = { duties: 0, moved: 0, people: [], sent: sendNow };
+      const sum: GiveResult = { duties: 0, moved: 0, people: [], sent: sendNow, no_login: [] };
       let error: string | null = null;
       for (const how of [{ for: ['free', 'part'] }, { for: ['move'], move: true }, { for: ['limit'], reason: this.state.reason }]) {
         const ids = row.people.filter((p) => how.for.includes(p.kind)).map((p) => p.employee_id);
         if (!ids.length) continue;
         try {
           const r = await giveDuties(this.db, { employeeIds: ids, hotelId: o.hotelId!, dates: o.dates, work: work(o), send: sendNow, move: how.move, reason: how.reason });
-          sum.duties += r.duties; sum.moved += r.moved; sum.people.push(...r.people);
+          sum.duties += r.duties; sum.moved += r.moved; sum.people.push(...r.people); sum.no_login.push(...r.no_login);
         } catch (e) { error = said(e); }
       }
       out.push({ ...row, result: sum.people.length ? sum : null, error });

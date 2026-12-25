@@ -92,7 +92,7 @@ export default function Duties() {
             <T style={{ fontSize: 15, marginTop: 2 }}>{d.hotel_name}</T>
             <T style={{ color: colors.textSecondary, marginTop: 2 }}>{[d.department, d.area_note?.toLowerCase()].filter(Boolean).join(', ')}</T>
             {d.status === 'sent' && d.change_summary ? (
-              <T style={{ color: colors.warning, fontWeight: '600', marginTop: 4 }}>{`⚠ ${t.changed}: ${d.change_summary}`}</T>
+              <T style={{ color: colors.warning, fontWeight: '600', marginTop: 4 }}>{`⚠ ${t.dutyNews(d.change_summary)}`}</T>
             ) : d.is_new_hotel ? (
               <T style={{ color: colors.warning, fontWeight: '600', marginTop: 4 }}>{`${t.newHotel}.${d.pickup_time ? ` ${t.pickup} ${d.pickup_time}` : ''}`}</T>
             ) : null}

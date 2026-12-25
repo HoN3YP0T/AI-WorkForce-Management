@@ -56,7 +56,7 @@ function FillInner() {
     setError(null);
     try {
       await fillPost(supabase(), post, pick.employee_id, { send: true, overrideReason: needsReason ? reason : undefined });
-      router.push(`/roster?hotel=${post.hotel_id}&week=${date}`);
+      router.push(`/roster?hotel=${post.hotel_id}&week=${date}&given=${pick.employee_id}`);
     } catch (e) {
       setError(e instanceof Error ? (isPlanningLimit(e) ? `${e.message}. Only the owner can go over this, with a written reason.` : e.message) : String(e));
     } finally {

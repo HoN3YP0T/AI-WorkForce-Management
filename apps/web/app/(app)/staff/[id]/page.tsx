@@ -66,6 +66,7 @@ export default function StaffRecordPage() {
         <div className="row">
           <a className="btn plain" href={`tel:${e.phone.replace(/\s/g, '')}`}>Call</a>
           <a className="btn plain" href={`sms:${e.phone.replace(/\s/g, '')}`}>Message</a>
+          {e.status === 'active' && can(p, 'owner', 'operations') && <Link className="btn dark" href={`/roster/give?employee=${e.id}`}>Give a duty</Link>}
           {hrLike && (
             <label className="btn plain" style={{ cursor: 'pointer' }}>
               {photoBusy ? 'Saving photo' : photo ? 'Change ID photo' : 'Add ID photo'}

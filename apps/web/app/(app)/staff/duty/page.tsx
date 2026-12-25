@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  giveDuties, giveGroup, giveWhy, listHotels, listShifts, openPosts,
+  giveDuties, giveGroup, giveWhy, notReached, listHotels, listShifts, openPosts,
   type GivePerson, type GiveResult, type GiveWork, type Hotel, type OpenPost, type ShiftTemplate,
 } from '@workforce/api';
 import { WEEKDAY_SHORT, addDays, dubaiTime, dubaiToday, isoWeekday } from '@workforce/validation';
@@ -126,6 +126,7 @@ function DutyInner() {
 
   if (result) {
     const missed = result.people.filter((x) => x.failed.length);
+    const got = result.people.filter((x) => x.given.length).length - result.no_login.length, quiet = notReached([result]);
     return (
       <div style={{ maxWidth: 760 }}>
         <div className="head"><div>
@@ -134,7 +135,8 @@ function DutyInner() {
           <p>{`${hotel?.name}, ${daysText}, ${hours}`}</p>
         </div></div>
         <div className="card">
-          <p className="ok">{result.sent ? `✓ ${plural(result.people.filter((x) => x.given.length).length, 'person sees', 'people see')} it in MyWorkforce now.` : '✓ Send them from the roster when you are ready.'}</p>
+          {result.sent ? got > 0 && <p className="ok">{`✓ ${plural(got, 'person gets', 'people get')} an alert in MyWorkforce now.`}</p> : <p className="ok">✓ Send them from the roster when you are ready.</p>}
+          {quiet && <p className="warn">{`⚠ ${quiet}`}</p>}
           {result.moved > 0 && <p className="muted">{`${plural(result.moved, 'duty was', 'duties were')} moved here. ${result.moved === 1 ? 'The old place is empty now and shows' : 'The old places are empty now and show'} on the roster.`}</p>}
           {missed.length > 0 && (
             <>

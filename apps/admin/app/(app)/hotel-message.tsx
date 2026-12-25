@@ -1,5 +1,5 @@
 import {
-  FREE_GROUPS, MessageBoard, daysText, giveWhy, hotelReply, jobText, messageContext, messageExamples, plannedText, shortDay, stillMissing, whatsappLink,
+  FREE_GROUPS, MessageBoard, daysText, giveWhy, hotelReply, jobText, messageContext, messageExamples, notReached, plannedText, shortDay, stillMissing, whatsappLink,
   type FreePerson, type Hotel, type HotelOrder, type SentOrder,
 } from '@workforce/api';
 import { Avatar, Button, DarkTitle, DarkTop, Input, Loading, Message, SectionLabel, Sheet, SmallButton, T, Tick, fontBody, fontHead, fontSemi, supabase, useAuth, usePagePadding } from '@workforce/mobile';
@@ -213,6 +213,7 @@ function Sent({ sent, ctx, now, onNext }: { sent: SentOrder[]; ctx: ReadContext;
   const pad = usePagePadding();
   const duties = sent.reduce((a, x) => a + (x.result?.duties ?? 0), 0);
   const moved = sent.reduce((a, x) => a + (x.result?.moved ?? 0), 0);
+  const quiet = notReached(sent.flatMap((x) => (x.result ? [x.result] : [])));
   const failed = sent.flatMap((x) => (x.error ? [`${x.hotel}: ${x.error}`] : (x.result?.people ?? []).filter((p) => p.failed.length).map((p) => `${p.full_name}: ${giveWhy(p)}`)));
   return (
     <ScrollView style={{ backgroundColor: colors.background }} keyboardShouldPersistTaps="handled" contentContainerStyle={[s.page, pad]}>
@@ -224,6 +225,7 @@ function Sent({ sent, ctx, now, onNext }: { sent: SentOrder[]; ctx: ReadContext;
           {moved > 0 ? ` ${plural(moved, 'person was', 'people were')} moved here, and ${moved === 1 ? 'the old place is' : 'the old places are'} empty now.` : ''}
         </T>
       </View>
+      {quiet ? <T style={{ color: colors.warning, fontFamily: fontSemi, marginTop: 14 }}>{quiet}</T> : null}
       {failed.length > 0 && (
         <View style={[s.card, { backgroundColor: colors.warningSoft }]}>{failed.map((f) => <T key={f} style={{ color: colors.warning, paddingVertical: 2 }}>{f}</T>)}</View>
       )}

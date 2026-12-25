@@ -242,9 +242,13 @@ dl.facts dd { margin: 4px 0 0; font-size: 18px; font-weight: 600; }
 .chip small { font-size: 12px; font-weight: 500; opacity: 0.85; }
 .legend { display: flex; gap: 24px; flex-wrap: wrap; margin-top: 20px; color: var(--text2); font-size: 16px; }
 .legend i { display: inline-block; width: 22px; height: 22px; border-radius: 6px; vertical-align: middle; margin-right: 8px; }
-.pop { position: fixed; z-index: 40; background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); padding: 18px; width: 320px; }
+.pop { position: fixed; z-index: 40; background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); padding: 18px; width: 320px; overflow-y: auto; }
 .pop h3 { font: 600 18px var(--font-body); margin: 0 0 10px; }
 .pop .row { margin-top: 10px; }
+/* What was just done, always on screen, however far down the page is. */
+.said { position: fixed; z-index: 45; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; max-width: min(640px, calc(100vw - 32px)); background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); padding: 14px 14px 14px 20px; }
+.said p { margin: 0; }
+.said button { flex: none; width: 36px; height: 36px; border: 0; border-radius: 12px; background: var(--quiet); color: var(--text2); font: 600 20px/1 var(--font-body); cursor: pointer; }
 .side, .side nav { scrollbar-width: thin; scrollbar-color: var(--disabled) transparent; }
 .ask { border: 0; border-radius: var(--radius); padding: 26px; width: min(460px, calc(100vw - 32px)); background: var(--card); color: var(--text); box-shadow: var(--shadow); }
 .ask::backdrop { background: rgba(6,10,26,0.5); }

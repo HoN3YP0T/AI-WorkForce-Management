@@ -1,5 +1,5 @@
 import {
-  giveDuties, giveGroup, giveWhy, listHotels, listShifts, openPosts,
+  giveDuties, giveGroup, giveWhy, notReached, listHotels, listShifts, openPosts,
   type GivePerson, type GiveResult, type GiveWork, type Hotel, type OpenPost, type ShiftTemplate,
 } from '@workforce/api';
 import { Avatar, Button, DarkTitle, DarkTop, Input, Loading, Message, SectionLabel, T, Tick, fontHead, fontSemi, supabase, useAuth, usePagePadding } from '@workforce/mobile';
@@ -116,15 +116,21 @@ export default function GiveMany() {
 
   if (result) {
     const missed = result.people.filter((x) => x.failed.length);
+    const got = result.people.filter((x) => x.given.length).length - result.no_login.length, quiet = notReached([result]);
     return (
       <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={[s.page, pad, { alignItems: 'center' }]}>
         <View style={s.doneMark}><Ionicons name="checkmark" size={46} color={colors.highlight} /></View>
         <T style={{ fontFamily: fontHead, fontSize: 26, marginTop: 14 }}>{`${plural(result.duties, 'duty', 'duties')} ${result.sent ? 'sent' : 'saved as drafts'}`}</T>
         <T style={{ color: colors.textSecondary, marginTop: 4, textAlign: 'center' }}>{`${hotel?.name}, ${daysText}, ${hours}`}</T>
         <T style={{ color: colors.textSecondary, marginTop: 12, textAlign: 'center' }}>
-          {result.sent ? 'Staff see it in MyWorkforce now.' : 'Send them from the roster on the website when you are ready.'}
+          {result.sent ? (got > 0 ? `${plural(got, 'person gets', 'people get')} an alert in MyWorkforce now.` : '') : 'Send them from the roster on the website when you are ready.'}
           {result.moved > 0 ? ` ${plural(result.moved, 'duty was', 'duties were')} moved here, and ${result.moved === 1 ? 'the old place is' : 'the old places are'} empty now.` : ''}
         </T>
+        {quiet && (
+          <View style={[s.list, { alignSelf: 'stretch', marginTop: 16, paddingVertical: 12, backgroundColor: colors.warningSoft }]}>
+            <T style={{ fontFamily: fontSemi, color: colors.warning }}>{quiet}</T>
+          </View>
+        )}
         {missed.length > 0 && (
           <View style={[s.list, { alignSelf: 'stretch', marginTop: 16, paddingVertical: 12, backgroundColor: colors.warningSoft }]}>
             <T style={{ fontFamily: fontSemi, color: colors.warning }}>{`${plural(missed.length, 'person did', 'people did')} not get every day`}</T>

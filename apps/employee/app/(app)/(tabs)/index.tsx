@@ -178,7 +178,7 @@ export default function Home() {
               <T style={{ fontFamily: fontBig, fontSize: 53, lineHeight: 60, letterSpacing: -2.2, color: '#FFFFFF', marginTop: 4 }}>{`${dubaiTime(next.starts_at)} – ${dubaiTime(next.ends_at)}`}</T>
               <T style={{ fontFamily: fontHead, fontSize: 21, color: '#FFFFFF', marginTop: 2 }}>{next.hotel_name}</T>
               <T style={{ color: '#FFFFFF', fontSize: 15.5, marginTop: 2 }}>{[next.department, next.area_note?.toLowerCase()].filter(Boolean).join(', ')}</T>
-              {next.status === 'sent' && next.change_summary ? <View style={{ marginTop: 10 }}><Pill tone="warn" icon="alert-circle" text={`${t.changed}: ${next.change_summary}`} /></View> : null}
+              {next.status === 'sent' && next.change_summary ? <View style={{ marginTop: 10 }}><Pill tone="warn" icon="alert-circle" text={t.dutyNews(next.change_summary)} /></View> : null}
 
             </FadeIn>
           ) : (

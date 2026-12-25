@@ -1,4 +1,4 @@
-import { createDuty, fillSuggestions, isPlanningLimit, listHotels, listJobRoles, listShifts, staffPage, type Hotel, type JobRole, type ShiftTemplate } from '@workforce/api';
+import { createDuty, dutyTold, fillSuggestions, isPlanningLimit, listHotels, listJobRoles, listShifts, staffPage, type Hotel, type JobRole, type ShiftTemplate } from '@workforce/api';
 import { Avatar, Button, Input, Loading, Message, Screen, SearchBox, SectionLabel, T, Tick, Title, fontSemi, supabase, useAuth } from '@workforce/mobile';
 import { colors } from '@workforce/tokens';
 import { WEEKDAY_SHORT, addDays, dubaiMoment, dubaiToday, isoWeekday } from '@workforce/validation';
@@ -76,7 +76,7 @@ export default function GiveDuty() {
         break_minutes: shift.break_minutes, shift_kind: shift.kind, department: jobs?.find((j) => j.id === jobId)?.name, is_outdoor: false,
         override_reason: limit ? reason.trim() : undefined,
       }, { send: true });
-      setOk(`Sent to ${person.full_name}: ${hotels.find((h) => h.id === hotelId)?.name ?? ''}, ${dayText(date)}, ${hhmm(shift.start_time)} to ${hhmm(shift.end_time)}.`);
+      setOk(`${await dutyTold(supabase(), { id: person.id, name: person.full_name })} ${hotels.find((h) => h.id === hotelId)?.name ?? ''}, ${dayText(date)}, ${hhmm(shift.start_time)} to ${hhmm(shift.end_time)}.`);
       setPerson(null);
       setLimit(null);
       setReason('');
@@ -91,8 +91,6 @@ export default function GiveDuty() {
   return (
     <Screen>
       <Title sub="Say where and when, then pick the best person">Give a duty</Title>
-      <Message ok={ok} />
-
       <SectionLabel>Job</SectionLabel>
       <View style={s.wrap}>
         {jobs.map((j) => <Chip key={j.id} label={j.name} on={j.id === jobId} onPress={() => { setJobId(j.id); setPerson(null); setOk(null); }} />)}
@@ -144,9 +142,9 @@ export default function GiveDuty() {
           <Input label="Your reason for going over this limit" value={reason} onChangeText={setReason} />
         </View>
       ) : null}
-      <Message error={error} />
+      <Message error={error} ok={ok} />
       <View style={{ marginTop: 12 }}>
-        <Button label={ready ? (limit && isOwner ? `Send to ${first} anyway` : `Send duty to ${first}`) : 'Pick job, hotel, shift and person'} disabled={!ready} busy={busy} onPress={send} />
+        <Button label={!ready && ok ? 'Pick the next person' : ready ? (limit && isOwner ? `Send to ${first} anyway` : `Send duty to ${first}`) : 'Pick job, hotel, shift and person'} disabled={!ready} busy={busy} onPress={send} />
       </View>
     </Screen>
   );

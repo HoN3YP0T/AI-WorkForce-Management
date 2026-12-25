@@ -200,6 +200,24 @@ export async function fillPost(db: Db, post: OpenPost, employeeId: string, opts:
   ) as { id: string };
 }
 
+/** The people who have no login yet. They have the duty, but no alert can reach them. */
+export async function withoutLogin(db: Db, employeeIds: string[]): Promise<string[]> {
+  return check(await db.rpc('without_login', { p_employees: employeeIds })) as string[];
+}
+
+/** What to say after one person was given a duty. */
+export async function dutyTold(db: Db, person: { id: string; name: string }): Promise<string> {
+  const none = await withoutLogin(db, [person.id]).catch(() => []);
+  return none.length ? `${person.name} has the duty, but has no login yet, so no alert reached them. Please tell them yourself.`
+    : `${person.name} has the duty and gets an alert to confirm it.`;
+}
+
+/** What to say after a sent duty went from one person to another. */
+export async function dutyMoved(db: Db, to: { id: string; name: string }, from: string): Promise<string> {
+  const none = await withoutLogin(db, [to.id]).catch(() => []);
+  return `${to.name} replaces ${from}. ${none.length ? `${to.name} has no login yet, so please tell them yourself.` : 'Both are told.'}`;
+}
+
 export async function updateDuty(db: Db, id: string, change: Partial<Duty> & { override_reason?: string | null }) {
   const { employees: _e, hotels: _h, ...row } = change as Duty;
   check(await db.from('duties').update(row).eq('id', id));

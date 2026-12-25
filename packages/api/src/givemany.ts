@@ -2,6 +2,7 @@
 // (give_duties), and can do a check first: the exact result, with nothing saved.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { check } from './check';
+import { withoutLogin } from './work';
 
 export type GiveWork = { area?: string; pickup_time?: string; pickup_place?: string; uniform?: string }
   & ({ shift: string } | { start: string; end: string; break: number });
@@ -10,12 +11,13 @@ export type GivePerson = {
   employee_id: string; staff_no: number; full_name: string; job_role_id: string; job: string;
   given: string[]; moved: number; failed: GiveFail[];
 };
-export type GiveResult = { duties: number; moved: number; people: GivePerson[]; sent: boolean };
+/** `no_login`: the people who got a duty but have no login, so no alert reached them. */
+export type GiveResult = { duties: number; moved: number; people: GivePerson[]; sent: boolean; no_login: string[] };
 export type GivePlan = { employeeIds: string[]; hotelId: string; dates: string[]; work: GiveWork; send: boolean; move?: boolean; reason?: string };
 
 /** Many people go in small groups, so 1,000 staff never wait on one long step. `stop` ends it between groups (for a check that is out of date). */
 export async function giveDuties(db: SupabaseClient, p: GivePlan, o: { check?: boolean; onProgress?: (done: number) => void; stop?: () => boolean } = {}): Promise<GiveResult> {
-  const all: GiveResult = { duties: 0, moved: 0, people: [], sent: p.send };
+  const all: GiveResult = { duties: 0, moved: 0, people: [], sent: p.send, no_login: [] };
   const size = Math.min(100, Math.max(10, Math.floor(200 / p.dates.length)));
   for (let i = 0; i < p.employeeIds.length && !o.stop?.(); i += size) {
     const ids = p.employeeIds.slice(i, i + size);
@@ -28,7 +30,15 @@ export async function giveDuties(db: SupabaseClient, p: GivePlan, o: { check?: b
     all.people.push(...r.people);
     o.onProgress?.(Math.min(i + size, p.employeeIds.length));
   }
+  if (p.send && !o.check) all.no_login = await withoutLogin(db, all.people.filter((x) => x.given.length).map((x) => x.employee_id)).catch(() => []);
   return all;
+}
+
+/** Names of the people who got a duty but no alert, or null when everybody got one. */
+export function notReached(results: GiveResult[], show = 20): string | null {
+  const names = [...new Map(results.flatMap((r) => r.people.filter((x) => r.no_login.includes(x.employee_id))).map((x) => [x.employee_id, x.full_name])).values()];
+  if (!names.length) return null;
+  return `${names.length === 1 ? '1 person has' : `${names.length} people have`} no login yet, so no alert reached them. Please tell them yourself: ${names.slice(0, show).join(', ')}${names.length > show ? ` and ${names.length - show} more` : ''}.`;
 }
 
 export type GiveGroup = 'ready' | 'busy' | 'limit' | 'blocked';

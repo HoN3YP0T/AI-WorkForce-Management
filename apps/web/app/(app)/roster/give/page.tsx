@@ -26,6 +26,7 @@ function GiveInner() {
   const [jobId, setJobId] = useState('');
   const [staff, setStaff] = useState<Employee[]>([]);
   const [busyIds, setBusyIds] = useState<Set<string>>(new Set());
+  const [hotelId, setHotelId] = useState(params.get('hotel') ?? '');
   const [date, setDate] = useState(params.get('date') ?? dubaiToday());
   const [times, setTimes] = useState({ start: '07:00', end: '16:00', brk: '60', kind: 'morning' as (typeof SHIFT_KINDS)[number] });
   const [error, setError] = useState<string | null>(null);
@@ -54,6 +55,10 @@ function GiveInner() {
 
   if (!can(p, 'owner', 'operations')) return <p className="error">Only the owner or operations can give duties.</p>;
 
+  // The list shows the shift that has these times, so a picked shift stays picked.
+  const hotelShifts = shifts.filter((s) => !s.hotel_id || s.hotel_id === hotelId);
+  const shiftId = hotelShifts.find((s) => hhmm(s.start_time) === times.start && hhmm(s.end_time) === times.end && s.kind === times.kind && String(s.break_minutes) === times.brk)?.id ?? '';
+
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
@@ -67,7 +72,7 @@ function GiveInner() {
     setBusy(true);
     try {
       await createDuty(supabase(), parsed.data, { send: f.send === 'on' });
-      router.push(`/roster?hotel=${parsed.data.hotel_id}&week=${parsed.data.date}`);
+      router.push(`/roster?hotel=${parsed.data.hotel_id}&week=${parsed.data.date}&${f.send === 'on' ? 'given' : 'draft'}=${person!.id}`);
     } catch (x) {
       if (isPlanningLimit(x)) {
         setLimit((x as Error).message);
@@ -131,12 +136,12 @@ function GiveInner() {
           )}
         </div>
         <div className="form">
-          <Select label="Hotel" name="hotel_id" defaultValue={params.get('hotel') ?? ''} options={[{ value: '', label: 'Choose' }, ...hotels.map((h) => ({ value: h.id, label: h.name }))]} />
+          <Select label="Hotel" name="hotel_id" value={hotelId} onChange={(e) => setHotelId(e.target.value)} options={[{ value: '', label: 'Choose' }, ...hotels.map((h) => ({ value: h.id, label: h.name }))]} />
           <Field label="Date" name="date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
-          <Select label="Shift" value="" onChange={(e) => {
+          <Select label="Shift" value={shiftId} onChange={(e) => {
             const s = shifts.find((x) => x.id === e.target.value);
             if (s) setTimes({ start: hhmm(s.start_time), end: hhmm(s.end_time), brk: String(s.break_minutes), kind: s.kind });
-          }} options={[{ value: '', label: 'Pick a shift to fill the times' }, ...shifts.map((s) => ({ value: s.id, label: `${s.name}, ${hhmm(s.start_time)} to ${hhmm(s.end_time)}` }))]} />
+          }} options={[{ value: '', label: 'Own times' }, ...hotelShifts.map((s) => ({ value: s.id, label: `${s.name}, ${hhmm(s.start_time)} to ${hhmm(s.end_time)}` }))]} />
           <Field label="Starts" type="time" value={times.start} onChange={(e) => setTimes({ ...times, start: e.target.value })} required />
           <Field label="Ends (earlier than start = next day)" type="time" value={times.end} onChange={(e) => setTimes({ ...times, end: e.target.value })} required />
           <Field label="Break (minutes)" type="number" value={times.brk} onChange={(e) => setTimes({ ...times, brk: e.target.value })} />
