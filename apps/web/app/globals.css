@@ -542,7 +542,7 @@ table.rates td { vertical-align: middle; }
 .replace .badge { margin-left: 8px; padding: 1px 9px; font: 600 13px var(--font-body); }
 .week7 { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
 .week7 li { display: grid; grid-template-columns: 58px 1fr 78px; align-items: center; gap: 1px 12px; font-size: 15px; }
-.week7 .bar { height: 10px; border-radius: 5px; background: var(--warning-soft); overflow: hidden; } .week7 .bar i { display: block; height: 100%; border-radius: 5px; background: var(--link); }
+.week7 .bar { height: 10px; border-radius: 5px; background: var(--warning-soft); overflow: hidden; } .week7 .bar i { display: block; height: 100%; border-radius: 5px; background: var(--link); } .week7 .bar.none { background: var(--quiet); }
 .week7 .n { text-align: right; font-weight: 600; white-space: nowrap; } .week7 .s { grid-column: 2 / -1; color: var(--text2); font-size: 13px; } .week7 .s:empty { display: none; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(142px, 1fr)); gap: 8px; }
 .tile { display: grid; gap: 1px; padding: 13px 15px; border-radius: 18px; text-decoration: none; background: var(--good-soft); border: 1px solid transparent; }
@@ -734,6 +734,10 @@ table.board.sched tr.inside > td { padding: 18px 30px 22px; }
 .sendto .names { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14.5px; }
 .sendto .names > button { min-height: 32px; padding: 0 11px; border-radius: 999px; border: 1px solid transparent; font: 600 14px var(--font-body); cursor: pointer; } .sendto .names > button:hover:enabled { border-color: var(--link); } .sendto .names > button:disabled { cursor: default; }
 .sendto .names .new { background: var(--tint); color: var(--link); } .sendto .names .told { background: var(--quiet); color: var(--text); } .sendto .names .told span { color: var(--good); } .sendto .names s { color: var(--warning); padding: 0 6px; }
+.step { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 17px; } .step i { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--main); color: var(--on-main, #fff); font: 800 14px var(--font-body); }
+.sendto .step { margin: 20px 0 10px; } .stephead { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 20px 0 10px; } .stephead .step { margin: 0; } .stephead .linklike { margin-left: auto; }
+.sendto .names > .byname { padding: 0 6px; border: 0; background: none; color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
+.choose .cards button.on { background: var(--tint); border-color: var(--link); }
 .sendto .foot { margin-top: 18px; gap: 10px; position: sticky; bottom: 0; padding: 12px 0 2px; background: var(--card); } .sendto .foot > span { flex: 1; display: flex; flex-wrap: wrap; gap: 6px 20px; } .sendto .foot .primary { min-width: 200px; min-height: 52px; font-size: 17px; }
 .choose { grid-column: 1 / -1; padding: 14px; border-radius: 16px; background: var(--quiet); } .choose .row { gap: 10px; } .choose .row b { flex: 1; } .sendgrid .choose input[type="search"] { min-height: 40px; width: 200px; }
 .choose .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin-top: 12px; } .choose .cards button { text-align: left; padding: 9px 13px; border: 1px solid var(--line); border-radius: 13px; background: var(--card); color: var(--text); font: 600 15px var(--font-body); cursor: pointer; } .choose .cards button:hover { border-color: var(--link); } .choose .cards span { display: block; font-size: 13px; font-weight: 500; }

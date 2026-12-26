@@ -160,7 +160,7 @@ export default function TodayPage() {
 
         <div className="stack">
           {auto && <DonePanel a={auto} owner={can(p, 'owner')} />}
-          {week && (week.drafts > 0 || week.sent === 0 || week.no_days > 0) && (
+          {week && (week.drafts > 0 || (auto?.on.next_week && (week.sent === 0 || week.no_days > 0))) && (
             <section className="card slim">
               <div><b>{week.no_days ? `Pick next week’s days for ${week.no_days} ${week.no_days === 1 ? 'hotel' : 'hotels'}` : week.drafts ? `Next week is ready: ${week.drafts.toLocaleString('en-US')} shifts` : 'Next week is not planned yet'}</b>
                 <span className="muted">{rangeText(week.week_start, addDays(week.week_start, 6))}{week.drafts ? `. ${week.no_days ? `The other hotels are ready, ${week.drafts.toLocaleString('en-US')} shifts` : week.empty ? `${week.empty} places still empty` : 'Every place is filled'}` : week.no_days ? '. Then one press finds the people' : '. One press copies this week and fills the gaps'}</span></div>
@@ -176,12 +176,12 @@ export default function TodayPage() {
             <h2>Next 7 days</h2>
             <ul className="week7">
               {c.days.map((d) => {
-                const f = d.needed ? d.filled / d.needed : 1;
+                const f = d.needed ? d.filled / d.needed : 0;
                 return (
-                  <li key={d.date} title={`${d.filled} of ${d.needed} places filled, ${d.confirmed} of ${d.sent} confirmed`}>
+                  <li key={d.date} title={d.needed ? `${d.filled} of ${d.needed} places filled, ${d.confirmed} of ${d.sent} confirmed` : 'Nobody is sent yet'}>
                     <span className="d">{d.date === today ? 'Today' : `${WEEKDAY_SHORT[isoWeekday(d.date) - 1]} ${Number(d.date.slice(8))}`}</span>
-                    <span className="bar"><i style={{ width: `${f * 100}%` }} /></span>
-                    <span className={`n${d.filled < d.needed ? ' warn' : ''}`}>{d.filled < d.needed ? `${d.needed - d.filled} empty` : 'Full'}</span>
+                    <span className={`bar${d.needed ? '' : ' none'}`}><i style={{ width: `${f * 100}%` }} /></span>
+                    <span className={`n${d.filled < d.needed ? ' warn' : ''}`}>{d.filled < d.needed ? `${d.needed - d.filled} empty` : d.needed ? `${d.filled} going` : '–'}</span>
                     <span className="s">{d.drafts ? `${d.drafts} not sent` : ''}</span>
                   </li>
                 );

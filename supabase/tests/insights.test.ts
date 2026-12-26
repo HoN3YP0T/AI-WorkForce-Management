@@ -182,7 +182,7 @@ describe('the words', () => {
   it('a quiet day has no cards, and one person is not "people"', () => {
     const x = base(day(24, 100, 5));
     expect(insightCards(x)).toEqual([]);
-    expect(insightLine({ ...x, short: { missing: 0, hotels: 0, most: [], free_tomorrow: 3 } })).toBe('Attendance is as usual. Every place is filled for the next 7 days.');
+    expect(insightLine({ ...x, short: { missing: 0, hotels: 0, most: [], free_tomorrow: 3 } })).toBe('Attendance is as usual. No place is empty.');
     const one = { employee_id: '1', full_name: 'A Test', phone: '1', job_role: 'Steward' };
     const cards = insightCards({ ...x, often: { count: 1, people: [{ ...one, late: 3, gone: 0, last_on: '2026-12-23' }] },
       idle: { count: 1, planned: 0, pay_fils: 49000, people: [{ ...one, last_on: null, next_on: null }] } });

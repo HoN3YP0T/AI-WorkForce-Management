@@ -158,6 +158,6 @@ export function insightLine(x: HomeInsights): string {
   const t = attendanceTrend(x);
   const a = t.mood === 'worse' ? 'More people are late or missing than usual.' : t.mood === 'better' ? 'Fewer people are late or missing than usual.' : t.mood === 'usual' ? 'Attendance is as usual.' : '';
   const most = x.short?.most.slice(0, 3) ?? [];
-  const b = most.length ? `${join(most.map((h) => h.hotel_short))} ${most.length === 1 ? 'has' : 'have'} the most empty places this week.` : x.short ? 'Every place is filled for the next 7 days.' : '';
+  const b = most.length ? `${join(most.map((h) => h.hotel_short))} ${most.length === 1 ? 'has' : 'have'} the most empty places this week.` : x.short ? 'No place is empty.' : '';
   return [a, b].filter(Boolean).join(' ');
 }

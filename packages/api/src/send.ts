@@ -1,12 +1,13 @@
-// Send staff to a hotel, the everyday job in one place: pick the hotel, say how many of each job, press send.
-// The program picks the best free people while the numbers are typed. The website and the office app share this.
+// Send staff to a hotel, the everyday job in one place: the hotel, the shift, the people, send.
+// Nothing is planned before that. The program picks the best free people while the numbers are typed, or the office
+// chooses the names. The website and the office app share this.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { addDays, daysBetween, dubaiTime, dubaiToday, isoWeekday, longDay, weekStart } from '@workforce/validation';
 import { check, friendlyError } from './check';
 import { giveDuties, giveWhy, notReached, type GiveResult } from './givemany';
 import { freeFor, type FreePerson } from './hotelmessage';
 import { listJobRoles } from './index';
-import { dayEmpty, dayNeed, dayWants, likeBefore, needItems, setSchedule, shiftBegan, wantKey, wantsTotal, weekSchedule, type DayWants, type ScheduleHotel } from './schedule';
+import { dayEmpty, dayGiven, dayNeed, dayOn, dayShort, dayWants, likeBefore, needItems, setSchedule, shiftBegan, wantKey, wantsTotal, weekSchedule, type DayWants, type ScheduleHotel } from './schedule';
 import type { JobRole } from './types';
 import { listHotels, listShifts, type DutyStatus, type Hotel, type ShiftTemplate } from './work';
 
@@ -92,7 +93,14 @@ export class SendBoard {
   subscribe = (fn: () => void) => { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; };
   get = () => this.state;
   private set(s: Partial<SendState>) { this.state = { ...this.state, ...s }; this.listeners.forEach((f) => f()); }
-  private put(k: string, s: Partial<SendOrder>) { const o = this.state.orders[k]; if (o) this.set({ orders: { ...this.state.orders, [k]: { ...o, ...s } } }); }
+  private put(k: string, s: Partial<SendOrder>) {
+    const o = this.state.orders[k];
+    if (!o) return;
+    const n = { ...o, ...s };
+    // Back to nobody, and nobody went there: the hotel is unplanned again.
+    if (n.touched && n.going && !n.going.length && !Object.values(n.wants).some(Boolean) && !this.state.hotels?.some((h) => h.id === n.hotelId && dayNeed(h, dayOf(n.date)) > 0)) n.touched = false;
+    this.set({ orders: { ...this.state.orders, [k]: n } });
+  }
 
   /** The order on the screen. */
   now(): SendOrder | null { return this.state.hotelId ? this.state.orders[id(this.state.hotelId, this.state.date)] ?? null : null; }
@@ -175,7 +183,7 @@ export class SendBoard {
     this.pick(id(o.hotelId, o.date), key);
     this.look(250);
   }
-  /** Nobody is needed that day: every number to 0. */
+  /** Everybody who goes there that day is taken off. */
   nobody() {
     const o = this.now();
     if (!o?.going) return;
@@ -204,6 +212,23 @@ export class SendBoard {
       picked: { ...o.picked, [key]: at < 0 ? [...picked, by] : picked.map((p, i) => (i === at ? by : p)) },
     });
   }
+  /** Takes one person off. */
+  drop(key: string, out: { duty_id?: string; employee_id: string }) {
+    const o = this.now();
+    if (!o) return;
+    const want = Math.max(0, (o.wants[key] ?? 0) - 1);
+    this.put(id(o.hotelId, o.date), {
+      off: out.duty_id ? [...o.off, out.duty_id] : o.off, no: [...o.no, out.employee_id], touched: true, sent: null, wants: { ...o.wants, [key]: want },
+      picked: { ...o.picked, [key]: (o.picked[key] ?? []).filter((p) => p.employee_id !== out.employee_id) },
+    });
+  }
+  /** One more person, chosen by name. */
+  add(key: string, by: FreePerson) {
+    const o = this.now();
+    if (!o?.going) return;
+    const r = sendRow(o, key), picked = [...r.picked.filter((p) => p.employee_id !== by.employee_id), by];
+    this.put(id(o.hotelId, o.date), { no: o.no.filter((x) => x !== by.employee_id), touched: true, sent: null, picked: { ...o.picked, [key]: picked }, wants: { ...o.wants, [key]: Math.max(r.want, r.stay.length + picked.length) } });
+  }
   /** Fills what is still missing with people who can be moved from another duty. */
   moveHere(key: string) {
     const o = this.now();
@@ -211,13 +236,12 @@ export class SendBoard {
     const r = sendRow(o, key);
     this.put(id(o.hotelId, o.date), { picked: { ...o.picked, [key]: [...r.picked, ...r.movable.slice(0, r.missing)] }, touched: true });
   }
-  /** Who can take a place, for the list behind a name. */
+  /** Everybody who can take a place, best first. Who is chosen for this place already is in the list too. */
   async choices(key: string): Promise<FreePerson[]> {
     const o = this.now();
     if (!o) return [];
-    const used = this.used(id(o.hotelId, o.date)), mine = new Set((o.picked[key] ?? []).map((p) => p.employee_id));
-    const list = await this.ask(o, key, Math.max(8, (o.free[key]?.list.length ?? 0)));
-    return list.filter((p) => !mine.has(p.employee_id) && !used.has(p.employee_id) && !o.no.includes(p.employee_id));
+    const list = (await this.ask(o, key, 100)).filter((p) => p.kind === 'free' || p.kind === 'move'), there = new Set(list.map((p) => p.employee_id));
+    return [...(o.picked[key] ?? []).filter((p) => !there.has(p.employee_id)), ...list];
   }
 
   /** The same numbers on another day of this hotel, with the same people first. People who go there already stay. */
@@ -232,8 +256,8 @@ export class SendBoard {
     await this.load(from.hotelId, date, { wants, first, free: {}, picked: {}, touched: true });
   }
 
-  /** Does what the screen shows. `numbersOnly` keeps the numbers and picks nobody yet. */
-  async send(opts: { numbersOnly?: boolean; all?: boolean } = {}): Promise<void> {
+  /** Does what the screen shows. */
+  async send(opts: { all?: boolean } = {}): Promise<void> {
     const list = opts.all ? this.waiting() : [this.now()].filter((o): o is SendOrder => !!o);
     this.set({ sending: true, error: null });
     for (const o of list) {
@@ -248,17 +272,15 @@ export class SendBoard {
         if (cut.length) check(await this.db.from('duties').delete().in('id', cut));
         if (tell.length) check(await this.db.from('duties').update({ status: 'cancelled' }).in('id', tell));
         cancelled = tell.length;
-        if (!opts.numbersOnly) {
-          const ready = (o.going ?? []).filter((g) => g.status === 'draft' && !o.off.includes(g.duty_id) && !began(g)).map((g) => g.duty_id);
-          if (ready.length) check(await this.db.from('duties').update({ status: 'sent' }).in('id', ready));
-          drafts = ready.length;
-          // One step for each shift, all jobs together.
-          for (const s of this.shiftsOf(o.hotelId)) {
-            const mine = Object.entries(o.picked).filter(([key]) => key.endsWith(`|${s.id}`)).flatMap(([, p]) => p);
-            for (const move of [false, true]) {
-              const ids = mine.filter((p) => (p.kind === 'move') === move).map((p) => p.employee_id);
-              if (ids.length) res.push(await giveDuties(this.db, { employeeIds: ids, hotelId: o.hotelId, dates: [o.date], work: { shift: s.id }, send: true, move }));
-            }
+        const ready = (o.going ?? []).filter((g) => g.status === 'draft' && !o.off.includes(g.duty_id) && !began(g)).map((g) => g.duty_id);
+        if (ready.length) check(await this.db.from('duties').update({ status: 'sent' }).in('id', ready));
+        drafts = ready.length;
+        // One step for each shift, all jobs together.
+        for (const s of this.shiftsOf(o.hotelId)) {
+          const mine = Object.entries(o.picked).filter(([key]) => key.endsWith(`|${s.id}`)).flatMap(([, p]) => p);
+          for (const move of [false, true]) {
+            const ids = mine.filter((p) => (p.kind === 'move') === move).map((p) => p.employee_id);
+            if (ids.length) res.push(await giveDuties(this.db, { employeeIds: ids, hotelId: o.hotelId, dates: [o.date], work: { shift: s.id }, send: true, move }));
           }
         }
         this.put(k, { off: [], picked: {}, free: {}, touched: false });
@@ -329,12 +351,25 @@ export class SendBoard {
 
 /* ---------- Words ---------- */
 
-/** One line under a hotel in the list. */
-export function hotelLine(h: ScheduleHotel, date: string, o?: SendOrder): { text: string; tone: 'todo' | 'wait' | 'ok' | 'none' } {
-  if (o?.touched) return { text: 'Not sent yet', tone: 'wait' };
-  const need = dayNeed(h, dayOf(date)), empty = dayEmpty(h, dayOf(date), date);
-  if (empty) return { text: `${empty} missing`, tone: 'todo' };
-  return need ? { text: `${need} going`, tone: 'ok' } : { text: 'Nobody', tone: 'none' };
+/** What the list says beside a hotel. Nothing before staff are sent; a number of places only when the office asked for more people than are going. */
+export function hotelLine(h: ScheduleHotel, date: string, o?: SendOrder): { text: string; tone: 'todo' | 'wait' | 'ok' | 'none'; sent: boolean } {
+  const i = dayOf(date), need = dayNeed(h, i), empty = dayEmpty(h, i, date), sent = dayOn(h, i);
+  if (o?.touched) return { text: 'Not sent yet', tone: 'wait', sent };
+  if (empty) return { text: `${need - empty - dayShort(h, i, date)} of ${need} going`, tone: 'todo', sent };
+  return sent ? { text: `${dayGiven(h, i)} going`, tone: 'ok', sent } : { text: '', tone: 'none', sent };
+}
+/** The hotels of a day in two groups: staff are sent, and nothing planned. */
+export function hotelGroups(s: SendState, find: string) {
+  const words = find.toLowerCase().split(/\s+/).filter(Boolean);
+  const list = (s.hotels ?? []).filter((h) => words.every((w) => `${h.name} ${h.short}`.toLowerCase().includes(w))).map((h) => ({ h, ...hotelLine(h, s.date, s.orders[id(h.id, s.date)]) }));
+  return [{ title: 'Staff sent', rows: list.filter((x) => x.sent) }, { title: 'Unplanned', rows: list.filter((x) => !x.sent) }].filter((g) => g.rows.length);
+}
+/** What was chosen and not sent yet, one line for each shift: "Morning: 3 Steward, 2 Housekeeping". */
+export function chosenLines(s: SendState, o: SendOrder): string[] {
+  return s.shifts.map((x) => {
+    const jobs = s.jobs.map((j) => ({ n: (o.picked[wantKey(j.id, x.id)] ?? []).length, name: j.name })).filter((j) => j.n);
+    return jobs.length ? `${x.name}: ${jobs.map((j) => `${j.n} ${j.name}`).join(', ')}` : '';
+  }).filter(Boolean);
 }
 /** The staff of a day for the hotel, ready for WhatsApp. */
 export function dayList(s: SendState, o: SendOrder): string {

@@ -1,7 +1,7 @@
 -- Sample data for the automatic part. Run last, once an owner login exists.
--- Turns every part on, removes next week's drafts so it plans the week itself, adds a few new
+-- Turns every part on except planning next week, removes next week's drafts, adds a few new
 -- papers sent by staff, and lets it work once. Made-up staff only.
-update public.auto_settings set active = true;
+update public.auto_settings set active = key <> 'next_week';
 delete from public.duties where status = 'draft' and work_date >= date_trunc('week', public.dubai_today())::date + 7;
 
 insert into public.document_updates (employee_id, doc_type, number, expires_on, file_path, created_at)

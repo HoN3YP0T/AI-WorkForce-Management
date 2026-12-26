@@ -220,13 +220,13 @@ export default function Today() {
           <View style={[s.card, { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 12 }]}>
             {c.days.map((d) => {
               const missing = d.needed - d.filled;
-              const full = d.needed ? d.filled / d.needed : 1;
+              const full = d.needed ? d.filled / d.needed : 0;
               return (
-                <Pressable key={d.date} accessibilityRole="button" accessibilityLabel={`${longDay(d.date)}, ${missing > 0 ? `${missing} empty` : 'full'}${d.drafts ? `, ${d.drafts} not sent` : ''}`}
+                <Pressable key={d.date} accessibilityRole="button" accessibilityLabel={`${longDay(d.date)}, ${missing > 0 ? `${missing} empty` : d.needed ? 'full' : 'nobody sent yet'}${d.drafts ? `, ${d.drafts} not sent` : ''}`}
                   onPress={() => router.push({ pathname: '/roster', params: { date: d.date } })} style={{ alignItems: 'center', flex: 1 }}>
                   <T style={{ fontSize: 13, color: colors.textSecondary }}>{d.date === today ? 'Today' : WEEKDAY_SHORT[isoWeekday(d.date) - 1]!}</T>
-                  <View style={s.tube}><View style={{ height: `${Math.round(full * 100)}%`, backgroundColor: d.drafts ? onDark.soft : colors.main, borderRadius: 9 }} /></View>
-                  <T style={{ fontFamily: fontSemi, fontSize: 14, color: missing > 0 ? colors.warning : colors.text }}>{missing > 0 ? String(missing) : 'Full'}</T>
+                  <View style={[s.tube, !d.needed && { backgroundColor: colors.quiet }]}><View style={{ height: `${Math.round(full * 100)}%`, backgroundColor: d.drafts ? onDark.soft : colors.main, borderRadius: 9 }} /></View>
+                  <T style={{ fontFamily: fontSemi, fontSize: 14, color: missing > 0 ? colors.warning : colors.text }}>{missing > 0 ? String(missing) : d.needed ? 'Full' : '–'}</T>
                 </Pressable>
               );
             })}
@@ -235,7 +235,7 @@ export default function Today() {
             <Dot color={colors.main} text="Sent" /><Dot color={onDark.soft} text="Has drafts to send" /><T style={{ fontSize: 13, color: colors.textSecondary }}>Number: empty places</T>
           </View>
 
-          {week && (week.drafts > 0 || week.sent === 0 || week.no_days > 0) && (
+          {week && (week.drafts > 0 || (data.auto?.on.next_week && (week.sent === 0 || week.no_days > 0))) && (
             <View style={s.card}>
               <T style={{ fontFamily: fontSemi, fontSize: 17 }}>{week.no_days ? `Pick next week’s days for ${week.no_days} ${week.no_days === 1 ? 'hotel' : 'hotels'}` : week.drafts ? `Next week is ready: ${week.drafts.toLocaleString('en-US')} shifts` : 'Next week is not planned yet'}</T>
               <T style={{ color: colors.textSecondary, fontSize: 14.5, marginTop: 2, marginBottom: 12 }}>{`${rangeText(week.week_start, addDays(week.week_start, 6))}. ${week.drafts ? (week.no_days ? `The other hotels are ready, ${week.drafts.toLocaleString('en-US')} shifts` : week.empty ? `${week.empty} places still empty` : 'Every place is filled') : week.no_days ? 'Then one tap finds the people' : 'One tap copies this week and fills the gaps'}`}</T>
