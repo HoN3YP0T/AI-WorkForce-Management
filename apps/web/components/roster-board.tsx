@@ -110,8 +110,8 @@ export function RosterBoard({ hotels, week }: { hotels: Hotel[]; week: string })
 
       {edit && noDays > 0 && week >= weekStart(today) && (
         <div className="card notice">
-          <div><b>{noDays === 1 ? '1 hotel has' : `${noDays} hotels have`} no days this week yet.</b> Pick the days each hotel needs staff. Shifts are only made for those days.</div>
-          <Link className="btn dark" href={`/roster/schedule?week=${week}`}>Pick days</Link>
+          <div><b>{noDays === 1 ? '1 hotel has' : `${noDays} hotels have`} nothing planned this week.</b> Send staff to a hotel and they show here.</div>
+          <Link className="btn dark" href={`/send?date=${week > today ? week : addDays(today, 1)}`}>Send staff</Link>
         </div>
       )}
       {!rows ? (msg.error ? null : <p className="muted">Loading</p>) : (

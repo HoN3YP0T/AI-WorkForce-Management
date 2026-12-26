@@ -10,7 +10,7 @@ import { useSend } from '../../../lib/send';
 
 const TONE = { todo: colors.warning, wait: colors.warning, ok: colors.good, none: colors.textSecondary };
 
-/** The everyday job: pick the hotel, say how many, press send. */
+/** The everyday job: the hotel, then the shift and the people, send. */
 export default function Send() {
   const { board, s } = useSend();
   const [focused, setFocused] = useState(true);

@@ -4,7 +4,7 @@ import { useState, useSyncExternalStore } from 'react';
 
 let kept: { who: string; board: SendBoard } | null = null;
 
-/** One board for the Send tab and the hotel opened from it, so numbers that are not sent yet stay. */
+/** One board for the Send tab and the hotel opened from it, so who was ticked and not sent yet stays. */
 export function useSend() {
   const { profile } = useAuth();
   const [board] = useState(() => {

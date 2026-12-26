@@ -133,9 +133,9 @@ export default function Roster() {
           )}
           {plans && noDays > 0 && (
             <View style={{ backgroundColor: colors.card, borderRadius: 22, borderWidth: 1, borderColor: colors.line, padding: 16, marginBottom: 14 }}>
-              <T style={{ fontFamily: fontSemi, fontSize: 17 }}>{hotel ? 'No days picked for this week' : `${noDays} ${noDays === 1 ? 'hotel has' : 'hotels have'} no days this week yet`}</T>
-              <T style={{ color: colors.textSecondary, fontSize: 14.5, marginTop: 2, marginBottom: 12 }}>Pick the days staff are needed. Shifts are only made for those days.</T>
-              <SmallButton icon="calendar-outline" label="Pick days" onPress={() => router.push({ pathname: '/schedule', params: hotel ? { week, hotel: hotel.hotel_id } : { week } })} />
+              <T style={{ fontFamily: fontSemi, fontSize: 17 }}>{hotel ? 'Nothing is planned here this week' : `${noDays} ${noDays === 1 ? 'hotel has' : 'hotels have'} nothing planned this week`}</T>
+              <T style={{ color: colors.textSecondary, fontSize: 14.5, marginTop: 2, marginBottom: 12 }}>Send staff to a hotel and they show here.</T>
+              <SmallButton icon="paper-plane-outline" label="Send staff" onPress={() => (hotel ? router.push({ pathname: '/send-hotel', params: { hotel: hotel.hotel_id, date: week > dubaiToday() ? week : addDays(dubaiToday(), 1) } }) : router.push('/send'))} />
             </View>
           )}
           <Message error={error} ok={ok} />

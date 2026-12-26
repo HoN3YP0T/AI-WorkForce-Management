@@ -195,7 +195,7 @@ addEventListener('resize', fit);
 small.addEventListener('change', layout);
 
 const TRY: { title: string; text: string; go: () => void }[] = [
-  { title: 'Send staff to a hotel', text: 'Website, Send staff: hotel, shift, people, send. Type how many and the names fill in, or choose the names yourself. Every hotel is empty until you send. In the office app it is the second button at the bottom.', go: () => { tab = 'site'; layout(); show('site', '/send'); } },
+  { title: 'Send staff to a hotel', text: 'Website, Send staff: press the hotel, the shift, then tick who goes and press Send. Every hotel is empty until you send. In the office app it is the second button at the bottom.', go: () => { tab = 'site'; layout(); show('site', '/send'); } },
   { title: 'See the whole week', text: 'Website, Weekly schedule: every hotel and day on one page. Press a day to say how many and send.', go: () => { tab = 'site'; layout(); show('site', '/roster/schedule'); } },
   { title: 'Make a staff phone ring', text: 'Website, Staff: tick people, press Give a duty and send. Their phones ring at once, also with the app closed. Press the alert to open that person’s phone on the new duty.', go: () => { tab = 'site'; layout(); show('site', '/staff'); } },
   { title: 'Read a hotel’s message', text: 'Paste what a hotel wrote on WhatsApp, such as “need 6 waiters tomorrow 6pm to 2am”. The best free people are ready to send, with the answer for the hotel. It is also on Today in the office app.', go: () => { tab = 'site'; layout(); show('site', '/roster/message'); } },

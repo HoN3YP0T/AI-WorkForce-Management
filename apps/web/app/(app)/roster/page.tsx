@@ -208,8 +208,8 @@ function RosterInner({ hotels }: { hotels: Hotel[] }) {
 
       {edit && roster && !places.length && week >= weekStart(today) && (
         <div className="card notice">
-          <div><b>This hotel needs nobody this week.</b> Pick its days first, then people can be found for them.</div>
-          <Link className="btn dark" href={`/roster/schedule?week=${week}&hotel=${hotelId}`}>Pick days</Link>
+          <div><b>Nothing is planned here this week.</b> Send staff to this hotel and they show here.</div>
+          <Link className="btn dark" href={`/send?hotel=${hotelId}&date=${week > today ? week : addDays(today, 1)}`}>Send staff</Link>
         </div>
       )}
       {missingTotal > 0 && (

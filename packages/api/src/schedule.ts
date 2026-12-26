@@ -1,7 +1,7 @@
 // The weekly schedule: on which days each hotel needs staff, and how many. A hotel can be different every week.
 // The website and the office app draw the same ScheduleBoard and call the same steps.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { WEEKDAY_LONG, addDays, dubaiTime, dubaiToday, longDay, weekStart, type ShiftKind } from '@workforce/validation';
+import { addDays, dubaiTime, dubaiToday, weekStart, type ShiftKind } from '@workforce/validation';
 import { check, friendlyError } from './check';
 
 /** One kind of work at a hotel. `needed` and `given` are Monday to Sunday. */
@@ -76,19 +76,8 @@ export function dayWants(h: ScheduleHotel, i: number): DayWants {
   for (const l of h.lines) if (l.needed[i]) { const k = wantKey(l.job_role_id, l.shift_template_id); w[k] = (w[k] ?? 0) + l.needed[i]!; }
   return w;
 }
-export const wantsTotal = (w: DayWants) => total(Object.values(w));
 /** A shift that has begun today: who works in it is changed on the roster, not by asking for other numbers. */
 export const shiftBegan = (date: string, s: { start_time: string }) => date === dubaiToday() && s.start_time.slice(0, 5) <= dubaiTime(new Date());
-/** The nearest other day of this week with staff, else the last time. Only offered as a shortcut: a new day starts empty. */
-export function likeBefore(h: ScheduleHotel, i: number): { name: string; wants: DayWants } | null {
-  const near = [0, 1, 2, 3, 4, 5, 6].filter((j) => j !== i && dayNeed(h, j) > 0).sort((a, b) => Math.abs(a - i) - Math.abs(b - i) || a - b)[0];
-  if (near !== undefined) return { name: WEEKDAY_LONG[near]!, wants: dayWants(h, near) };
-  const last = h.lines.reduce<string | null>((m, l) => (l.last_day && (!m || l.last_day > m) ? l.last_day : m), null);
-  if (!last) return null;
-  const w: DayWants = {};
-  for (const l of h.lines) if (l.last_day === last) { const k = wantKey(l.job_role_id, l.shift_template_id); w[k] = (w[k] ?? 0) + l.usual; }
-  return { name: longDay(last), wants: w };
-}
 /** The changes that give a day exactly these numbers. */
 export function needItems(h: ScheduleHotel, i: number, date: string, wants: DayWants): ScheduleItem[] {
   const items: ScheduleItem[] = [];
