@@ -17,32 +17,27 @@ import { supabase } from '@/lib/supabase';
 const ALL: Role[] = ['owner', 'hr', 'operations', 'accountant', 'supervisor'];
 const OFFICE: Role[] = ['owner', 'hr', 'operations', 'accountant'];
 
-// Version 1 menu (Phases 1 to 4), in groups.
+// The everyday work comes first; what is used now and then is under More.
 // Settings opens on "Look and colours" for roles that can't change pay rules.
 type Item = { href: string; label: string; icon: string; roles: Role[]; match?: string };
-const GROUPS: { name: string; items: Item[] }[] = [
-  { name: 'Today', items: [
-    { href: '/overview', label: 'Today', icon: ICON.today, roles: ALL },
-    { href: '/attendance', label: 'Attendance', icon: ICON.clock, roles: ALL },
-    { href: '/roster/schedule', label: 'Weekly schedule', icon: ICON.week, roles: OFFICE, match: '/roster/schedule' },
-    { href: '/roster', label: 'Roster', icon: ICON.roster, roles: OFFICE },
-  ] },
-  { name: 'People', items: [
-    { href: '/staff', label: 'Staff', icon: ICON.staff, roles: OFFICE },
-    { href: '/requests', label: 'Requests', icon: ICON.inbox, roles: OFFICE },
-    { href: '/documents', label: 'Documents', icon: ICON.doc, roles: ['owner', 'hr', 'operations'] },
-  ] },
-  { name: 'Money', items: [
-    { href: '/payroll', label: 'Payroll', icon: ICON.pay, roles: ['owner', 'accountant'] },
-    { href: '/invoices', label: 'Invoices', icon: ICON.invoice, roles: ['owner', 'accountant'] },
-    { href: '/reports/hotel', label: 'Hotel report', icon: ICON.doc, roles: ALL, match: '/reports' },
-  ] },
-  { name: 'Setup', items: [
-    { href: '/hotels', label: 'Hotels', icon: ICON.hotel, roles: OFFICE },
-    { href: '/settings/pay', label: 'Settings', icon: ICON.set, roles: ['owner', 'hr'], match: '/settings' },
-    { href: '/settings/look', label: 'Settings', icon: ICON.set, roles: ['operations', 'accountant', 'supervisor'], match: '/settings' },
-    { href: '/history', label: 'Change history', icon: ICON.hist, roles: ['owner'] },
-  ] },
+const DAILY: Item[] = [
+  { href: '/send', label: 'Send staff', icon: ICON.send, roles: ['owner', 'operations'] },
+  { href: '/overview', label: 'Today', icon: ICON.today, roles: ALL },
+  { href: '/roster/schedule', label: 'Weekly schedule', icon: ICON.week, roles: OFFICE, match: '/roster/schedule' },
+  { href: '/attendance', label: 'Attendance', icon: ICON.clock, roles: ALL },
+  { href: '/staff', label: 'Staff', icon: ICON.staff, roles: OFFICE },
+  { href: '/requests', label: 'Requests', icon: ICON.inbox, roles: OFFICE },
+  { href: '/hotels', label: 'Hotels', icon: ICON.hotel, roles: OFFICE },
+  { href: '/payroll', label: 'Payroll', icon: ICON.pay, roles: ['owner', 'accountant'] },
+];
+const REST: Item[] = [
+  { href: '/roster', label: 'Roster', icon: ICON.roster, roles: OFFICE },
+  { href: '/documents', label: 'Documents', icon: ICON.doc, roles: ['owner', 'hr', 'operations'] },
+  { href: '/invoices', label: 'Invoices', icon: ICON.invoice, roles: ['owner', 'accountant'] },
+  { href: '/reports/hotel', label: 'Hotel report', icon: ICON.doc, roles: ALL, match: '/reports' },
+  { href: '/settings/pay', label: 'Settings', icon: ICON.set, roles: ['owner', 'hr'], match: '/settings' },
+  { href: '/settings/look', label: 'Settings', icon: ICON.set, roles: ['operations', 'accountant', 'supervisor'], match: '/settings' },
+  { href: '/history', label: 'Change history', icon: ICON.hist, roles: ['owner'] },
 ];
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -67,30 +62,30 @@ function Shell({ children }: { children: React.ReactNode }) {
   }, [path]);
   // The longest address that fits, so a page with its own menu line does not light up two of them.
   const root = (m: Item) => m.match ?? '/' + m.href.split('/')[1];
-  const now = GROUPS.flatMap((g) => g.items).map(root).filter((r) => path.startsWith(r)).sort((a, b) => b.length - a.length)[0];
+  const now = [...DAILY, ...REST].map(root).filter((r) => path.startsWith(r)).sort((a, b) => b.length - a.length)[0];
   const isOn = (m: Item) => root(m) === now;
+  const [more, setMore] = useState(false);
+  const daily = DAILY.filter((m) => m.roles.includes(p.role)), rest = REST.filter((m) => m.roles.includes(p.role));
+  // A short menu needs no More, and the open page is always in view.
+  const open = more || rest.some(isOn) || daily.length + rest.length < 7;
+  const line = (m: Item) => (
+    <Link key={m.href} href={m.href} className={isOn(m) ? 'on' : ''} aria-current={isOn(m) ? 'page' : undefined}>
+      <Icon d={m.icon} />
+      <span className="label">{m.label}</span>
+      {m.href === '/requests' && waiting > 0 && <span className="count" aria-label={`${waiting} waiting`}>{waiting}</span>}
+    </Link>
+  );
   return (
     <div className="shell">
       <aside className="side">
         <div className="brand"><Mark className="mark" />Workforce Ops</div>
         {office && <Find role={p.role} />}
         <nav aria-label="Menu" ref={menu}>
-          {GROUPS.map((g) => {
-            const items = g.items.filter((m) => m.roles.includes(p.role));
-            if (!items.length) return null;
-            return (
-              <div className="navgroup" key={g.name}>
-                <div className="navtitle">{g.name}</div>
-                {items.map((m) => (
-                  <Link key={m.href} href={m.href} className={isOn(m) ? 'on' : ''} aria-current={isOn(m) ? 'page' : undefined}>
-                    <Icon d={m.icon} />
-                    <span className="label">{m.label}</span>
-                    {m.href === '/requests' && waiting > 0 && <span className="count" aria-label={`${waiting} waiting`}>{waiting}</span>}
-                  </Link>
-                ))}
-              </div>
-            );
-          })}
+          <div className="navgroup">{daily.map(line)}</div>
+          <div className="navgroup">
+            {!open && <button type="button" className="navmore" aria-expanded={false} onClick={() => setMore(true)}><Icon d={ICON.more} /><span className="label">More</span></button>}
+            {open && rest.map(line)}
+          </div>
         </nav>
         <div className="who">
           <span className="av" aria-hidden="true">{initials(p.full_name)}</span>

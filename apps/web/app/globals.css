@@ -683,7 +683,6 @@ label.field b.h { font-size: 18px; color: var(--text); }
 /* ---------- Weekly schedule: the days each hotel needs staff ---------- */
 .schedhint { margin: -8px 0 18px; } .schedhint .saved { color: var(--good); font-weight: 600; margin-left: 8px; }
 .fillbar input[type="search"] { min-height: 42px; width: 260px; max-width: 100%; padding: 0 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--input); color: var(--text); font: 600 15px var(--font-body); }
-.said button.undo { width: auto; padding: 0 14px; font-size: 15px; background: var(--tint); color: var(--link); }
 table.sched { min-width: 980px; }
 table.sched td:first-child b, table.sched td:first-child .muted, table.sched tfoot td b, table.sched tfoot td span { display: block; }
 table.sched td:first-child .muted { font-size: 13.5px; margin-top: 2px; }
@@ -711,15 +710,34 @@ table.board.sched tr.inside > td { padding: 18px 30px 22px; }
 .addstaff .pickrow button { min-height: 42px; padding: 0 11px; }
 .numbers .foot { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); gap: 14px; align-items: center; }
 @media (max-width: 860px) { .fillbar input[type="search"] { width: 100%; } table.board.sched tr.inside > td { padding: 14px 18px !important; position: static; } }
-/* One day at one hotel: how many of each job */
-.daystaff { width: min(600px, calc(100vw - 24px)); max-height: calc(100vh - 24px); }
-.daystaff .top { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 16px; } .daystaff .top p { margin: 4px 0 0; }
-.daystaff .x { flex: none; width: 40px; height: 40px; border: 0; border-radius: 13px; background: var(--quiet); color: var(--text2); font: 600 22px/1 var(--font-body); cursor: pointer; }
-.daystaff .pickrow button { min-height: 40px; } .daystaff .pickrow .muted { font-size: 13.5px; font-weight: 500; } .daystaff .pickrow em { font-style: normal; margin-left: 7px; padding: 1px 8px; border-radius: 999px; background: var(--tint); color: var(--link); font-size: 13px; } .daystaff .pickrow .on em { background: var(--on-main); color: var(--main); }
-.daystaff ul { list-style: none; margin: 14px 0; padding: 0; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
-.daystaff li { display: flex; align-items: center; gap: 8px; padding: 7px 10px 7px 18px; font-weight: 600; } .daystaff li + li { border-top: 1px solid var(--line); } .daystaff li.on { background: var(--tint); } .daystaff li > span { flex: 1; }
-.daystaff li button { width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 13px; background: var(--card); color: var(--link); font: 700 21px/1 var(--font-body); cursor: pointer; } .daystaff li button:disabled { opacity: 0.4; cursor: default; }
-.daystaff li input { width: 64px; min-height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 13px; background: var(--input); color: var(--text); text-align: center; font: 800 18px var(--font-body); appearance: textfield; -moz-appearance: textfield; } .daystaff li input::-webkit-inner-spin-button { appearance: none; margin: 0; }
-.daystaff .also { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; } .daystaff .also .pickrow button { min-height: 36px; padding: 0 11px; font-size: 14px; }
-.daystaff p.sum { color: var(--text); margin-top: 14px; min-height: 24px; } .daystaff .row { margin-top: 16px; gap: 10px; }
-@media (max-width: 560px) { .daystaff { padding: 18px 16px; } .daystaff .row > span { display: none; } .daystaff .row .btn { flex: 1 1 auto; } }
+/* Send staff: hotels on the left, the numbers and names on the right */
+.sendhead { margin-bottom: 18px; }
+.pickrow.days { margin-bottom: 18px; } .pickrow.days button { min-height: 46px; padding: 0 16px; } .pickrow.days input { min-height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--text2); font: 600 15px var(--font-body); }
+.pickrow button em { font-style: normal; margin-left: 7px; padding: 1px 8px; border-radius: 999px; background: var(--tint); color: var(--link); font-size: 13px; } .pickrow button.on em { background: var(--on-main); color: var(--main); }
+.sendgrid { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; align-items: start; }
+.sendgrid .card { margin: 0; }
+.sendgrid .hotels { padding: 16px; display: flex; flex-direction: column; gap: 10px; position: sticky; top: 16px; max-height: calc(100vh - 90px); }
+.sendgrid input[type="search"] { min-height: 46px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--input); color: var(--text); font: 600 15px var(--font-body); } .sendgrid .hotels input { width: 100%; }
+.sendgrid .scroller { overflow-y: auto; margin: 0 -6px; padding: 0 6px; scrollbar-width: thin; }
+.sendgrid .hotels h3 { font-size: 14px; margin: 12px 8px 6px; }
+.sendgrid .scroller button { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 12px; border: 0; border-radius: 13px; background: none; color: var(--text); font: 600 15.5px var(--font-body); text-align: left; cursor: pointer; }
+.sendgrid .scroller button:hover { background: var(--quiet); } .sendgrid .scroller button.on { background: var(--tint); }
+.sendgrid .scroller button span { flex: none; font-size: 13.5px; } .sendgrid .scroller .todo, .sendgrid .scroller .wait { color: var(--warning); } .sendgrid .scroller .ok { color: var(--good); margin: 0; } .sendgrid .scroller .none { color: var(--text2); }
+.sendto.empty { min-height: 300px; display: grid; place-items: center; color: var(--text2); font-size: 18px; }
+.sendto .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 20px; margin-bottom: 16px; } .sendto .top h2, .sendto .top p { margin: 0; } .sendto .top .muted { font-weight: 500; } .sendto .pickrow .muted { font-size: 13.5px; }
+.sendto ul { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+.sendto li { display: grid; grid-template-columns: 130px auto minmax(0, 1fr); align-items: center; gap: 8px 16px; padding: 9px 14px 9px 18px; } .sendto li + li { border-top: 1px solid var(--line); }
+.sendto .job { font-weight: 700; } .sendto li:not(.on) .job { font-weight: 600; color: var(--text2); }
+.sendto .count { display: flex; gap: 6px; }
+.sendto .count button { width: 42px; height: 42px; border: 1px solid var(--line); border-radius: 13px; background: var(--card); color: var(--link); font: 700 21px/1 var(--font-body); cursor: pointer; } .sendto .count button:disabled { opacity: 0.4; cursor: default; }
+.sendto .count input { width: 60px; min-height: 42px; padding: 0; border: 1px solid var(--line); border-radius: 13px; background: var(--input); color: var(--text); text-align: center; font: 800 18px var(--font-body); appearance: textfield; -moz-appearance: textfield; } .sendto .count input::-webkit-inner-spin-button { appearance: none; margin: 0; }
+.sendto .names { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14.5px; }
+.sendto .names > button { min-height: 32px; padding: 0 11px; border-radius: 999px; border: 1px solid transparent; font: 600 14px var(--font-body); cursor: pointer; } .sendto .names > button:hover:enabled { border-color: var(--link); } .sendto .names > button:disabled { cursor: default; }
+.sendto .names .new { background: var(--tint); color: var(--link); } .sendto .names .told { background: var(--quiet); color: var(--text); } .sendto .names .told span { color: var(--good); } .sendto .names s { color: var(--warning); padding: 0 6px; }
+.sendto .foot { margin-top: 18px; gap: 10px; position: sticky; bottom: 0; padding: 12px 0 2px; background: var(--card); } .sendto .foot > span { flex: 1; display: flex; flex-wrap: wrap; gap: 6px 20px; } .sendto .foot .primary { min-width: 200px; min-height: 52px; font-size: 17px; }
+.choose { grid-column: 1 / -1; padding: 14px; border-radius: 16px; background: var(--quiet); } .choose .row { gap: 10px; } .choose .row b { flex: 1; } .sendgrid .choose input[type="search"] { min-height: 40px; width: 200px; }
+.choose .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin-top: 12px; } .choose .cards button { text-align: left; padding: 9px 13px; border: 1px solid var(--line); border-radius: 13px; background: var(--card); color: var(--text); font: 600 15px var(--font-body); cursor: pointer; } .choose .cards button:hover { border-color: var(--link); } .choose .cards span { display: block; font-size: 13px; font-weight: 500; }
+.senddone { padding: 16px 18px; border-radius: 18px; background: var(--quiet); margin-bottom: 16px; } .senddone p { margin: 0 0 6px; } .senddone .ok { font-size: 18px; font-weight: 700; } .senddone .row { gap: 10px; margin-top: 10px; }
+.navmore { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 8px 14px; border: 0; border-radius: 12px; background: none; color: var(--text2); font: inherit; cursor: pointer; text-align: left; } .navmore:hover { background: var(--quiet); color: var(--text); } .navmore .label { flex: 1; }
+@media (max-width: 1180px) { .sendto li { grid-template-columns: 1fr auto; } .sendto .names { grid-column: 1 / -1; } .sendto .names:empty { display: none; } }
+@media (max-width: 860px) { .sendgrid { grid-template-columns: 1fr; } .sendgrid .hotels { position: static; max-height: none; } .sendgrid.chosen .scroller, .sendgrid.chosen .hotels > .btn { display: none; } .sendgrid .scroller { max-height: 60vh; } .sendto { padding: 18px 16px; } .sendto .foot > span { flex-basis: 100%; } .sendto .foot .btn { flex: 1 1 auto; } }

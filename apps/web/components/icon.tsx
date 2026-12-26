@@ -1,5 +1,7 @@
 // Simple line icons (24 x 24, drawn with the text colour).
 export const ICON = {
+  send: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 11-5.7M15 18h7M19 15l3 3-3 3',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
   today: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
   roster: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
   week: 'M4 6h16v14H4zM8 3v4M16 3v4M8 13l2.5 2.5L16 10',

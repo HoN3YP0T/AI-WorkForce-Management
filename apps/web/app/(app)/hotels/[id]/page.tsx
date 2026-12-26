@@ -52,8 +52,9 @@ export default function HotelPage() {
         </div>
         <div className="row">
           <a className="btn plain" target="_blank" rel="noreferrer" href={`https://www.google.com/maps?q=${h.lat},${h.lng}`}>See on map</a>
+          {can(p, 'owner', 'operations') && <Link className="btn primary" href={`/send?hotel=${h.id}`}>Send staff</Link>}
           <Link className="btn plain" href={`/roster/schedule?hotel=${h.id}`}>Weekly schedule</Link>
-          {edit && <button className="btn primary" onClick={() => setOpen(open === 'edit' ? null : 'edit')}>Edit hotel</button>}
+          {edit && <button className="btn plain" onClick={() => setOpen(open === 'edit' ? null : 'edit')}>Edit hotel</button>}
         </div>
       </div>
       <FormMessage error={msg.error} ok={msg.ok} />

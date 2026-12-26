@@ -102,9 +102,8 @@ export default function TodayPage() {
         <div className="head">
           <div><h1>{greeting(nowHour)}</h1><p>{longDay(today)}, {dubaiTime(c.at)} <span className="live">Live</span></p>{know && <p className="line">{insightLine(know)}</p>}</div>
           <div className="row">
-            {plans && <Link className="btn plain" href="/roster/message">Read a hotel&rsquo;s message</Link>}
-            {plans && <Link className="btn plain" href="/roster/give">Give a duty</Link>}
-            {plans && <Link className="btn primary" href="/roster/auto">Fill all empty places</Link>}
+            {plans && <Link className="btn plain" href="/roster/message">Paste a hotel&rsquo;s message</Link>}
+            {plans && <Link className="btn primary" href="/send">Send staff to a hotel</Link>}
           </div>
         </div>
         <div className="view">
@@ -152,7 +151,7 @@ export default function TodayPage() {
               <li key={q.x.hotel_id}>
                 <span className="av coral">{q.x.missing}</span>
                 <span className="mid"><b>{q.x.missing} empty in {q.x.hotel_short}</b><span className="muted">{q.x.list.slice(0, 3).map((y) => `${y.missing} ${y.job_role.toLowerCase()}, ${y.work_date === today ? '' : 'tomorrow '}${dubaiTime(y.starts_at)}`).join('. ')}{q.x.list.length > 3 ? `. ${q.x.list.length - 3} more shifts` : ''}</span></span>
-                {plans && <Link className="btn dark" href={`/roster/auto?hotel=${q.x.hotel_id}&from=${today}&days=2`}>Fill</Link>}
+                {plans && <Link className="btn dark" href={`/send?hotel=${q.x.hotel_id}&date=${q.x.first.work_date}`}>Send staff</Link>}
               </li>
             )))}
           </ul>

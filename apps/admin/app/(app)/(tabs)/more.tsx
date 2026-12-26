@@ -14,11 +14,9 @@ export default function More() {
   type Item = { label: string; note: string; go: Href; roles: string[]; icon: IconName };
   const sections: { title: string; items: Item[] }[] = [
     { title: 'Plan the week', items: [
-      { icon: 'flash-outline', label: 'Fill all empty places', note: 'The best free people, you check first', go: '/fill-all', roles: ['owner', 'operations'] },
       { icon: 'calendar-outline', label: 'Weekly schedule', note: 'Pick the days each hotel needs staff', go: '/schedule', roles: ['owner', 'operations'] },
       { icon: 'mail-open-outline', label: 'Read a hotel’s message', note: 'Paste it, and the people are ready', go: '/hotel-message', roles: ['owner', 'operations'] },
-      { icon: 'people-outline', label: 'Staff a hotel', note: 'Set how many of each job, then pick people', go: '/staff-hotel', roles: ['owner', 'operations'] },
-      { icon: 'copy-outline', label: 'Copy last week', note: 'Every hotel at once, as drafts', go: '/copy-week', roles: ['owner', 'operations'] },
+      { icon: 'grid-outline', label: 'Roster', note: 'The whole week, copy last week, give one duty', go: '/roster', roles: ['owner', 'operations'] },
     ] },
     { title: 'Run the day', items: [
       { icon: 'time-outline', label: 'Attendance and hours', note: 'Fix clock-ins, sign off everyone at once', go: '/attendance', roles: ['owner', 'hr', 'operations', 'accountant', 'supervisor'] },

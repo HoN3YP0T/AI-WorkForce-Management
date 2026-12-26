@@ -49,13 +49,14 @@ const REASON = 'Checking who could come';
  * The best people for one request, best first. Each one is checked for every day by the same rules as any other duty.
  * Only when too few are free, it also looks who could be moved from another duty and, for the owner, who would go over a limit.
  */
-export async function freeFor(db: SupabaseClient, o: HotelRequest, opts: { avoid?: Set<string>; over?: boolean; hotelShort?: string } = {}): Promise<FreePerson[]> {
+export async function freeFor(db: SupabaseClient, o: HotelRequest, opts: { avoid?: Set<string>; first?: Set<string>; over?: boolean; hotelShort?: string } = {}): Promise<FreePerson[]> {
   if (!o.hotelId || !o.dates.length) return [];
   const { hotelId, dates } = o, w = work(o);
   const at = dutyTimes(dates[0]!, o.start, o.end);
   const all = (check(await db.rpc('fill_suggestions', {
     p_hotel: hotelId, p_starts: at.starts_at, p_ends: at.ends_at, p_break: 60, p_job_role: o.jobId, p_skill_ids: [], p_language_ids: o.skillIds, p_is_outdoor: false, p_limit: 400,
-  })) as Suggestion[]).filter((x) => !opts.avoid?.has(x.employee_id));
+  })) as Suggestion[]).filter((x) => !opts.avoid?.has(x.employee_id))
+    .sort((a, b) => Number(opts.first?.has(b.employee_id) ?? false) - Number(opts.first?.has(a.employee_id) ?? false));
   const by = new Map(all.map((x) => [x.employee_id, x]));
   const clean = all.filter((x) => !x.blocked && !x.needs_override).slice(0, o.count * 2 + 20);
   const rest = all.filter((x) => !clean.includes(x)).slice(0, 100);

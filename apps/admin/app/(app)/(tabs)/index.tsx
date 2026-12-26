@@ -140,8 +140,8 @@ export default function Today() {
 
         <View style={{ paddingHorizontal: 20, paddingTop: 20 }} onLayout={(e) => { bodyAt.current = e.nativeEvent.layout.y; }}>
           <Shortcuts items={plans ? [
-            { icon: 'flash', label: 'Fill all', main: true, onPress: () => router.push('/fill-all') },
-            { icon: 'add-outline', label: 'Give duty', onPress: () => router.push('/give-duty') },
+            { icon: 'paper-plane', label: 'Send staff', main: true, onPress: () => router.push('/send') },
+            { icon: 'mail-open-outline', label: 'Hotel message', onPress: () => router.push('/hotel-message') },
             { icon: 'time-outline', label: 'Attendance', onPress: () => router.push('/attendance') },
             { icon: 'chatbubble-ellipses-outline', label: 'Message', onPress: () => router.push('/message-group') },
           ] : [

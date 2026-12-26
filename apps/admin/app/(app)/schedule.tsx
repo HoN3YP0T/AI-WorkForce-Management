@@ -10,7 +10,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { memo, useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { DayStaff, Stepper } from '../../components/day-staff';
+import { Stepper } from '../../components/stepper';
 import { Chips } from '../../lib/chips';
 
 const DAYS = [0, 1, 2, 3, 4, 5, 6];
@@ -30,7 +30,6 @@ export default function Schedule() {
   const [show, setShow] = useState<Show>('all');
   const [list, setList] = useState<Set<string> | null>(null);
   const [open, setOpen] = useState<string | null>(params.hotel ?? null); // the hotel whose whole week is open
-  const [day, setDay] = useState<{ id: string; i: number } | null>(null); // the day that is open to choose its staff
   const [jobs, setJobs] = useState<JobRole[]>([]);
   const [shifts, setShifts] = useState<ShiftTemplate[]>([]);
   const [copying, setCopying] = useState(false);
@@ -45,9 +44,9 @@ export default function Schedule() {
   const hotels = (s.hotels ?? []).filter((h) => (!list || list.has(h.id)) && `${h.name} ${h.short}`.toLowerCase().includes(text));
   const on = (s.hotels ?? []).filter(weekOn).length;
   const toFind = s.hotels ? board.toFind() : 0;
-  const now = s.hotels?.find((h) => h.id === open), dayHotel = s.hotels?.find((h) => h.id === day?.id);
+  const now = s.hotels?.find((h) => h.id === open);
 
-  const press = useCallback((id: string, i: number) => setDay({ id, i }), []);
+  const press = useCallback((id: string, i: number) => router.push({ pathname: '/send-hotel', params: { hotel: id, date: addDays(week, i) } }), [week]);
 
   const top = (
     <View>
@@ -61,7 +60,7 @@ export default function Schedule() {
         {s.hotels && <View style={{ marginTop: 12 }}><Segments dark value={show} onChange={filter} options={[{ value: 'all', label: `All ${s.hotels.length}` }, { value: 'on', label: `With days ${on}` }, { value: 'off', label: `No days yet ${s.hotels.length - on}` }]} /></View>}
       </DarkTop>
       <View style={{ paddingHorizontal: 20, paddingTop: 14, paddingBottom: 4 }}>
-        <T style={{ color: colors.textSecondary, fontSize: 14.5, marginBottom: 10 }}>{edit ? 'Tap a day and choose how many of each job. Tap the hotel’s name to see its whole week.' : 'The days each hotel needs staff, and how many.'}</T>
+        <T style={{ color: colors.textSecondary, fontSize: 14.5, marginBottom: 10 }}>{edit ? 'Tap a day to say how many and send. Tap the hotel’s name to see its whole week.' : 'The days each hotel needs staff, and how many.'}</T>
         {edit && week >= thisWeek && s.hotels && <SmallButton kind="tint" icon="copy-outline" label="Copy last week’s days" busy={copying} onPress={async () => { setCopying(true); await board.copyLast(); go(week); setCopying(false); }} />}
         {!s.hotels && !s.error && <ActivityIndicator color={colors.main} style={{ paddingVertical: 60 }} />}
       </View>
@@ -76,10 +75,9 @@ export default function Schedule() {
         ListEmptyComponent={s.hotels ? <T style={{ color: colors.textSecondary, paddingHorizontal: 20, paddingTop: 10 }}>{text ? 'No hotel with that name here.' : show === 'off' ? 'Every hotel has days this week.' : 'No hotel has days this week yet.'}</T> : undefined} />
 
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }} pointerEvents="box-none">
-        {(s.done || s.error) && !open && !day && (
+        {(s.done || s.error) && !open && (
           <View style={st.said}>
             <T style={{ flex: 1, fontSize: 14.5, color: s.error ? colors.warning : colors.text }}>{s.error ?? s.done!.text}</T>
-            {s.done?.undo && <SmallButton kind="tint" label="Undo" onPress={s.done.undo} />}
             <Pressable accessibilityRole="button" accessibilityLabel="Close message" hitSlop={10} onPress={board.close}><Ionicons name="close" size={20} color={colors.textSecondary} /></Pressable>
           </View>
         )}
@@ -94,9 +92,6 @@ export default function Schedule() {
 
       <Sheet open={!!now} onClose={() => { setOpen(null); board.close(); }} title={now?.name ?? ''} sub={s.saving ? 'Saving…' : rangeText(week, addDays(week, 6))}>
         {now && <Numbers key={`${now.id}${week}`} h={now} board={board} edit={edit} jobs={jobs} shifts={shifts.filter((x) => !x.hotel_id || x.hotel_id === now.id)} error={s.error} close={() => setOpen(null)} />}
-      </Sheet>
-      <Sheet open={!!day && !!dayHotel} onClose={() => { setDay(null); board.close(); }} title={dayHotel?.name ?? ''} sub={day ? `${longDay(board.date(day.i))}. Who do they need?` : undefined}>
-        {day && dayHotel && <DayStaff key={`${day.id}${day.i}`} h={dayHotel} i={day.i} board={board} jobs={jobs} shifts={shifts.filter((x) => !x.hotel_id || x.hotel_id === day.id)} close={() => setDay(null)} />}
       </Sheet>
     </View>
   );

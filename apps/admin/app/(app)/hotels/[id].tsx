@@ -35,7 +35,8 @@ export default function HotelPage() {
         <Row label="Contact" value={[h.contact_name, h.contact_phone].filter(Boolean).join(', ') || 'Not set'} />
         <Row label="People needed a day" value={String(people)} />
       </Card>
-      <Button label="Weekly schedule" onPress={() => router.push({ pathname: '/schedule', params: { hotel: h.id } })} />
+      {(profile?.role === 'owner' || profile?.role === 'operations') && <Button label="Send staff" onPress={() => router.push({ pathname: '/send-hotel', params: { hotel: h.id } })} />}
+      <Button label="Weekly schedule" kind="plain" onPress={() => router.push({ pathname: '/schedule', params: { hotel: h.id } })} />
       {canEdit && <Button label="Edit hotel" kind="plain" onPress={() => router.push({ pathname: '/hotels/edit', params: { id: h.id } })} />}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 8, marginBottom: 8 }}>
         <T style={{ fontSize: 20, fontWeight: '600' }}>Posts per shift</T>

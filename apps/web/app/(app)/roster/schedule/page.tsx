@@ -8,7 +8,6 @@ import {
 } from '@workforce/api';
 import { WEEKDAY_SHORT, addDays, dubaiToday, longDay, rangeText, weekStart } from '@workforce/validation';
 import { ask } from '@/components/ask';
-import { DayStaff } from '@/components/day-staff';
 import { can, useProfile } from '@/components/session';
 import { supabase } from '@/lib/supabase';
 
@@ -29,7 +28,6 @@ function ScheduleInner() {
   const [jobs, setJobs] = useState<JobRole[]>([]);
   const [shifts, setShifts] = useState<ShiftTemplate[]>([]);
   const [open, setOpen] = useState<string | null>(params.get('hotel'));
-  const [day, setDay] = useState<{ id: string; i: number } | null>(null); // the day that is open to choose its staff
   const [search, setSearch] = useState(''); // one hotel by name
   const [show, setShow] = useState<Show>('all');
   const [list, setList] = useState<Set<string> | null>(null);
@@ -71,7 +69,7 @@ function ScheduleInner() {
           </div>
         )}
       </div>
-      <p className="muted schedhint">{edit ? 'Press a day and choose how many of each job. Every week can be different. “Numbers” shows a hotel’s whole week.' : 'The days each hotel needs staff, and how many.'} {edit && <span className="saved" role="status">{s.saving ? 'Saving…' : s.hotels ? '✓ Saved' : ''}</span>}</p>
+      <p className="muted schedhint">{edit ? 'Press a day to say how many and send. “Numbers” shows a hotel’s whole week.' : 'The days each hotel needs staff, and how many.'} {edit && <span className="saved" role="status">{s.saving ? 'Saving…' : s.hotels ? '✓ Saved' : ''}</span>}</p>
       <div className="fillbar">
         <span className="pickrow">
           <button className={show === 'all' ? 'on' : ''} onClick={() => filter('all')}>All hotels ({count.all})</button>
@@ -84,12 +82,9 @@ function ScheduleInner() {
       {(s.error || s.done) && (
         <div className="said">
           {s.error ? <p className="error" role="alert">⚠ {s.error}</p> : <p className="ok" role="status">✓ {s.done!.text}</p>}
-          {s.done?.undo && <button type="button" className="undo" onClick={s.done.undo}>Undo</button>}
           <button type="button" aria-label="Close" onClick={board.close}>×</button>
         </div>
       )}
-
-      {day && s.hotels && <DayStaff key={`${day.id}${day.i}`} h={s.hotels.find((h) => h.id === day.id)!} i={day.i} board={board} jobs={jobs} shifts={shifts.filter((x) => !x.hotel_id || x.hotel_id === day.id)} onClose={() => setDay(null)} />}
 
       {!s.hotels ? !s.error && <p className="muted">Loading</p> : s.hotels.length === 0 ? <p className="muted">No hotels yet. <Link href="/hotels">Add a hotel</Link> first.</p> : (
         <div className="card table-card scroll">
@@ -106,7 +101,7 @@ function ScheduleInner() {
                 <Fragment key={h.id}>
                   <tr id={`h-${h.id}`}>
                     <td><b>{h.name}</b><span className="muted">{[h.fixed_week ? 'Same every week' : '', dayText(h)].filter(Boolean).join('. ') || 'No days yet'}</span></td>
-                    {DAYS.map((i) => <td key={i} className="day"><Day h={h} i={i} date={board.date(i)} fixed={!edit || board.over(i)} over={board.over(i)} onPress={() => setDay({ id: h.id, i })} /></td>)}
+                    {DAYS.map((i) => <td key={i} className="day"><Day h={h} i={i} date={board.date(i)} fixed={!edit || board.over(i)} over={board.over(i)} onPress={() => router.push(`/send?hotel=${h.id}&date=${board.date(i)}`)} /></td>)}
                     <td className="more"><button className="btn quiet" aria-expanded={open === h.id} onClick={() => setOpen(open === h.id ? null : h.id)}>{open === h.id ? 'Close' : 'Numbers'}</button></td>
                   </tr>
                   {open === h.id && (
